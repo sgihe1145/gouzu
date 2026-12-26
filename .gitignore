@@ -1,0 +1,10 @@
+# build artifacts
+.build/
+apk_build/
+winbuild/
+*.log
+*.idsig
+gouzu_save.cfg
+screenshots/
+web/
+.github/
