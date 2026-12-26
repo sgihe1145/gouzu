@@ -1,0 +1,56 @@
+{
+  "id": "gongfu_01",
+  "order": 10,
+  "title": "工附旧梦",
+  "events": [
+    {"type":"scene","place":"ruins","caption":"多年前  ·  工附庄园"},
+    {"type":"say","speaker":"曲以达","text":"后来我一直记得那股味道。院里的栀子花全烤焦了。雨下得那么大，青石板上却一滴水都没有。"},
+    {"type":"say","speaker":"工附庄园","text":"张子牧关掉了炼金警报。断柱压住曲以达的左腿，死侍从缺口涌来。纯血亚龙在雨幕里张开双翼。"},
+    {"type":"say","speaker":"李昀泽","text":"走！别回头！"},
+    {"type":"say","speaker":"曲以达","text":"昀泽！你别……"},
+    {"type":"say","speaker":"李昀泽","text":"帮我活下去啊，以达。"},
+    {"type":"scene","place":"rhine","caption":"言灵 112  ·  莱茵"},
+    {"type":"say","speaker":"工附庄园","text":"风和雷声同时消失了。白光吞没半座庄园。曲以达盯着那道光柱，等着那个瘦削的身影落下来。"},
+    {"type":"scene","place":"club","caption":"多年后  ·  私人俱乐部  /  15:00"},
+    {"type":"say","speaker":"才盛杰","text":"咔哒。达哥，醒醒。你再这么擦下去，蜘蛛切都要盘出包浆了。"},
+    {"type":"say","speaker":"刘浩翔","text":"佳铮手上四块表，倒是给算算，宗希把咱八个都摇过来，到底得等多久？"},
+    {"type":"say","speaker":"樊宗希","text":"我找到他了。看投影，左脸那道烧伤。张子牧，半小时前进了城北红星第七炼钢厂，地下三层。"},
+    {"type":"say","speaker":"曲以达","text":"外围交给你们，张子牧的命，归我。"},
+    {"type":"say","speaker":"李佳铮","text":"天黑之前出发。这一次，一个都别掉队。"},
+    {"type":"scene","place":"mill","caption":"红星第七炼钢厂  ·  三号高炉"},
+    {"type":"say","speaker":"樊宗希","text":"我在三百米外的车里。你们七个注意，三号高炉和西侧配电房是热成像盲区。以达，听得到吗？"},
+    {"type":"say","speaker":"曲以达","text":"镰鼬听见了。高炉平台三个狙击手，配电房后面十二个人。大门埋了六颗雷，走右侧钢架。"},
+    {"type":"say","speaker":"才盛杰","text":"报点就行，达哥。剩下的，交给刹那。"},
+    {"type":"battle","id":"furnace","label":"清除高炉平台的狙击手","spawns":[
+      {"kind":"sniper","at":"far_right"},{"kind":"sniper","at":"far_left"},{"kind":"sniper","at":"north"}
+    ]},
+    {"type":"scene","place":"mill","caption":"红星第七炼钢厂  ·  西侧配电房"},
+    {"type":"battle","id":"west_a","label":"截住配电房前哨","spawns":[
+      {"kind":"guard","at":"west"},{"kind":"guard","at":"east"},{"kind":"guard","at":"near_left"},
+      {"kind":"guard","at":"far_right"},{"kind":"sniper","at":"far_left"},{"kind":"sniper","at":"near_right"}
+    ]},
+    {"type":"battle","id":"west_b","label":"突破西侧伏击圈","spawns":[
+      {"kind":"guard","at":"west"},{"kind":"guard","at":"east"},{"kind":"guard","at":"south"},
+      {"kind":"sniper","at":"far_left"},{"kind":"guard","at":"near_right"},{"kind":"sniper","at":"far_right"}
+    ]},
+    {"type":"heal","amount":35},
+    {"type":"scene","place":"valve","caption":"工业排风竖井下方  ·  地下二层"},
+    {"type":"say","speaker":"曲以达","text":"停。拐角有电流声……还有齿轮在咬合。"},
+    {"type":"say","speaker":"樊宗希","text":"独立供电！防爆闸门锁死了，通风口在灌水银蒸汽。那个阀门是纯机械的，我关不了！"},
+    {"type":"say","speaker":"黄梓轩","text":"看斜上方，激光网后面的红色液压阀。只有三秒，得切断连杆！"},
+    {"type":"say","speaker":"李鹏宇","text":"左墙，右梁。够了。"},
+    {"type":"scene","place":"judgement","caption":"低阶言灵  ·  审判"},
+    {"type":"say","speaker":"李鹏宇","text":"黑色炼金篮球两次折向，擦过激光网。审判的切割力沿球面一闪，精钢连杆应声而断。球又稳稳落回掌心。"},
+    {"type":"scene","place":"hall","caption":"地下中转大厅  ·  青铜门前"},
+    {"type":"say","speaker":"王明谦","text":"四十多头死侍！大群交给我们，别让它们抄后路。"},
+    {"type":"say","speaker":"才盛杰","text":"高台那两挺炼金机枪，我来拆！"},
+    {"type":"battle","id":"hall","label":"摧毁两挺机枪，守住侧翼","spawns":[
+      {"kind":"turret","at":"far_left"},{"kind":"turret","at":"far_right"},
+      {"kind":"shade","at":"west"},{"kind":"shade","at":"east"},{"kind":"shade","at":"near_left"},{"kind":"shade","at":"near_right"}
+    ]},
+    {"type":"say","speaker":"黄梓轩","text":"后面还有两头变异的！浩翔，躲开！"},
+    {"type":"say","speaker":"刘浩翔","text":"躲什么？好歹给胖爷留口汤啊！"},
+    {"type":"say","speaker":"青铜御座","text":"刘浩翔迎了上去。青铜色沿着双臂蔓延，两头变异死侍被他一左一右拎起，重重撞在一起。"},
+    {"type":"say","speaker":"曲以达","text":"烟尘后面，六米高的青铜门上全是龙文。门的那一头，张子牧。"}
+  ]
+}
