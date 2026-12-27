@@ -1,0 +1,52 @@
+{
+  "id": "dawn_05",
+  "order": 50,
+  "volume": "工附晨曦",
+  "number": 5,
+  "title": "大狗与哮之王",
+  "teaser": "三分钟之内，他们见识了三种绝无仅有的败法。",
+  "events": [
+    {"type": "scene", "place": "throne", "caption": "熔炉深处 · 第五位君主", "cast": ["曲以达", "李佳铮", "任禹翰"], "effect": "dark"},
+    {"type": "say", "speaker": "旁白", "text": "那头巨犬站起来时，背上的骨刺刮过穹顶。铁屑落在七个人的肩头，烫得衣料冒烟。"},
+    {"type": "say", "speaker": "樊宗希", "text": "……第五位，任禹翰。大狗与哮之王。听好，别按双生子的办法对付他！"},
+    {"type": "say", "speaker": "樊宗希", "text": "他破壳的时候就吞掉了自己的同胞。哥哥还是弟弟没区别。力和权，都在这一头身上……"},
+    {"type": "say", "speaker": "旁白", "text": "最后一个音节拉得很长。樊宗希的声音消失了。有个更近的声音，直接响在他们脑子里。"},
+    {"type": "say", "speaker": "任禹翰", "text": "你们踩到我的王座底下了。"},
+    {"type": "say", "speaker": "任禹翰", "text": "杀我的狗，借我的火。现在还想借我的门出去？"},
+    {"type": "say", "speaker": "旁白", "text": "李佳铮把风衣领压下来，侧头看了看曲以达。两个人离得很近，说话却得用喊的。"},
+    {"type": "say", "speaker": "李佳铮", "text": "以达，你说，人到底能为正义付出多少代价？"},
+    {"type": "say", "speaker": "曲以达", "text": "全部。"},
+    {"type": "say", "speaker": "李佳铮", "text": "嗯。"},
+    {"type": "say", "speaker": "曲以达", "text": "我先上。你看着点他们。"},
+    {"type": "battle", "id": "crown", "label": "冲进龙爪内侧，逼它抬头", "squad": ["曲以达", "才盛杰", "李鹏宇"], "boss": "任禹翰 · 王权", "spawns": [
+      {"kind": "king", "at": "east"}
+    ]},
+    {"type": "scene", "place": "throne", "caption": "王权 · 三米之外", "cast": ["曲以达", "才盛杰", "李佳铮", "李鹏宇"], "effect": "gravity"},
+    {"type": "say", "speaker": "旁白", "text": "黑球击中左眼下沿。三枚震爆弹在龙爪底下炸开。双刀和绿刃离逆鳞只剩半尺。"},
+    {"type": "say", "speaker": "任禹翰", "text": "跪下。"},
+    {"type": "say", "speaker": "旁白", "text": "钢板在曲以达膝下凹出一个窝。才盛杰连人带眼镜摔上承重柱，镜片比他先一步落地。"},
+    {"type": "say", "speaker": "李佳铮", "text": "手给我！"},
+    {"type": "say", "speaker": "旁白", "text": "一眨眼，曲以达被拖出去三米。刚才插着蜘蛛切的地方，已经叫巨爪拍穿了。"},
+    {"type": "say", "speaker": "才盛杰", "text": "达哥！你在哪儿？我看不清！"},
+    {"type": "say", "speaker": "曲以达", "text": "我在。先别站起来！"},
+    {"type": "say", "speaker": "刘浩翔", "text": "它让跪就跪？我妈打小都没舍得这么罚过我。明谦，点火！"},
+    {"type": "scene", "place": "throne", "caption": "君焰对烛龙 · 熔炉前沿", "cast": ["刘浩翔", "黄梓轩", "王明谦"], "effect": "fire"},
+    {"type": "say", "speaker": "旁白", "text": "黄梓轩咬着牙，把扁得只剩一线的风硬扯成了旋涡。金色火龙沿着那道风冲了出去。"},
+    {"type": "say", "speaker": "任禹翰", "text": "这点火，你们拿来照路么？"},
+    {"type": "say", "speaker": "旁白", "text": "巨犬张开嘴，一团炽白的光在舌尖亮了起来。君焰的颜色忽然淡得可怜。"},
+    {"type": "say", "speaker": "黄梓轩", "text": "是烛龙！风倒过来了！我拉不回来！"},
+    {"type": "battle", "id": "dragonfire", "label": "从烛龙的火浪中撤到炉后", "squad": ["王明谦", "黄梓轩", "刘浩翔"], "boss": "任禹翰 · 烛龙", "spawns": [
+      {"kind": "king", "at": "east"}
+    ]},
+    {"type": "scene", "place": "throne", "caption": "完全审判 · 底座后方", "cast": ["李鹏宇", "李佳铮", "曲以达", "才盛杰"], "effect": "blade"},
+    {"type": "say", "speaker": "旁白", "text": "李鹏宇和李佳铮各拽着一人滚进掩体。刘浩翔最后进来，背上的帆布已经烧成了一块硬壳。"},
+    {"type": "say", "speaker": "才盛杰", "text": "可算……这底座有多厚？"},
+    {"type": "say", "speaker": "李鹏宇", "text": "低头！"},
+    {"type": "say", "speaker": "旁白", "text": "咚。篮球在李佳铮脑后弹开。球面上无声地多了一道裂口。紧接着，整座玄铁底座齐齐矮了一截。"},
+    {"type": "say", "speaker": "李鹏宇", "text": "审判。我只能让它贴着球走。它能把整个车间都变成刀口。"},
+    {"type": "say", "speaker": "李佳铮", "text": "看钢板碎的方向！盛杰，往我这边滚！"},
+    {"type": "say", "speaker": "旁白", "text": "有人把一块铁皮踢上半空。纵横的切口让那些看不见的线显了形，也照出曲以达左肩的一片红。"},
+    {"type": "say", "speaker": "旁白", "text": "从他们拔刀到现在，腕表上的分针刚刚走过三格。"},
+    {"type": "say", "speaker": "任禹翰", "text": "玩够了。"}
+  ]
+}

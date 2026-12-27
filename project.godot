@@ -2,12 +2,16 @@
 config_version=5
 
 [application]
-config/name="狗族 · 工附晨曦"
+config/name="狗族"
 config/icon="res://art/gouzu.png"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="GouzuDemo"
 config/quit_on_go_back=false
 run/main_scene="res://main.tscn"
+
+[debug]
+file_logging/enable_file_logging=false
+file_logging/enable_file_logging.pc=false
 
 [display]
 window/size/viewport_width=1280

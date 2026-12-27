@@ -2,14 +2,63 @@ extends RefCounted
 ## Positions are in 640 x 360 world units. Animation and simulation share one clock.
 signal sound(cue: String, pitch: float)
 const Book = preload("res://story/book.gd")
-const HEROES = [
-	{"name":"才盛杰","role":"爪子刀","skill":"刹那","color":"69f4b6","cooldown":3.4},
-	{"name":"李鹏宇","role":"炼金篮球","skill":"审判","color":"c7a2ff","cooldown":4.3},
-	{"name":"曲以达","role":"双刀","skill":"镰鼬","color":"77dafa","cooldown":4.6}
-]
+const Actors = preload("res://story/actors.gd")
+const LEADERS = ["king","blind","chief","huoran","mirror","director","apex","indra"]
+const HEAVY = ["turret","armor","king","blind"]
+const FOE_TINT = {
+	"king":"ff894c","blind":"d2967b","chief":"ff6259","huoran":"c974ff","mirror":"ffc362",
+	"director":"a883fd","apex":"ffeb9a","indra":"8cdffe","arc":"75deff"
+}
+var heroes: Array = []
+var intensity := 1.0
+var boost := 1.0
+var boss_health := 0
+var boss_label := ""
+var boss_color := Color("ff8766")
+
+func _init() -> void:
+	set_squad({})
+
+func set_squad(event:Dictionary, number:=0) -> void:
+	var lineup:Array = event.get("squad",Actors.DEFAULT)
+	var previous := heroes.duplicate()
+	heroes.clear()
+	var skills := [0.0,0.0,0.0]
+	var bursts := [0.0,0.0,0.0]
+	for i in lineup.size():
+		var actor := Actors.fighter(lineup[i],event.get("purified",false),number>=19)
+		heroes.append(actor)
+		for j in previous.size():
+			if previous[j].sprite==actor.sprite:
+				skills[i] = skill_cd[j]
+				bursts[i] = burst_cd[j]
+	skill_cd=skills
+	burst_cd=bursts
+	active=clampi(int(event.get("lead",0)),0,heroes.size()-1)
+	attack_step=0
+	intensity = 1.0+clampf((number-3)/51.0,0.0,1.0)*0.70
+	boost = float(event.get("boost",1.0))
+	boss_label = event.get("boss","")
+	if lineup.size()==1:
+		link_cd = 0.0
+
+func style() -> int:
+	return heroes[active].style
+
+func sprite(id := -1) -> int:
+	return heroes[active if id<0 else id].sprite
+
+func solo() -> bool:
+	return heroes.size()==1
+
 const STATS = {
 	"guard":[66,43.0,12], "sniper":[71,26.0,11],
-	"shade":[92,52.0,14], "turret":[310,0.0,16]
+	"wraith":[76,31.0,10], "shade":[92,52.0,14], "turret":[310,0.0,16],
+	"armor":[129,36.0,20], "red":[86,58.0,15], "hound":[81,62.0,13],
+	"spar_qu":[157,31.0,10], "spar_cai":[161,67.0,12], "arc":[43,21.0,12],
+	"king":[545,35.0,21], "blind":[497,40.0,22], "huoran":[472,46.0,18],
+	"chief":[342,62.0,16], "mirror":[416,60.0,17], "director":[530,53.0,19],
+	"apex":[655,62.0,20], "indra":[644,51.0,20]
 }
 const LIMITS = Rect2(36, 131, 568, 163)
 const MAX_HP := 120
@@ -31,6 +80,9 @@ var attack_cd := 0.0
 var swing := 0.0
 var attack_step := 0
 var skill_cd := [0.0,0.0,0.0]
+var link_cd := 0.0
+var burst_cd := [0.0,0.0,0.0]
+var banner := ""
 var dodge_cd := 0.0
 var dash := 0.0
 var dash_vec := Vector2.RIGHT
@@ -38,6 +90,8 @@ var invuln := 0.0
 var perfect_window := 0.0
 var slowmo := 0.0
 var shake := 0.0
+var alert := 0.0
+var next_alert := 8.0
 var red_flash := 0.0
 var hit_pause := 0.0
 var time := 0.0
@@ -53,13 +107,15 @@ var skill_banner := 0.0
 var skill_owner := 0
 
 func color(id: int = -1) -> Color:
-	return Color(HEROES[active if id < 0 else id].color)
+	return Color(heroes[active if id < 0 else id].color)
 
 func begin_wave(spawns: Array) -> void:
 	foes.clear()
 	shots.clear()
 	effects.clear()
 	waiting = 0.0
+	alert = 0.0
+	next_alert = time+8.0
 	player = Vector2(320,216)
 	forward = Vector2.RIGHT
 	walking = false
@@ -74,16 +130,27 @@ func begin_wave(spawns: Array) -> void:
 	dodge_cd = 0
 	skill_banner = 0
 	shake = 0
+	boss_health = 0
+	boss_color = Color("ff8766")
+	if spawns.any(func(s):return s.kind=="turret") and boss_label=="":
+		boss_label = "重型炼金机枪  ×  %d"%spawns.filter(func(s):return s.kind=="turret").size()
 	for s in spawns:
 		var stats = STATS[s.kind]
 		var p: Vector2 = Book.ANCHORS[s.at]
-		foes.append({"slot":foes.size(),"kind":s.kind,"p":p,"hp":stats[0],"max":stats[0],"speed":stats[1],
-			"damage":stats[2],"cd":0.6 + foes.size() * 0.24,"wind":0.0,"total":1.0,
-			"aim":p,"mode":"","turn":0,"flash":0.0,"marked":0.0,"face":signf(player.x-p.x)})
-		ring(p, Color("ff9265"), 29, 0.55)
+		var leader:bool = s.kind in LEADERS
+		var maximum:int = roundi(stats[0]*intensity)
+		var tracked:bool = leader or (s.kind=="turret" and boss_label.begins_with("重型"))
+		if tracked:
+			boss_health+=maximum
+			boss_color = Color(FOE_TINT.get(s.kind,"ff8766"))
+		foes.append({"slot":foes.size(),"kind":s.kind,"p":p,"hp":maximum,"max":maximum,"speed":stats[1],
+			"damage":roundi(stats[2]*(1.0+(intensity-1.0)*0.53)),"cd":0.6+foes.size()*0.24,"wind":0.0,
+			"total":1.0,"aim":p,"mode":"","turn":0,"flash":0.0,"marked":0.0,"face":signf(player.x-p.x),
+			"leader":leader,"tracked":tracked})
+		ring(p, Color(FOE_TINT.get(s.kind,"ff9265")), 29, 0.55)
 
 func change(id: int) -> void:
-	if active == id or dash > 0:
+	if id<0 or id>=heroes.size() or active == id or dash > 0:
 		return
 	active = id
 	attack_step = 0
@@ -131,7 +198,7 @@ func closest() -> Dictionary:
 func hit(e: Dictionary, damage: int, c: Color, heavy: bool = false) -> void:
 	if e.hp <= 0:
 		return
-	damage = roundi(damage*(1.0+0.06*ranks[0]))
+	damage = roundi(damage*(1.0+0.06*ranks[0])*boost)
 	e.hp -= damage
 	e.flash = 0.12
 	combo += 1
@@ -142,7 +209,7 @@ func hit(e: Dictionary, damage: int, c: Color, heavy: bool = false) -> void:
 		kills += 1
 		burst(e.p,Color("ff8757"),18)
 		ring(e.p,c,27,0.35)
-	if e.kind != "turret" and e.wind <= 0:
+	if e.kind not in HEAVY and e.wind <= 0:
 		e.p = bound(e.p + player.direction_to(e.p) * (10 if heavy else 3))
 	if heavy:
 		shake = maxf(shake,2.2)
@@ -152,7 +219,7 @@ func bound(p: Vector2) -> Vector2:
 	return p.clamp(LIMITS.position, LIMITS.end)
 
 func shoot(p: Vector2, velocity: Vector2, damage: int, c: Color, friendly: bool, large := false) -> void:
-	shots.append({"p":p,"vel":velocity,"dmg":roundi(damage*(1.0+0.09*ranks[4])) if friendly and active==1 else damage,"col":c,"ally":friendly,"big":large,"age":0.0})
+	shots.append({"p":p,"vel":velocity,"dmg":roundi(damage*(1.0+0.09*ranks[4])) if friendly and style()==1 else damage,"col":c,"ally":friendly,"big":large,"age":0.0})
 
 func attack(skill: bool) -> void:
 	if dash > 0.0 or (skill and skill_cd[active] > 0) or (not skill and attack_cd > 0):
@@ -166,13 +233,14 @@ func attack(skill: bool) -> void:
 	swing = 0.2
 	attack_step += 1
 	if skill:
-		skill_cd[active] = HEROES[active].cooldown
+		skill_cd[active] = heroes[active].cooldown
 		skill_owner = active
+		banner = heroes[active].skill
 		skill_banner = 0.72
 		invuln = maxf(invuln,0.23)
 		attack_cd = 0.25
-		sound.emit("parry",0.78+active*0.15)
-		match active:
+		sound.emit("parry",0.78+style()*0.15)
+		match style():
 			0:
 				var start := player
 				player = bound(player+forward*118)
@@ -194,9 +262,9 @@ func attack(skill: bool) -> void:
 						target.marked = 1.7+ranks[5]*0.35
 						hit(target,53,c,true)
 	else:
-		attack_cd = [0.32,0.38,0.46][active]
-		sound.emit("swing" if active == 0 else "wind",randf_range(1.2,1.56))
-		if active == 0:
+		attack_cd = [0.32,0.38,0.46][style()]
+		sound.emit("swing" if style() == 0 else "wind",randf_range(1.2,1.56))
+		if style() == 0:
 			var finisher := attack_step % 3 == 0
 			var radius := 80.0 if finisher else 68.0
 			fx("arc",player,c,0.21,radius,forward)
@@ -205,7 +273,50 @@ func attack(skill: bool) -> void:
 				if delta.length() < radius + 10 and (finisher or forward.dot(delta.normalized()) >= -0.24):
 					hit(target,31 if finisher else 21,c,finisher)
 		else:
-			shoot(player,forward*(340 if active == 1 else 238),17 if active == 1 else 23,c,true,active == 2)
+			shoot(player,forward*(340 if style() == 1 else 238),17 if style() == 1 else 23,c,true,style() == 2)
+
+func link() -> void:
+	if link_cd>0 or dash>0 or closest().is_empty():
+		return
+	var partner := (active+1)%heroes.size()
+	var target:Vector2 = closest().p
+	var spot := bound(target+Vector2(30,-8))
+	link_cd = 15.0
+	banner = ("追击  ·  " if solo() else "连携  ·  ")+heroes[partner].name
+	skill_owner = partner
+	skill_banner = 0.95
+	sound.emit("wind",0.88)
+	fx("assist",spot,color(partner),0.65,partner,spot.direction_to(target))
+	fx("beam",player,color(partner),0.36,7,spot-player)
+	fx("arc",spot,color(partner),0.44,82,spot.direction_to(target))
+	for e in foes:
+		if e.p.distance_to(target)<86:
+			hit(e,47,color(partner),true)
+	change(partner)
+	invuln = maxf(invuln,0.46)
+	fx("nova",target,color(),0.58,79)
+
+func ultimate() -> void:
+	if dash>0 or burst_cd[active]>0 or closest().is_empty():
+		return
+	burst_cd[active] = 24.0
+	invuln = maxf(0.62,invuln)
+	skill_owner = active
+	skill_banner = 1.15
+	banner = heroes[active].skill+" · "+heroes[active].ultimate
+	var target:Vector2 = closest().p
+	var c := color()
+	sound.emit("parry",0.68)
+	if style()==0:
+		player = bound(target)
+	elif style()==2:
+		target = player
+	var radius := [109.0,130.0,178.0][style()] as float
+	fx("nova",target,c,0.82,radius)
+	for e in foes:
+		if e.p.distance_to(target)<=radius:
+			fx("beam",e.p-Vector2(32,126),c,0.55,9,Vector2(32,126))
+			hit(e,[95,81,68][style()],c,true)
 
 func dodge(direction: Vector2) -> void:
 	if dodge_cd > 0:
@@ -217,6 +328,11 @@ func dodge(direction: Vector2) -> void:
 	dash_vec = direction.normalized() if direction.length_squared() > 0.01 else forward
 	sound.emit("wind",1.1)
 	ring(player,color(),30,0.28)
+	if alert>0:
+		alert = 0.0
+		perfect()
+		skill_cd[active] = 0.0
+		return
 	# An imminent contact still counts when the dash moves out of its area.
 	for e in foes:
 		if e.hp > 0 and e.wind > 0 and e.wind <= perfect_window and e.mode in ["slam","claw"] and player.distance_to(e.aim) < contact_radius(e):
@@ -258,12 +374,13 @@ func hurt(amount: int) -> void:
 	sound.emit("hit",0.77)
 
 func contact_radius(e: Dictionary) -> float:
-	return 53.0 if e.kind == "turret" else 33.0
+	return 58.0 if e.kind in HEAVY or e.mode=="slam" else 33.0
 
 func enemy_act(e: Dictionary) -> void:
 	var aim: Vector2 = (e.aim-e.p).normalized()
 	if aim == Vector2.ZERO:
 		aim = Vector2.RIGHT
+	var tone := Color(FOE_TINT.get(e.kind,"ff84b5" if e.kind=="wraith" else "ffbb65"))
 	match e.mode:
 		"claw","slam":
 			var radius := contact_radius(e)
@@ -276,20 +393,20 @@ func enemy_act(e: Dictionary) -> void:
 				sound.emit("hit",0.65)
 		"fan":
 			for i in range(-1,2):
-				shoot(e.p,aim.rotated(i*0.24)*113,10,Color("ff795b"),false)
+				shoot(e.p,aim.rotated(i*0.24)*(134 if e.leader else 113),roundi(e.damage*0.84),tone,false)
 		"tide":
 			var count := 14 if e.hp < e.max*0.5 else 10
 			for i in count:
-				shoot(e.p,aim.rotated(i*TAU/count)*112,14,Color("ff665e"),false,true)
+				shoot(e.p,aim.rotated(i*TAU/count)*112,roundi(e.damage*0.84),tone,false,true)
 			ring(e.p,Color("ff8069"),87,0.3)
-	e.cd = 1.4 if e.kind == "turret" else 1.35
+	e.cd = (0.77 if e.hp<e.max*0.5 else 1.03) if e.leader else 1.35
 	e.turn += 1
 
 func tick_enemy(e: Dictionary, dt: float) -> void:
 	e.flash = maxf(0,e.flash-dt)
 	e.marked = maxf(0,e.marked-dt)
 	if e.marked > 0:
-		dt *= 0.25
+		dt *= 0.53 if e.leader else 0.25
 	if e.wind > 0:
 		e.wind -= dt
 		if e.wind <= 0:
@@ -298,14 +415,28 @@ func tick_enemy(e: Dictionary, dt: float) -> void:
 	var d: Vector2 = player-e.p
 	var dist := d.length()
 	e.face = 1 if d.x >= 0 else -1
-	var boss: bool = e.kind == "turret"
-	var ranged: bool = e.kind == "sniper"
-	var reach := 370 if ranged else (610 if boss else 46)
+	var gun: bool = e.kind=="turret"
+	var ranged: bool = e.kind in ["sniper","wraith","spar_qu","arc"]
+	var reach := 370 if ranged else (610 if gun else (68 if e.kind=="armor" else 46))
 	e.cd -= dt
-	if e.cd <= 0 and (dist < reach or (boss and e.turn%2 == 0)):
-		e.aim = player
-		e.mode = "fan" if ranged else ("tide" if boss and e.turn%2 == 0 else ("fan" if boss else "claw"))
-		e.total = 0.84 if boss else 0.67
+	if e.cd<=0 and (e.leader or dist<reach):
+		e.aim=player
+		if e.leader:
+			# Existing attacks, authored in different orders. Markers always show the true hit zone.
+			var pattern := ["fan","slam","tide","slam"]
+			match e.kind:
+				"king","blind": pattern = ["slam","tide","slam","fan"]
+				"mirror","apex": pattern = ["fan","slam","fan","tide"]
+				"indra": pattern = ["slam","fan","slam","tide","tide"]
+				"huoran","chief": pattern = ["tide","fan","slam"]
+			e.mode=pattern[e.turn%pattern.size()]
+		elif gun:
+			e.mode="tide" if e.turn%2==0 else "fan"
+		elif ranged:
+			e.mode="fan"
+		else:
+			e.mode="slam" if e.kind=="armor" else "claw"
+		e.total = 0.84 if gun or e.leader or e.mode=="slam" else 0.67
 		e.wind = e.total
 		return
 	var move := d.normalized() if dist > reach*0.65 else Vector2.ZERO
@@ -323,7 +454,7 @@ func tick_shots(dt: float) -> void:
 		b.age += dt
 		if b.ally:
 			for e in foes:
-				if e.hp > 0 and b.p.distance_to(e.p) < (22 if e.kind == "turret" else 14):
+				if e.hp > 0 and b.p.distance_to(e.p) < (22 if e.kind in HEAVY else 14):
 					hit(e,b.dmg,b.col,b.big)
 					b.age = 5.0
 					break
@@ -349,6 +480,8 @@ func tick(delta: float, direction: Vector2, held: bool) -> bool:
 	effects = effects.filter(func(f): return f.t > 0)
 	for i in 3:
 		skill_cd[i] = maxf(0,skill_cd[i]-dt)
+		burst_cd[i] = maxf(0,burst_cd[i]-dt)
+	link_cd = maxf(0,link_cd-dt)
 	attack_cd = maxf(0,attack_cd-dt)
 	dodge_cd = maxf(0,dodge_cd-dt)
 	perfect_window = maxf(0,perfect_window-dt)
@@ -368,6 +501,20 @@ func tick(delta: float, direction: Vector2, held: bool) -> bool:
 		player = bound(player+direction*117*dt)
 	if held and not foes.is_empty():
 		attack(false)
+	if alert>0:
+		alert = maxf(0,alert-delta)
+		if alert==0 and not closest().is_empty():
+			fx("beam",closest().p,Color("ff4541"),0.34,12,player-closest().p)
+			invuln = 0
+			perfect_window = 0
+			hurt(roundi(0.36*max_hp)+12)
+	elif time>=next_alert and not closest().is_empty() and dash<=0 and slowmo<=0:
+		alert = 0.8
+		next_alert = time+15
+		dodge_cd = 0.0
+		sound.emit("wind",0.68)
+	if alert>0:
+		dt *= 0.16
 	for e in foes:
 		if e.hp > 0:
 			tick_enemy(e,dt)
@@ -375,6 +522,7 @@ func tick(delta: float, direction: Vector2, held: bool) -> bool:
 	foes = foes.filter(func(e): return e.hp > 0)
 	if foes.is_empty() and hp > 0:
 		shots.clear()
+		alert = 0.0
 		waiting += dt
 		return waiting >= 0.85
 	return false

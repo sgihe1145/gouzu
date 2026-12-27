@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>狗族 · 游戏剧本</title>
+<link rel="icon" href="data:image/png;base64,__EMBLEM__">
+<style>
+:root{--bg:#101a29;--ink:#f1eadb;--accent:#ffc67b;--sea:#86dfce;--line:#2d4055;--soft:#a7bed4;--deck:#0b1421;--hover:#1c3046;--body:19px}
+:root.light{--bg:#faf6ee;--ink:#212938;--accent:#974626;--sea:#16716a;--line:#d6cfc1;--soft:#5f6572;--deck:#f0eade;--hover:#e5ddcd}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans SC","Microsoft YaHei","PingFang SC",sans-serif}
+button,input,select{color:inherit;background:none;border:0;font:inherit;cursor:pointer}
+button:hover,button:focus-visible{color:var(--accent)}
+button:focus-visible,input:focus,select:focus{outline:2px solid var(--sea)}
+button:disabled{opacity:.35;cursor:default}
+header{display:flex;align-items:center;gap:12px;height:64px;padding:0 26px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--deck);z-index:4}
+header img{width:36px;image-rendering:pixelated}strong{font-size:22px;letter-spacing:.09em}header small{color:var(--soft);font-size:14px}
+header button{height:42px;min-width:38px;font-size:15px}
+#bar{position:absolute;width:0;bottom:-1px;left:0;height:2px;background:var(--accent)}
+#menu{display:none}
+aside{background:var(--deck);border-right:1px solid var(--line);position:fixed;left:0;top:64px;bottom:0;width:324px;display:flex;flex-direction:column;padding:20px 16px}
+aside label{display:block;font-size:13px;color:var(--soft)}
+input,select{cursor:text;padding:11px 12px;width:100%;font-size:15px;background:var(--bg);border:1px solid var(--line);border-radius:4px}
+select{margin:9px 0;cursor:pointer}
+#status{margin:6px 0 10px 4px;font-size:13px;color:var(--soft)}
+nav{overflow:auto;padding-right:4px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+nav button{display:block;text-align:left;width:100%;padding:11px 9px;line-height:1.45;font-size:15px;color:var(--ink);border-radius:3px}
+nav .no{color:var(--soft);margin-right:15px;font-variant-numeric:tabular-nums;font-size:13px}
+nav .active{box-shadow:inset 3px 0 var(--accent);background:var(--hover);color:var(--accent)}
+nav h3{margin:20px 8px 9px;color:var(--accent);font-size:14px;letter-spacing:.05em}
+nav .snippet{display:block;color:var(--soft);font-size:14px;margin:4px 0}
+main{margin-left:324px}
+article,footer{width:min(798px,calc(100% - 84px));margin:auto}
+article{padding:60px 0 28px}
+footer{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:24px 0 88px;border-top:1px solid var(--line)}
+footer button{max-width:45%;color:var(--accent);text-align:left;min-height:46px}
+#next{text-align:right}
+h1{font-weight:700;font-size:clamp(30px,4vw,48px);letter-spacing:.015em;line-height:1.4;margin:16px 0}
+.kicker{font-size:15px;color:var(--accent);letter-spacing:.08em}
+.teaser{color:var(--soft);line-height:1.8;font-size:18px;margin-bottom:46px}
+h2{display:flex;align-items:center;gap:16px;color:var(--sea);font-size:17px;letter-spacing:.04em;font-weight:500;margin:42px 0 24px}
+h2:before{content:"";height:7px;width:7px;transform:rotate(45deg);background:var(--sea)}
+h2:after{content:"";flex:1;height:1px;background:var(--line)}
+article p{margin:13px 0;line-height:1.95;font-size:var(--body);text-align:justify;text-justify:inter-ideograph;scroll-margin-top:90px}
+.speech{display:flex;gap:1.1em;align-items:baseline}
+.speech b{flex:0 0 5em;font-size:.87em;font-weight:600;text-align:right;color:var(--accent)}
+.speech span{flex:1}
+.battle{padding:14px 22px;border-left:3px solid var(--accent);background:var(--hover);margin:28px 0;font-size:17px}
+.battle small{display:block;color:var(--soft);font-size:14px}
+mark{background:#ffdb84;color:#11223a;border-radius:2px}
+.ending{text-align:center;padding:36px 0;letter-spacing:.3em;color:var(--accent)}
+#curtain{display:none}
+@media(max-width:850px){
+ header{gap:4px;height:56px;padding:0 10px}header img{width:29px}strong{font-size:19px}header small{display:none}header button{font-size:14px}
+ #menu{display:block;color:var(--accent);margin-right:8px}
+ aside{display:none;z-index:3;top:56px;width:min(90vw,354px)}
+ body.open aside{display:flex}body.open #curtain{display:block;position:fixed;inset:0;background:#020a16aa;z-index:2}
+ main{margin:0}article,footer{width:calc(100% - 40px)}article{padding-top:38px}
+ .speech{display:block}.speech b{display:block;text-align:left;line-height:1.6}
+ .teaser{margin-bottom:25px;font-size:16px}h2{font-size:16px}
+}
+@media print{header,aside,footer{display:none}main{margin:0}article{width:100%;padding:0;--body:12pt}body{background:white;color:#111}h2,.speech b,.teaser,.kicker{color:#222}p{break-inside:avoid}h2{break-after:avoid}}
+</style>
+<header>
+<button id="menu">目录</button><img src="data:image/png;base64,__EMBLEM__" alt=""><strong>狗族</strong><small>游戏剧本</small><span style="flex:1"></span>
+<button id="smaller" aria-label="缩小字号">A−</button><button id="larger" aria-label="放大字号">A＋</button><button id="theme">浅色</button>
+<div id="bar"></div>
+</header>
+<div id="curtain"></div>
+<aside>
+<input type="search" id="q" placeholder="搜索对白、场景或标题" aria-label="全文搜索">
+<select id="roles" aria-label="选择发言人"><option value="">全部发言人</option></select>
+<div id="status" role="status"></div><nav id="list"></nav>
+</aside>
+<main>
+<article id="script"></article>
+<footer><button id="prev"></button><button id="next"></button></footer>
+</main>
+<script id="data" type="application/json">__SCRIPT__</script>
+<script>
+const $=s=>document.getElementById(s),books=JSON.parse($('data').textContent)
+const vols=[...new Set(books.map(x=>x.volume||'续章'))]
+const roleSet=new Set(),counts={say:0,battle:0}
+for (const c of books)for(const e of c.events){
+ if(e.speaker)roleSet.add(e.speaker)
+ if(e.type in counts)counts[e.type]++
+}
+const pad=n=>String(n).padStart(2,'0')
+for(const role of [...roleSet].sort((a,b)=>a.localeCompare(b,'zh-CN'))) $('roles').add(new Option(role,role))
+let current=0,fontsize=19
+function add(tag,parent,text='',cls=''){
+ let el=document.createElement(tag);el.className=cls;el.textContent=text;parent.append(el);return el
+}
+function rich(el,txt){
+ const query=$('q').value.trim(),lower=txt.toLowerCase()
+ if(!query){el.textContent=txt;return}
+ let i=0,n
+ while((n=lower.indexOf(query.toLowerCase(),i))!==-1){
+  el.append(txt.slice(i,n));add('mark',el,txt.slice(n,n+query.length));i=n+query.length
+ }
+ el.append(txt.slice(i))
+}
+function section(c){return '卷 '+pad(vols.indexOf(c.volume||'续章')+1)+'　'+(c.volume||'续章')}
+function eventText(e){return [e.caption,e.speaker,e.text,e.label,e.boss,...(e.squad||[])].filter(Boolean).join('　')}
+function nav(){
+ const list=$('list'),role=$('roles').value,q=$('q').value.trim().toLowerCase()
+ list.replaceChildren()
+ let volume='',hits=0
+ books.forEach((c,i)=>{
+  const ids=[]
+  if(!role && (!q||[c.title,c.volume,c.teaser].join(' ').toLowerCase().includes(q)))ids.push(-1)
+  if(role||q)c.events.forEach((e,j)=>{
+   if((!role||role===e.speaker)&&(!q||eventText(e).toLowerCase().includes(q)))ids.push(j)
+  })
+  for(const j of ids){
+   if(section(c)!==volume){volume=section(c);add('h3',list,volume)}
+   const b=add('button',list,'',i===current?'active':'')
+   b.dataset.idx=i
+   add('span',b,pad(c.number??i+1),'no')
+   rich(add('span',b),c.title)
+   if(j>=0)rich(add('span',b,'','snippet'),eventText(c.events[j]))
+   b.onclick=()=>go(i,j)
+   hits++
+  }
+ })
+ $('status').textContent=(role||q)?hits+' 处匹配':books.length+' 章　'+counts.say+' 条剧情　'+counts.battle+' 场战斗'
+ if(!hits)add('div',list,'试试其他关键词或发言人。','snippet')
+}
+function progress(){
+ const h=document.documentElement.scrollHeight-innerHeight
+ $('bar').style.width=Math.max(0,Math.min(100,100*scrollY/Math.max(1,h)))+'%'
+}
+function draw(){
+ const c=books[current],art=$('script')
+ art.replaceChildren()
+ add('div',art,section(c)+'　/　第 '+pad(c.number??current+1)+' 章','kicker')
+ rich(add('h1',art),c.title)
+ rich(add('div',art,'','teaser'),c.teaser||'')
+ c.events.forEach((e,j)=>{
+  let el
+  if(e.type==='scene')rich(el=add('h2',art),e.caption)
+  if(e.type==='say'){
+   el=add('p',art)
+   if(e.speaker==='旁白')rich(el,e.text)
+   else{el.className='speech';rich(add('b',el),e.speaker);rich(add('span',el),e.text)}
+  }
+  if(e.type==='battle'){
+   el=add('p',art,'','battle')
+   rich(add('span',el),'对战　'+e.label)
+   rich(add('small',el),(e.squad||[]).join(' / ')+(e.boss?'　对手　'+e.boss:''))
+  }
+  if(el){el.id='e'+j;el.style.scrollMarginTop='94px'}
+ })
+ if(current===books.length-1)add('p',art,'未完待续','ending')
+ document.title=c.title+' · 狗族'
+ $('prev').disabled=!current;$('prev').textContent=current?'‹　'+books[current-1].title:''
+ $('next').textContent=current<books.length-1?books[current+1].title+'　›':'回到卷首　↑'
+ progress()
+}
+function go(i,j=-1,remember=true){
+ if(!books[i])return
+ current=i
+ document.body.classList.remove('open')
+ if(remember)history.pushState(null,'','#'+encodeURIComponent(books[i].id)+(j>=0?'/'+j:''))
+ draw();nav()
+ if(j>=0&&$('e'+j))$('e'+j).scrollIntoView({block:'center'})
+ else scrollTo(0,0)
+ const chosen=$('list').querySelector('.active')
+ if(chosen&& !$('q').value && !$('roles').value)$('list').scrollTop=Math.max(0,chosen.offsetTop-230)
+ progress()
+}
+function route(){
+ const [id,j]=location.hash.slice(1).split('/')
+ go(Math.max(0,books.findIndex(c=>encodeURIComponent(c.id)===id)),Number(j??-1),false)
+}
+$('prev').onclick=()=>go(current-1)
+$('next').onclick=()=>go((current+1)%books.length)
+$('q').oninput=$('roles').onchange=()=>{nav();draw()}
+$('theme').onclick=()=>{$('theme').textContent=document.documentElement.classList.toggle('light')?'深色':'浅色'}
+function resize(n){fontsize=Math.min(30,Math.max(15,fontsize+n));document.documentElement.style.setProperty('--body',fontsize+'px')}
+$('larger').onclick=()=>resize(1);$('smaller').onclick=()=>resize(-1)
+$('menu').onclick=() => document.body.classList.toggle('open')
+$('curtain').onclick=()=>document.body.classList.remove('open')
+addEventListener('scroll',progress,{passive:true});addEventListener('resize',progress)
+addEventListener('popstate',route)
+addEventListener('keydown',e=>{
+ if(e.key==='Escape')document.body.classList.remove('open')
+ if(['INPUT','SELECT'].includes(e.target.tagName)||e.altKey||e.ctrlKey)return
+ if(e.key==='ArrowLeft')go(current-1)
+ if(e.key==='ArrowRight')go(current+1)
+})
+route()
+</script>
+</html>

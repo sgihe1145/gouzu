@@ -6,3 +6,5 @@ build/
 outputs/*.exe
 outputs/*.apk
 outputs/*.pck
+outputs/*.mp4
+outputs/*.html

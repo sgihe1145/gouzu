@@ -5,8 +5,8 @@ func box(x,y,w,h,c) -> void:
 	draw_rect(Rect2(round(x),round(y),round(w),round(h)),Color(c))
 
 func glow(x:int,y:int,r:int,c:Color,k:float) -> void:
-	for j in range(12,0,-1):
-		draw_circle(Vector2(x,y),r*j/12.0,Color(c,k*(13-j)/78.0))
+	for j in range(32,0,-1):
+		draw_circle(Vector2(x,y),r*j/32.0,Color(c,k*(33-j)/528.0))
 
 var place := "mill"
 
@@ -107,30 +107,131 @@ func underground() -> void:
 	box(319,0,2,110,"151725")
 	girder(0,101,650)
 
+# The manor is seen in elevation in story scenes and from the courtyard in combat.
+func arch(x:int,y:int,w:int,h:int,lit:bool) -> void:
+	var c := Color("ffb866") if lit else Color("351f2b")
+	box(x-2,y-1,w+4,h+3,"171627")
+	box(x,y,w,h,c.darkened(0.3))
+	box(x+2,y-3,w-4,h+1,c)
+	box(x+1,y+2,w-2,h-3,c)
+	box(x+w/2-1,y-3,2,h+3,"4c2730")
+	box(x,y+4,w,2,"4c2730")
+	box(x-3,y+h,w+6,2,"754032")
+	if lit: glow(x+w/2,y+5,26,Color("ff641c"),0.63)
+
+func tower(x:int,y:int,w:int) -> void:
+	box(x-w,y,w*2,240-y,"282032")
+	box(x-w+2,y+1,3,238-y,"60373b")
+	box(x+w-5,y+1,4,238-y,"110f20")
+	for j in w+5:
+		box(x-j,y-(w+4-j)*1.5,2*j+1,2,"21182a")
+		box(x-j,y-(w+4-j)*1.5,2,2,"79443e")
+	box(x-1,y-w*1.5-20,2,18,"513845")
+	box(x-4,y-w*1.5-14,9,1,"a76042")
+	for oy in [0,33,67]:
+		box(x-w-3,y+oy,w*2+6,4,"171425")
+		box(x-w-3,y+oy,w*2+6,1,"875144")
+		arch(x-6,y+oy+10,12,17,oy!=33)
+
 func ruins() -> void:
-	for i in range(56):
-		box(-3,i*2,650,2,Color("131a30").lerp(Color("844343"),i/56.0))
-	for x in [28,75,130,534,583,616]:
-		glow(x,94,110,Color("ff5c1f"),0.65)
-		for i in range(16):
-			box(x+i*2,67+rng.randi_range(0,30),2,50,"fa773c")
-		var y := rng.randi_range(7,65)
-		box(x,y,26,115-y,"333044")
-		for j in [3,8,13,18,23]:
-			box(x+j,y+5,1,111-y,"825f53")
-		box(x-5,y,36,6,"50404c")
-		box(x-7,y+1,40,1,"9b7464")
-		box(x-4,99,34,13,"60444a")
+	for i in 120:
+		box(0,i*2,640,2,Color("070e22").lerp(Color("763943"),pow(i/120.0,1.55)))
+	glow(476,53,113,Color("94baff"),0.52)
+	for y in range(-22,23):
+		var dx := roundi(sqrt(22*22-y*y))
+		box(476-dx,y+53,2*dx+1,1,"d8deff")
+		if absi(y+4)<=20:
+			var r := roundi(sqrt(400-(y+4)*(y+4)))
+			box(483-r,y+53,2*r+1,1,"202941")
+	for i in 100:
+		var x := rng.randi_range(-38,640)
+		var y := rng.randi_range(5,138)
+		box(x,y,rng.randi_range(10,78),rng.randi_range(3,12),"161a3090" if i%3 else "72729427")
+	for i in 56:
+		var x := rng.randi_range(-10,640)
+		var y := rng.randi_range(143,221)
+		box(x,y,26,240-y,"101426")
+		for j in 6:
+			box(x+rng.randi_range(2,20),rng.randi_range(y+2,231),2,2,"ffae5d80")
+	glow(326,139,212,Color("ff6025"),0.71)
+	for wing in [186,342]:
+		box(wing,127,136,115,"341f2a")
+		for j in 18:
+			box(wing-4+j,125-j*2,144-2*j,2,"472530")
+		for j in range(4):
+			box(wing-4,125+j*32,145,4,"201929")
+			box(wing-4,125+j*32,145,1,"754038")
+		for k in 4:
+			for j in 3:
+				arch(wing+13+31*k,136+j*32,12,15,rng.randf()>0.37)
+	for x in [176,478]:
+		tower(x,116,18)
+	for x in [283,369]:
+		tower(x,90,13)
+	box(289,107,74,134,"2e1c2a")
+	for j in 42:
+		box(326-j,65+j,2*j+1,1,"402634")
+		box(326-j,65+j,3,1,"a3593d")
+		box(326+j,65+j,3,1,"251525")
+	box(325,43,2,25,"613347")
+	box(320,51,12,2,"dd8653")
+	for i in [26,22,19,13,10,6]:
+		draw_circle(Vector2(326,127),i,Color("1a1323" if i in [26,19,10] else "ffa442"))
+	for i in 12:
+		var ray := Vector2.RIGHT.rotated(i*TAU/12)
+		draw_line(Vector2(326,127)+ray*6,Vector2(326,127)+ray*23,Color("ffb656"),2)
+	glow(326,127,66,Color("f95b18"),0.86)
 	for side in [-1,1]:
-		for i in 124:
-			var y := roundi(12+0.004*(i-91)*(i-91))
-			box(320+side*(i+7),y,2,roundi(21+14*abs(sin(i*0.072))),"0a1021")
-			box(320+side*(i+7),y,2,2,"52405a")
-		for i in 22:
-			box(319+side*(7+i*0.7),45-i,3,4,"0d1122")
-		box(311+side*4,44,18,17,"0d1122")
-		box(318+side*6,50,4,2,"ffbf49")
-		glow(320+side*6,50,13,Color("ffab29"),0.7)
+		box(325+side*32,105,3,133,"9e5239")
+		for j in range(6):
+			box(303+j*8,173-abs(j-3)*-2,7,66,"171224")
+		for j in 28:
+			box(326+side*j,160+j*0.65,2,4,"bc6a42")
+	for x in [22,107,530,608]:
+		var y := rng.randi_range(66,169)
+		box(x,y,24,240-y,"17192a")
+		for j in [3,9,15,21]:
+			box(x+j,y,2,240-y,"2c2b40")
+		for h in [y,y+6,219,228]:
+			box(x-5,h,34,6,"29283c")
+			box(x-5,h,34,1,"644449")
+	for x in [205,265,389,441]:
+		glow(x,119,85,Color("ff541a"),0.65)
+	box(0,234,640,128,"0c1122")
+	for j in 8:
+		var top := 234+j*8+j*j*2
+		box(0,top,640,6+j*4,Color("292b3e").darkened(j*0.08))
+		box(0,top,640,1,"59566b")
+	for i in range(-10,11):
+		draw_line(Vector2(320+i*33,234),Vector2(320+i*59,365),Color("0a0d1c"),1.4)
+	for j in 142:
+		var x := rng.randi_range(145,469)
+		var y := rng.randi_range(235,347)
+		box(x,y,rng.randi_range(2,18),1,"fc88381f")
+	for x in [95,192,432,552]:
+		for j in 9:
+			box(x+sin(j*1.9)*6,257+x%37+j,34-abs(j-4)*5,1,"51618871")
+
+func courtyard() -> void:
+	box(0,0,640,360,"101729")
+	for j in 14:
+		var x := 2+j*49
+		box(x,24,40,86,"1a1e31")
+		arch(x+13,48,14,34,j%3==0)
+	box(0,92,640,21,"22263b")
+	for x in range(0,642,15):
+		box(x,60,3,42,"080f1d")
+		box(x-2,60,7,6,"080f1d")
+		box(x,58,1,3,"c68a44")
+	box(0,71,640,3,"070d16")
+	box(0,90,640,3,"070d16")
+	for x in [24,128,488,594]:
+		box(x,25,22,81,"292e44")
+		box(x+2,29,4,77,"43475b")
+		for y in [23,31,94,103]:
+			box(x-4,y,30,6,"38394d")
+		lamp(x+11,60,Color("ff873c"))
+		glow(x+11,55,60,Color("f4762a"),0.55)
 
 func club() -> void:
 	for i in 117:
@@ -174,25 +275,24 @@ func club() -> void:
 
 func tiles() -> void:
 	box(14,108,612,210,"0c1327")
-	for y in 8:
-		for x in 25:
-			var u := 20+x*24
-			var v := 113+y*24
+	for y in 4:
+		for x in 13:
+			var u := 21+x*46
+			var v := 113+y*48
 			var k := rng.randf()*0.125+0.14*((x+y)%2)
-			var base := Color("233451").lerp(Color("4b6980"),k)
-			if y==0 or y==7 or x==0 or x==24:
-				base = base.darkened(0.23)
-			box(u,v,24,24,base.darkened(0.28))
-			box(u+1,v+1,23,22,base)
-			box(u+1,v+1,22,1,base.lightened(0.108))
-			box(u+1,v+2,1,20,base.lightened(0.048))
-			box(u+3,v+21,20,2,base.darkened(0.104))
-			for j in 4:
-				box(u+rng.randi_range(2,17),v+rng.randi_range(3,20),rng.randi_range(1,6),1,base.lightened(rng.randf_range(-0.06,0.06)))
-			if rng.randf() < 0.13:
-				var kx := rng.randi_range(6,15)
-				for j in rng.randi_range(3,8):
-					box(u+kx+j,v+j*2,1,3,base.darkened(0.26))
+			var base := Color("192235").lerp(Color("546081"),k)
+			box(u,v,46,48,base.darkened(0.33))
+			box(u+1,v+1,45,46,base)
+			box(u+1,v+1,44,1,base.lightened(0.087))
+			box(u+1,v+2,1,44,base.lightened(0.05))
+			box(u+3,v+45,42,2,base.darkened(0.11))
+			if rng.randf()<0.3:
+				for j in 9:
+					box(u+15-9+abs(j-4)*2,v+18+j,29-abs(j-4)*4,1,"52678a56")
+				box(u+14,v+20,9,2,"8abcdf47")
+				box(u+16,v+25,13,1,"feb35b61")
+			for j in 6:
+				box(u+rng.randi_range(2,37),v+rng.randi_range(3,42),rng.randi_range(1,6),1,base.lightened(rng.randf_range(-0.05,0.05)))
 	for x in [29,610]:
 		box(x,121,1,175,"bd92685c")
 	for y in [122,295]:
@@ -225,7 +325,10 @@ func _draw() -> void:
 	rng.seed = 1173
 	box(-4,-4,648,369,"0a1123")
 	match place:
-		"ruins","rhine": ruins()
+		"ruins","rhine":
+			ruins()
+			return
+		"courtyard": courtyard()
 		"club":
 			club()
 			return

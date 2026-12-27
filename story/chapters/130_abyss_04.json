@@ -1,0 +1,50 @@
+{
+  "id": "abyss_04",
+  "order": 130,
+  "volume": "神犬之渊",
+  "number": 4,
+  "title": "铁尺断音",
+  "teaser": "他能听见每一次起跑。那就赶在声音之前。",
+  "events": [
+    {"type": "scene", "place": "viaduct", "caption": "深渊断桥 · 八个人", "cast": ["霍燃", "刘浩翔", "才盛杰", "王明谦"], "effect": "reverse"},
+    {"type": "say", "speaker": "旁白", "text": "桥上的铆钉一颗颗往上跳。霍燃站在另一头，灰外套拉到了下巴。"},
+    {"type": "say", "speaker": "霍燃", "text": "我还以为你们至少懂得放弃那个胖子。七个人走得掉，偏要八个人一起死？"},
+    {"type": "say", "speaker": "刘浩翔", "text": "等会儿，我跟你说，我现在最想丢的就是……"},
+    {"type": "say", "speaker": "才盛杰", "text": "先别接茬！明谦梓轩护住老樊，浩翔，往中间站！"},
+    {"type": "say", "speaker": "旁白", "text": "铁尺磕上栏杆。整座桥从一头到另一头绷紧，像一根被人拨响的琴弦。"},
+    {"type": "say", "speaker": "王明谦", "text": "君焰点不起来！刚冒个头就给它震散了！"},
+    {"type": "say", "speaker": "刘浩翔", "text": "往我背后贴。靠紧了！胖爷好不容易长这么宽，该用就得用上！"},
+    {"type": "battle", "id": "resonance", "label": "掩护队伍穿过共振区", "squad": ["刘浩翔", "王明谦", "黄梓轩"], "spawns": [
+      {"kind": "hound", "at": "east"},
+      {"kind": "hound", "at": "west"},
+      {"kind": "wraith", "at": "far_left"},
+      {"kind": "wraith", "at": "near_right"},
+      {"kind": "hound", "at": "far_right"},
+      {"kind": "hound", "at": "near_left"}
+    ]},
+    {"type": "scene", "place": "viaduct", "caption": "断桥中央 · 镰鼬静默", "cast": ["曲以达", "李佳铮", "才盛杰", "霍燃"], "effect": "echo"},
+    {"type": "say", "speaker": "李佳铮", "text": "以达，关掉镰鼬！整座桥都在替他传声。得贴上去断尺！"},
+    {"type": "say", "speaker": "曲以达", "text": "关了。"},
+    {"type": "say", "speaker": "才盛杰", "text": "你看得见他怎么出手？"},
+    {"type": "say", "speaker": "曲以达", "text": "看不见声波。看得见雨。"},
+    {"type": "say", "speaker": "旁白", "text": "每一堵声墙贴地掠来之前，倒流的雨水就会缺一小块。曲以达沿着那些空白冲了上去。"},
+    {"type": "say", "speaker": "旁白", "text": "两刀格开第一道波峰。他手上的血顺着刀柄飞出去，混进向上流的雨里。"},
+    {"type": "say", "speaker": "霍燃", "text": "凭眼睛？我给你三道，一起看。"},
+    {"type": "battle", "id": "ruler", "label": "抢进霍燃的左侧盲区", "squad": ["才盛杰", "曲以达", "李鹏宇"], "boss": "霍燃 · 鸣啸", "spawns": [
+      {"kind": "huoran", "at": "east"}
+    ]},
+    {"type": "scene", "place": "viaduct", "caption": "断桥尽头 · 一道裂口", "cast": ["才盛杰", "霍燃", "李鹏宇", "李佳铮"], "effect": "blade"},
+    {"type": "say", "speaker": "旁白", "text": "一抹绿光忽然贴住霍燃左眼。他转动铁尺去格，远处桥面这才响起蹬地的一声爆鸣。"},
+    {"type": "say", "speaker": "才盛杰", "text": "物理老师没教过你？声音跑过来，要时间的。"},
+    {"type": "say", "speaker": "黄梓轩", "text": "鹏宇！尺子中间那道槽！"},
+    {"type": "say", "speaker": "旁白", "text": "李鹏宇没有看霍燃。他看的是断桥边一根歪斜的钢索。篮球击中钢索，从斜上方砸向尺背。"},
+    {"type": "say", "speaker": "旁白", "text": "铁尺发出一个走了调的长音。那道刻满龙文的凹槽，多了个米粒大的豁口。"},
+    {"type": "say", "speaker": "李鹏宇", "text": "铮，给你开的口子。够不够？"},
+    {"type": "say", "speaker": "李佳铮", "text": "足够。"},
+    {"type": "say", "speaker": "旁白", "text": "时间零里，一把连名字都没有的高碳钢刀嵌进了豁口。等雨水再次上升，铁尺已断成两截。"},
+    {"type": "say", "speaker": "旁白", "text": "曲以达从李佳铮身后一步跨出。蜘蛛切横过霍燃的衣领，收刀声清清楚楚。"},
+    {"type": "say", "speaker": "霍燃", "text": "你们以为……杀了我就能带他回去？听啊，吾主……醒了……"},
+    {"type": "say", "speaker": "旁白", "text": "两截铁尺跌入雾中。这回，曲以达重新放出了镰鼬。"},
+    {"type": "say", "speaker": "曲以达", "text": "我听见了。有几千只钟，正一块儿往回走。"}
+  ]
+}
