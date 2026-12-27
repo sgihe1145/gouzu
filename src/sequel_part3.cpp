@@ -11,10 +11,7 @@ void init_sequel_part3() {
     int dP3Recap = P3D({H_LJZ,H_QYD,H_LPY,H_HZX,H_FZX,SP_MIAO}, {
         {H_HZX, u8"东坡的枪声还没停。备用电源已经接上，咱们只剩几分钟。"},
         {SP_MIAO, u8"我去看长廊。门一开，你们拿了东西就走。"},
-        {H_QYD, u8"等一下……台阶上有脚步声。运动鞋，橡胶底。"},
-        {H_LJZ, u8"宗希，还能走吗？"},
-        {H_FZX, u8"左眼肿了，右腿电麻，但脑子没坏。档案室在这边——我听见他们把《逆潮协议》的纸质卷宗锁在里面了。"},
-        {SP_NARR, u8"黄梓轩撬开档案室，樊宗希把深蓝色亚麻布封面的绝密卷宗塞进防水背包，死死反背在胸前。远处地面上，东坡黑松林燃起一片橙红火光——才盛杰、王鸣谦、刘浩翔动手了。"},
+        {SP_NARR, u8"黄梓轩撬开档案室，樊宗希把深蓝色亚麻布封面的绝密卷宗塞进防水背包，死死反背在胸前。远处地面上，东坡黑松林燃起一片橙红火光——佯攻还没结束。"},
         {H_QYD, u8"盛杰他们三个把外围主力引去了东坡。我们只有几分钟。"},
         {H_LPY, u8"前面的人交给我。走。"},
         {SP_NARR, u8"水磨石长廊尽头，昏黄铁笼壁灯下，一道穿着水洗灰连帽衫、旧牛仔裤与灰色运动鞋的普通身影，踩着不紧不慢的橡胶鞋底声走出阴影。"},
@@ -23,7 +20,8 @@ void init_sequel_part3() {
         {SP_NARR, u8"来人停在金属执勤桌前，圆脸平平无奇，左颊却有一道淡得几乎看不见的陈年灼伤浅疤。他扫了一眼地上的守卫尸体，语气随和得像在和老同事打招呼。"},
         {SP_ZHANG, u8"我就说今天水电站的故障报告看着太干净了。黄梓轩，还是李佳铮想出来的法子？"},
         {H_QYD, u8"张子牧。"},
-        {SP_NARR, u8"曲以达的蜘蛛切与童子切同时出鞘，狭长黑眸里是几乎要把长廊冻裂的杀意。十四天前，他们明明亲眼看着这个人倒在红星炼钢厂铁桥的血泊里。"},
+        {SP_NARR, u8"蜘蛛切与童子切一齐出鞘。曲以达看的却是那道灼伤下面，完整无缺的颈侧。", Gesture::Talk, Shot::Close, H_QYD, SP_ZHANG},
+        {SP_NARR, u8"红星，铁桥。那个人跪在那里，反复说着同一句求饶的话。刀光一过，身后还有人在喊今晚要去吃日料。", Gesture::Talk, Shot::Bridge},
         {SP_ZHANG, u8"好久不见。达哥还是这副脾气，连句寒暄都省了。看你们盯着我脖子发愣，是在纳闷当年那一刀怎么没把脑袋砍下来？"},
         {H_FZX, u8"顶着一模一样的脸，连旧伤疤都复刻得分毫不差，还肯替你挨曲以达一刀不带眨眼——三合会的手艺挺绝啊。"},
         {SP_ZHANG, u8"算不上多高明，不过是用高浓度龙血混着炼金骨泥捏出来的傀儡人。没有生命，没有灵魂，脑子里只塞了一段龙文指令和几分钟的逃跑反射。当年你们在暗网查到的资金流、炼钢厂坐标、铁桥上那个跪地求饶的蠢货，全是我亲手摆在那儿的饵。"},
@@ -118,7 +116,7 @@ void init_sequel_part3() {
         {H_LJZ, u8"拉上来！"},
         {SP_NARR, u8"李佳铮与曲以达一左一右扣住才盛杰的小臂与战术腰带，把人拖进客舱。才盛杰反手拉上舱门，枪声、火光与寒风被隔绝在金属舱壁之外。"},
         {SP_NARR, u8"地面上，张子牧稳稳落地，低头看了一眼短剑刃口上那道极细白痕。"},
-        {H_FZX, u8"二当家……S5-L02被抢走了，《逆潮协议》完整卷宗也被带走了！要不要通知防空暗哨？"},
+        {SP_NARR, u8"地面。三合会的部下冲到张子牧面前。“二当家！S5-L02和《逆潮协议》都被抢走了！要不要通知防空暗哨？”", Gesture::Talk, Shot::Close, SP_ZHANG},
         {SP_ZHANG, u8"不用。通知外围收殓伤员，溶洞里的备用液氮卡车不必再发，主批次早就运进勃朗峰了。"},
         {SP_ZHANG, u8"他们开的是H145，巡航最多两百四十公里，为了躲防空雷达只能贴着山谷低空盲飞，还要硬闯前面那片强降雪乱流，到勃朗峰雪线至少两个半小时。给克拉根福边境机场打招呼，把三号机库的高速公务专机拉上跑道，走三合会欧洲特许外交通道直飞沙莫尼西侧接驳点，再换雪地艇和冰川专梯。点齐庄园剩余十二名死忠，十分钟后出发。我会比他们早二十分钟落地。"},
         {H_LHX, u8"妈的……差点被那孙子从半空薅下去。胖爷这条命又续上了。"},
@@ -134,21 +132,32 @@ void init_sequel_part3() {
         {H_LPY, u8"第三步，抽源茧原液。"},
         {H_HZX, u8"对。巨茧被迫提前苏醒、外壳裂开活性裂口的那两分钟里，胚胎胎膜会分泌极高纯度的原始君主精血。林力要在午夜零点整把它扎进自己颈侧大动脉。若他扛过前三十秒基因撕裂，就能冲破人类血统上限，获得堪比次代种的龙王级力量。"},
         {H_WMQ, u8"他疯了？纯血龙王茧里的原血，普通混血种沾一滴就得化成血水。"},
-        {SP_NARR, u8"李佳铮翻过第五章，停在倒数第二页末尾。那里整整三页纸几乎空白，只在顶端盖着一行鲜红印章：第三阶段，第五君主苏醒后现场处置与控制方案，暂缺。"},
+        {SP_NARR, u8"李佳铮翻过第五章，停在倒数第二页末尾。那里三页纸几乎空白，只在顶端盖着一行鲜红印章：第三阶段，第五君主苏醒后现场处置与控制方案，暂缺。"},
         {H_LJZ, u8"不对。催化液配比、液氮流速、电缆阵列、注射窗口，全都精确到零点五秒，唯独最关键的三页全空着。连起草协议的技术官和张子牧都不知道林力把任禹翰叫醒后要干什么。"},
-        {H_QYD, u8"先杀任禹翰，再唤醒任禹翰。他到底在画什么？"},
+        {H_QYD, u8"先杀任禹翰，再唤醒任禹翰。他到底图什么？"},
         {H_LJZ, u8"想不通就先别死磕。不管林力藏着什么底牌，唯一的物理解法是一样的——零点前冲进实验室，把源茧原液和高压阵列一起砸碎。"},
         {SP_NARR, u8"曲以达靠在舱壁边，指尖摩挲着蜘蛛切上一道被张子牧短剑震出的细白痕。李鹏宇睁开眼：“假的死了，真的才算露头。账没平，说明还有机会亲手平一次。”"},
-        {H_QYD, u8"下次再遇上他，我不会再用以前的刀路了。"},
+        {SP_NARR, u8"又是那一刀。起步、出鞘、落点。从工附练刀第一天起，他就在删掉多余的动作。十年过去，刀走得越准，镜子里那个人就越早等在那里。", Gesture::Talk, Shot::Bridge},
+        {H_QYD, u8"下次再遇上他，我不会再用以前的刀路了。", Gesture::Talk, Shot::Close, H_QYD, H_LPY},
         {SP_NARR, u8"驾驶舱里，苗恒溪面对剧烈侧风，手腕稳如磐石。才盛杰从吧台暗格里翻出一只保温壶，倒了七分满的热黑咖啡，放进她手边的杯架。"},
         {H_CSJ, u8"张子牧给自己备的黑咖啡，没加糖，凑合提神。手腕别硬撑，刚才在下面被那孙子暗劲震过，再拉两个小时杆，你这条胳膊就真废了。"},
         {SP_NARR, u8"苗恒溪端起纸杯抿了一小口，视线没有离开合成地形雷达。"},
-        {SP_MIAO, u8"左肩的狙击伤，没伤到骨头吧？"},
+        {SP_MIAO, u8"左肩的狙击伤，没伤到骨头吧？", Gesture::Talk, Shot::Close, H_CSJ, SP_MIAO},
         {H_CSJ, u8"擦了点皮肉，死不了。"},
-        {SP_NARR, u8"才盛杰把滑落的铝箔保温毯边缘往里掖紧，指尖极短地擦过旧裤料。"},
+        {SP_NARR, u8"毯子又往下滑了一寸。才盛杰把它掖回她膝上。刚换过的白纱布从他左肩露出一角。", Gesture::Talk, Shot::Close, H_CSJ, SP_MIAO},
         {SP_MIAO, u8"我看见你挂在起落架外头挡张子牧那一刀了。如果当时飞机再早拉升半秒，你抓不住滑橇。"},
         {H_CSJ, u8"你不是卡得刚刚好吗？"},
-        {SP_NARR, u8"苗恒溪没有接话，只是把视线重新投向前方的暴雪，杯口热气在她冷白的唇边散开。"}
+        {SP_NARR, u8"苗恒溪没接话。热气拂过她的嘴角。副驾上，樊宗希忽然把航图往回拖，一直拖回了黑松庄园。"},
+        {H_FZX, u8"看这儿。克拉根福，私人机场。从庄园开车过去，不到四十分钟。"},
+        {H_HZX, u8"咱们得贴着山谷飞。他换架喷气公务机，直飞沙莫尼……他会比咱们先到。", Gesture::Talk, Shot::Close, H_HZX, H_FZX},
+        {SP_NARR, u8"后排，氧气面罩里白了一下。刘浩翔身上的纱布刚换过。再打一次，谁还能替他们接那场火？"},
+        {H_LJZ, u8"梓轩，他在洞里接连用了风和火。接下来呢？"},
+        {H_HZX, u8"出了汗。整整十秒，他只敢再抄一个镰鼬。眼睛能看会，身体却要替他付账。", Gesture::Talk, Shot::Close, H_LJZ, H_HZX},
+        {H_LJZ, u8"那就把火和风都给他。时间零我得留到最后。宗希，他能从起手看出下一招，咱们平常怎么配合的，他都见过了。"},
+        {H_FZX, u8"那就别配合。听我报点，该补刀的往回撤，该蓄力的给我丢块冰。让他猜。"},
+        {H_QYD, u8"双刀交给我。", Gesture::Talk, Shot::Close, H_QYD, H_LJZ},
+        {SP_NARR, u8"曲以达反手做了个起势。才盛杰看了他十年，从没见他把肩膀送到那个位置。"},
+        {H_LJZ, u8"半秒。只要他算错半秒。盛杰，鹏宇，剩下的交给你们。"}
     });
 
     int dP3Arrive = P3D({H_LJZ,H_QYD,H_CSJ,H_LPY,H_LHX,H_WMQ,H_HZX,H_FZX,SP_MIAO,SP_ZHANG}, {
@@ -187,13 +196,15 @@ void init_sequel_part3() {
         {SP_NARR, u8"张子牧脸上的松弛彻底消失，冰刃风暴再度提速，如十米高的旋转冰墙横亘在门前：“装神弄鬼的把戏，能骗我一次，骗不了第二次。只要我站在这扇门前，你们连一步都别想踏进去。”"},
         {SP_NARR, u8"曲以达独自走进雪坪。他左脚狼狈一滑，像失去平衡般歪身栽倒，左手蜘蛛切以怪异折角撩向小腿，右手童子切反手砸落，刀背朝前，活像一根烧火棍。"},
         {SP_ZHANG, u8"故意把架子散开，没用。只要你的骨头还长在肉里，发力就绕不开杠杆。"},
+        {SP_NARR, u8"机舱里，才盛杰没看懂的那个动作。", Gesture::Talk, Shot::Shoulder},
         {SP_NARR, u8"镜瞳拆出后手——童子切半途回翻削颈。张子牧短剑直刺曲以达暴露的左肩锁骨窝，攻敌必救。曲以达却不收刀，任由灰刃割开左肩两寸深口，硬换进三尺内圈。"},
         {SP_ZHANG, u8"原来不是想骗我的眼睛。你是想贴身跟我换命。"},
-        {H_QYD, u8"我一个人换不起。但九个人，换得起。"}
+        {H_QYD, u8"我一个人换不起。但九个人，换得起。", Gesture::Talk, Shot::Close, H_QYD, SP_ZHANG}
     });
 
     int dP3ZhangCaptured = P3D({H_LJZ,H_QYD,H_CSJ,H_LPY,H_LHX,H_WMQ,H_HZX,H_FZX,SP_MIAO,SP_ZHANG}, {
-        {SP_NARR, u8"樊宗希以风雪回声校准完弹道，给出实打实的四向合击指令：黄梓轩撕开头顶风幕，王鸣谦贴地君焰封下盘，刘浩翔堵死左侧豁口，李鹏宇沿冰壁投出高抛折射球。"},
+        {H_FZX, u8"梓轩，撕开头顶那层风！鸣谦，压低火墙！翔哥，堵左边！"},
+        {SP_NARR, u8"冰壁上，黑球折了回来。四条路里只剩了一条。", Gesture::Talk, Shot::Close, H_LPY, SP_ZHANG},
         {SP_NARR, u8"张子牧收拢冰暴，逆风吹偏篮球、逼退火墙，短剑刺向曲以达右肋旧伤，准备借风从刘浩翔头顶翻越。曲以达不躲，反而把左肩往前送了半寸，任由灰刃扎进左臂三角肌，随后五指如铁钳扣死张子牧持剑的右腕。"},
         {H_QYD, u8"锁住了！动手！！"},
         {SP_NARR, u8"十米外，李佳铮等了一整夜。言灵·时间零。飞雪、白汽、血珠、火舌，所有流逝都在同一毫秒凝成琥珀。"},
@@ -291,20 +302,21 @@ void init_sequel_part3() {
         {SP_NARR, u8"才盛杰从曲以达手里接过半昏迷的苗恒溪，护进焦黑破烂的肩窝；黄梓轩与王鸣谦架着几乎失去意识的刘浩翔；李鹏宇扛起仍昏迷的张子牧。"},
         {H_QYD, u8"带他干什么？"},
         {H_LJZ, u8"林力把用完的人像抹布一样丢进焚尸炉。我们不愿意变成林力那样的人。带上他！"},
-        {SP_NARR, u8"身后六米高的钛合金冰闸没有崩裂巨响，而是像丢进铁水的黄油般在一秒内汽化消融。声响比光慢一拍，纯粹到没有阴影的刺目纯白强光从勃朗峰冰壁深处席卷而出，吞没风雪、夜空与整片雪坪。"},
-        {SP_NARR, u8"九个人十道身影在万年雪峰下显得如此渺小，却又如此顽固。白光彻底吞没一切的刹那，一道无比宏大、既残留着林力狂热沙哑腔调、又叠合着太古龙吟的声音，响彻他们的骨髓与魂魄——"},
-        {SP_LIN, u8"今以汝之血，献吾主之重生。"},
-        {SP_NARR, u8"白光吞没了一切。"}
+        {SP_NARR, u8"二十米。三十米。四十米。", Gesture::Talk, Shot::Snow},
+        {SP_NARR, u8"不够快了。"}
     });
 
     int dP3Epilogue = P3D({H_LJZ,H_QYD,H_CSJ,H_LPY,H_LHX,H_WMQ,H_HZX,H_FZX,SP_MIAO,SP_LIN}, {
-        {SP_NARR, u8"白光之中，没有寒冷，没有痛楚，没有声音，也没有时间。"},
-        {SP_NARR, u8"李佳铮抬起右手，破裂的黑框眼镜后什么也看不见，只有村雨刀柄的冰冷触感还真实；才盛杰伏低身子，把苍白虚弱的苗恒溪死死护在胸口；曲以达双刀交叉；李鹏宇肩上是昏迷的张子牧；黄梓轩与王鸣谦揽住几乎失去意识的大个子刘浩翔；樊宗希把《逆潮协议》紧紧按在胸前。"},
-        {SP_NARR, u8"那道宏大而威严、叠合着太古龙吟的声音仍在白光深处久久回荡。"},
-        {SP_LIN, u8"今以汝之血……献吾主之重生。"},
-        {SP_NARR, u8"远在万里之外的哈尔滨，工大附中校门口那块空地，深埋地下的某截黑曜石裂隙，仿佛也随之一同轻轻震颤。"},
-        {SP_NARR, u8"而在勃朗峰三百米蓝冰之下，那尊沉睡的巨茧睁开了第一只眼睛。"},
-        {SP_NARR, u8"—— 第三部《悼亡的野心家》· 未完待续 ——"}
+        {SP_NARR, u8"钛合金闸门消失了。光先追了上来。又过了一拍，他们才听到那声巨响。", Gesture::Talk, Shot::Snow},
+        {SP_NARR, u8"最后半秒，雪地上的白光，和多年前工附庄园那场雨叠在了一起。栀子花被高温烤焦的味道。", Gesture::Talk, Shot::Garden},
+        {SP_NARR, u8"李佳铮抬手挡住破裂的镜片，另一只手握紧村雨。曲以达的双刀上，冰和血冻在一起。", Gesture::Talk, Shot::Close, H_LJZ, H_QYD},
+        {SP_NARR, u8"才盛杰伏下身，把苗恒溪护进怀里。爪子刀还在他右手里。", Gesture::Talk, Shot::Close, H_CSJ, SP_MIAO},
+        {SP_NARR, u8"李鹏宇低下头，护住肩上昏迷的张子牧。", Gesture::Talk, Shot::Close, H_LPY, SP_ZHANG},
+        {SP_NARR, u8"黄梓轩和王鸣谦一左一右，架住了几乎失去意识的刘浩翔。樊宗希把那本深蓝色的卷宗按在胸口。", Gesture::Talk, Shot::Snow},
+        {SP_NARR, u8"十道身影，连同风雪一起，失去了影子。", Gesture::Talk, Shot::White},
+        {SP_NARR, u8"九个人都听见了。林力沙哑的嗓音里，叠着一道比冰川更古老的龙吟。", Gesture::Talk, Shot::White},
+        {SP_NARR, u8"“今以汝之血，献吾主之重生。”", Gesture::Talk, Shot::White},
+        {SP_NARR, u8"白光吞没了一切。", Gesture::Talk, Shot::White}
     });
 
     auto DB = [](int scene, int dlg, const char* obj) { Beat b{}; b.kind = BEAT_DIALOGUE; b.scene = scene; b.dialogueId = dlg; b.fxId = -1; b.waveId = -1; b.bossId = -1; b.objective = obj; return b; };
@@ -320,90 +332,175 @@ void init_sequel_part3() {
     };
     STAGES.push_back({ PART_THREE, u8"第三部 · 第一至三章", u8"门后之人", u8"我听见了。每一颗子弹落地的声音。", true, {
         scene(SC_SKYBRIDGE,u8"凌晨四点零一分 · 门后之人",{H_LJZ,H_CSJ,SP_MIAO,SP_LIN}, {
-            {H_LJZ,u8"血还没滴到地上……他怎么能在时间零里动？"},
-            {SP_LIN,u8"认出我了？那就劳烦各位，替我保守这个秘密。"},
-            {H_CSJ,u8"苗恒溪，别闭眼！佳铮，门！", Gesture::Catch},
-            {H_LJZ,u8"电梯下去了。两边的闸都焊死了。", Gesture::Support}
+            {SP_NARR, u8"一滴血从黑刃上滑了下来。它还没落地，握刀的人已经转过了头。", Gesture::Talk, Shot::Drop},
+            {H_LJZ, u8"我的时间零还在。", Gesture::Talk, Shot::Close, H_LJZ, SP_LIN},
+            {H_FZX, u8"后台开了！门卡权限 L-001……林氏集团董事长，林力！", Gesture::Talk, Shot::Radio},
+            {SP_LIN, u8"外头那个敲键盘的小子，手脚倒挺快。", Gesture::Talk, Shot::Close, SP_LIN},
+            {SP_NARR, u8"爪刀离他的咽喉还差一臂。林力抽刀，苗恒溪向前栽下去。再往前半步，才盛杰的膝盖就会撞上她的伤口。"},
+            {H_CSJ, u8"收刀！别碰她！", Gesture::Catch},
+            {SP_NARR, u8"血滴落在钢板上。才盛杰跪了下去。电梯门在他眼前合拢。", Gesture::Talk, Shot::Drop},
+            {H_CSJ, u8"苗恒溪？……纱布，谁身上还有纱布！", Gesture::Talk, Shot::Close, H_CSJ, SP_MIAO},
+            {H_HZX, u8"别往门边去！踢脚线底下全在冒烟！", Gesture::Talk, Shot::Smoke}
         }),
-        scene(SC_SKYBRIDGE,u8"毒雾与背影",{H_LPY,H_HZX,H_CSJ,H_LJZ}, {
-            {H_HZX,u8"排风口在往里灌热气！氧气越烧越少了。"},
-            {H_LPY,u8"都靠过来。净土挡得住烟，变不出空气。"},
-            {H_LJZ,u8"我用村雨切风道。盛杰，你背她先走。"},
-            {H_CSJ,u8"手搭我肩上。你听着啊，我没说放，你就不准松。", Gesture::Carry}
+        scene(SC_SKYBRIDGE,u8"毒雾与背影",{H_LPY,H_HZX,H_CSJ,H_LJZ,H_QYD,H_LHX}, {
+            {H_LPY, u8"靠拢。净土里就这点空气……最多一分钟。", Gesture::Talk, Shot::Smoke},
+            {H_WMQ, u8"两头都焊死了。砸玻璃？这儿离地两百米！", Gesture::Talk, Shot::Smoke},
+            {H_HZX, u8"等等。烟都往上走，怎么我头顶上这一绺，反倒往下压？", Gesture::Talk, Shot::Smoke},
+            {H_LJZ, u8"主排风井。顺着它能下到光塔。"},
+            {H_QYD, u8"别急着割！里头还有一道闸。外栅一破，压差就会把它压下来。左上角，两指宽，听见合页响了么？", Gesture::Talk, Shot::Close, H_QYD, H_LJZ},
+            {H_LHX, u8"佳铮，踩我手上。别嫌胖爷手滑。", Gesture::Talk, Shot::Close, H_LHX, H_LJZ},
+            {SP_NARR, u8"第一下，外栅落地。第二下没响。再生金属弯成一张拉满的弓，硬生生卡住了合页。"},
+            {H_LHX, u8"梓轩你先上！别往我背上看，快！"},
+            {H_CSJ, u8"苗恒溪，手搭我肩上。……算了，我给你系牢。", Gesture::Carry}
         }),
-        scene(SC_SPILLWAY,u8"排污口 · 最后一通通讯",{H_QYD,H_LHX,H_LJZ}, {
-            {H_FZX,u8"货梯抱闸和排烟总闸都开了。快走！"},
-            {H_QYD,u8"宗希，你那边有人在撬卷帘门。宗希？"},
-            {H_LHX,u8"前头两挺机枪，后面还有重装死侍。你们走，我扛。"},
-            {H_LJZ,u8"曲以达，别再往上推血统！过了那条线，连我们你都认不出来。"},
-            {H_QYD,u8"那就趁我还认得，拉我一把。"}
+        scene(SC_SPILLWAY,u8"排污口 · 最后一通通讯",{H_QYD,H_LHX,H_LJZ,H_CSJ}, {
+            {H_FZX, u8"二十四层货梯！看见了没有？我把抱闸给你们炸开！", Gesture::Talk, Shot::Radio},
+            {SP_NARR, u8"耳麦里敲键盘的声音盖过了枪声。货梯猛地一沉。", Gesture::Talk, Shot::Radio},
+            {SP_NARR, u8"十二层。才盛杰劈偏两颗擦过衣摆的铅弹，左臂挨了一下。他先把背上的人往上托了托。", Gesture::Carry},
+            {H_FZX, u8"老地方……汇合。", Gesture::Talk, Shot::Radio},
+            {H_QYD, u8"宗希？我听见你那边有脚步声。宗希！", Gesture::Talk, Shot::Radio},
+            {SP_NARR, u8"出水口外，探照灯一盏接一盏亮起来。前排的人还没来得及抬枪，曲以达已经听清了每一根手指扣动扳机的声音。"},
+            {H_LJZ, u8"以达，别再往上推了！再往上，你还能分得清谁是我们吗？", Gesture::Talk, Shot::Close, H_LJZ, H_QYD},
+            {H_QYD, u8"你带他们走。我给你们开路。", Gesture::Talk, Shot::Close, H_QYD, H_LJZ}
         }),
         WB(SC_SPILLWAY,W_SPILLWAY,u8"血限之外 · 突破河床"),
         scene(SC_SPILLWAY,u8"旧城石阶",{H_LJZ,H_QYD,H_HZX}, {
-            {H_LJZ,u8"达哥，看着我。你手里的刀正对着谁？"},
-            {H_QYD,u8"……佳铮。扶我一下。我听不见了。"},
-            {H_HZX,u8"别回酒店。所有频道都断了，宗希也没出来。"}
+            {SP_NARR, u8"越野车撞上桥墩。斜坡上还有十几个人。曲以达听着那些急促的心跳，竟舍不得走了。", Gesture::Talk, Shot::Close, H_QYD},
+            {H_LJZ, u8"曲以达！", Gesture::Talk, Shot::Close, H_LJZ, H_QYD},
+            {H_LJZ, u8"走！", Gesture::Talk, Shot::Close, H_LJZ, H_QYD},
+            {SP_NARR, u8"一只脚已经踏出去了。鞋跟在水泥地上碾了个半圈。他把刀尖转了回来。"},
+            {H_HZX, u8"接住他！……达哥？达哥！"},
+            {SP_NARR, u8"又走了一公里。李佳铮背上的人再没应过声。", Gesture::Support}
         }),EB(SC_SPILLWAY,u8"血限之外")
     }});
-    STAGES.push_back({ PART_THREE+1,u8"第三部 · 第四至六章",u8"失联之城",u8"你手上那块金表呢？",false,{
-        scene(SC_SPILLWAY,u8"失联之城 · 水闸房",{H_CSJ,H_LJZ,H_WMQ}, {
-            {H_CSJ,u8"家里所有能打通的号码，都换成了同一段录音。"},
-            {H_WMQ,u8"直升机又转回来了。往哪躲？"},
-            {H_LJZ,u8"回城。地面都是眼睛，底下还有个黑市。"}
+    STAGES.push_back({ PART_THREE+1,u8"第三部 · 第四至六章",u8"失联之城",u8"十四天。",false,{
+        scene(SC_SPILLWAY,u8"失联之城 · 水闸房",{H_LJZ,H_WMQ,H_HZX,H_LPY}, {
+            {H_WMQ, u8"见着宗希，我得让他给我买十个牛角包。"},
+            {SP_NARR, u8"街角的屏幕换了画面。八张通缉照，连苗恒溪都有。李佳铮从头数到尾，又数了一遍。", Gesture::Talk, Shot::Wanted},
+            {H_LJZ, u8"少了宗希。"},
+            {SP_NARR, u8"老地方。车窗上五个弹孔，车门全敞着。地上有道拖痕，血迹边上压扁了一只银色的薄荷糖盒。", Gesture::Talk, Shot::Tin},
+            {H_WMQ, u8"他出发前还蹲在棚子底下吃这个。我过去看看。", Gesture::Talk, Shot::Close, H_WMQ, H_LJZ},
+            {H_LJZ, u8"别动。磨砂窗后面留着人。照片上少的那一个，正好能把我们引回这院子。", Gesture::Halt},
+            {SP_NARR, u8"一行人沿原路退回水闸房。谁也没去捡那只铁盒。"},
+            {H_HZX, u8"飞机烧了，卡全冻了。达哥醒不了，苗恒溪的伤等不到我们翻过边境。"},
+            {H_LJZ, u8"回城。黑市认现金，那儿有大夫。"},
+            {H_LPY, u8"回去以后呢？宗希的屏幕都叫人砸了。"},
+            {H_LJZ, u8"他们用的车，总得有人换胎。运东西，总要有人搬。先把人救活，再去找这些人。"}
         }),
         scene(SC_ROOM207,u8"喀斯特黑旅馆 · 207",{H_CSJ,H_LJZ,H_LPY}, {
-            {H_CSJ,u8"现金全给你，这块金表也押上。两间房，再找个能做手术的大夫。"},
-            {H_LJZ,u8"还有，今天没人来过。"},
-            {H_LPY,u8"你去睡会儿。点滴还剩半袋，我替你看。"},
-            {H_CSJ,u8"不用。她手指刚动了一下。"}
+            {H_CSJ, u8"现金全在这儿。再加这块全金迪通拿。两间房，找个能做胸腔引流的大夫。", Gesture::Talk, Shot::Watch},
+            {SP_NARR, u8"独眼老头掂着表，眼睛却落在才盛杰背上。墙上贴着他们八个人的照片。", Gesture::Talk, Shot::Watch},
+            {H_LJZ, u8"赏钱当然比这表值钱。你想想，来发赏钱的人会让你看清他们的脸，再放你回来开店吗？", Gesture::Talk, Shot::Close, H_LJZ},
+            {SP_NARR, u8"铁抽屉合上了。隔着二〇七的门，只听得见镊子碰着弯盘，叮。又过了很久，叮。", Gesture::Talk, Shot::Bed},
+            {SP_NARR, u8"才盛杰一直坐在地上。门开时他站得太急，搁在膝上的饕餮险些掉下去。", Gesture::Talk, Shot::Bed},
+            {H_LJZ, u8"进去守着吧。盐水滴完这袋之前，记得换。", Gesture::Talk, Shot::Close, H_LJZ, H_CSJ},
+            {SP_NARR, u8"第三个夜里，她烧得发抖。隔壁送来的半块黑麦面包，硬得掰不开了。", Gesture::Talk, Shot::Bed}
         }),
         scene(SC_ROOM207,u8"第十四天 · 醒于静默",{SP_MIAO,H_CSJ,H_QYD,H_LJZ}, {
-            {SP_MIAO,u8"才盛杰。你手上那块金表呢？"},
-            {H_CSJ,u8"嫌它走得响。……你可算醒了。"},
-            {SP_MIAO,u8"七个人。少了一个。"},
-            {H_QYD,u8"宗希断线前留了后手。佳铮，陪我去趟黑市。"},
-            {H_LJZ,u8"把帽檐压低点。现在咱们一颗脑袋值五十万欧元。"}
+            {SP_NARR, u8"她先看床脚。饕餮还在。再往上，是个坐在木凳上、两只手交叠着的人。", Gesture::Talk, Shot::Bed},
+            {SP_NARR, u8"他没叫人。把被子折起来，垫在她背后，才把搪瓷缸递了过去。", Gesture::Talk, Shot::Bed},
+            {SP_MIAO, u8"多久？", Gesture::Talk, Shot::Close, SP_MIAO, H_CSJ},
+            {H_CSJ, u8"十四天。"},
+            {SP_MIAO, u8"樊宗希呢？", Gesture::Talk, Shot::Close, SP_MIAO, H_CSJ},
+            {H_CSJ, u8"……没接到他。"},
+            {SP_MIAO, u8"秘党那边？"},
+            {H_CSJ, u8"全断了。你别一口气问这么多，先喝水。"},
+            {SP_NARR, u8"搪瓷缸沿碰了一下他的手腕。那里空着，只剩一圈颜色浅些的皮肤。", Gesture::Talk, Shot::EmptyWrist},
+            {H_QYD, u8"佳铮，陪我去趟黑市。宗希给咱们留的东西，得有人去取。", Gesture::Talk, Shot::Close, H_QYD, H_LJZ},
+            {H_LJZ, u8"把帽檐压低。咱俩这两颗脑袋，够人家干一辈子了。"}
         }),EB(SC_ROOM207,u8"醒于静默")
     }});
     STAGES.push_back({ PART_THREE+2,u8"第三部 · 第七至九章",u8"黑市拾尘",u8"两张过磅单，一台永远不上网的工作站。",true,{
         scene(SC_KARST_MARKET,u8"黑市外围 · 旧车行",{H_QYD,H_LJZ}, {
-            {H_LJZ,u8"押走宗希的车往北开，送液氮的车也往北开。把那几张过磅单带回去。"},
-            {H_QYD,u8"箱子拿稳。三双靴子，刚才咱们停，他们也停。"},
-            {H_LJZ,u8"别让他们跟到旅馆。"}
+            {SP_NARR, u8"四张百元欧钞压在酒瓶底下。修车的终于肯讲了。两周前，凌晨四点，他替一辆车换过右后轮。", Gesture::Talk, Shot::Receipt},
+            {SP_NARR, u8"隔着车门，有人用英语说话。还有一声脆响。他把两只手腕并在一起，碰了一下。"},
+            {H_QYD, u8"手铐。……你说轮胎上还粘着东西？", Gesture::Talk, Shot::Close, H_QYD, H_LJZ},
+            {H_QYD, u8"这松针，城郊长不出来。押宗希的车去过西北，海拔七八百米往上的黑松林。"},
+            {H_LJZ, u8"西北有几百个采石场。得问问还有谁跑过这条线。"},
+            {SP_NARR, u8"货商说没接过这单活。那一瞬，他的心跳从八十多下蹿到了一百二。", Gesture::Talk, Shot::Close, H_QYD},
+            {H_QYD, u8"再想想。那批液氮，谁接的货？"},
+            {SP_NARR, u8"再出来时，他们手里多了两张过磅单。绝缘电缆、六箱服务器配件，同一处山脚卸货。", Gesture::Talk, Shot::Receipt},
+            {SP_NARR, u8"暗河边，松动的砖后藏着一只防震箱。铅封完好。箱扣咔哒一响，巷口划拳的声音停了。"},
+            {H_QYD, u8"别回头。刚才那帮醉鬼，一个都不喘了。"},
+            {H_LJZ, u8"箱子拿稳。不能让他们跟到旅馆。"}
         }),
         WB(SC_KARST_MARKET,W_BOUNTY,u8"黑市暗巷 · 截断追兵"),
-        scene(SC_ROOM207,u8"离线推演",{H_HZX,H_QYD,H_LPY,SP_MIAO}, {
-            {H_HZX,u8"宗希留的工作站，连无线模块都拆了。好在地图全在本地。"},
-            {H_QYD,u8"路程差不到四公里。车要够重，路又不能太窄。"},
-            {H_HZX,u8"再把有独立供电和地下溶洞的地方叠上去……只剩一个点。"},
-            {SP_MIAO,u8"黑松庄园。你们进得去，未必出得来。"},
-            {H_LPY,u8"那就给回来的人多留一个座位。"}
+        scene(SC_ROOM207,u8"离线推演",{H_HZX,H_QYD,H_LPY,SP_MIAO,H_LHX,H_LJZ}, {
+            {H_HZX, u8"宗希这台工作站，连无线模块都拆了。地图倒全在。按车重、山路和松林的位置筛……还剩七条山谷。", Gesture::Talk, Shot::Map},
+            {H_QYD, u8"液氮循环泵和服务器都要吃电。找变电站。", Gesture::Talk, Shot::Map},
+            {H_HZX, u8"我找了三遍。这七个地方，方圆五公里，连根高压线都没有。", Gesture::Talk, Shot::Map},
+            {H_LHX, u8"柴油机呢？工地上用的那种，一大箱子。"},
+            {H_HZX, u8"那就得不停往里运油。过磅单上怎么一辆油车都没有？"},
+            {SP_NARR, u8"滴答。棚顶渗下来的水又落进搪瓷缸里。", Gesture::Talk, Shot::Map},
+            {H_LPY, u8"山里有的是水。老黄，换张图。"},
+            {H_HZX, u8"地下暗河……再叠上老林场的地籍图。等会儿，另外六个点都对不上。就这儿，有落差，还有栋老宅子！", Gesture::Talk, Shot::Map},
+            {SP_NARR, u8"苗恒溪一直靠在门框边。那幢灰石主楼刚转到正面，她就伸手按住了屏幕。", Gesture::Talk, Shot::Map},
+            {SP_MIAO, u8"黑松庄园。林氏在这儿经营了三十年。", Gesture::Talk, Shot::Close, SP_MIAO}
         }),
-        scene(SC_ROOM207,u8"孤注之议",{H_CSJ,H_LJZ,SP_MIAO}, {
-            {H_CSJ,u8"我带鸣谦和浩翔烧东坡。让他们以为人全在那儿。"},
-            {H_LJZ,u8"我们走暗河，从水电站切进地窖。"},
-            {SP_MIAO,u8"还有我。你们过得了枪，过不了门口的光栅。"}
+        scene(SC_ROOM207,u8"孤注之议",{H_CSJ,H_LJZ,SP_MIAO,H_HZX,H_LHX,H_WMQ}, {
+            {SP_MIAO, u8"以达不能再爆血，鸣谦只剩一条胳膊能用。强攻，生还率不到一成。我建议撤去奥地利。"},
+            {H_CSJ, u8"等宗希的尸体漂进暗河，我们再回家？", Gesture::Talk, Shot::Close, H_CSJ, SP_MIAO},
+            {SP_MIAO, u8"他炸开货梯抱闸的时候，救出来的也有我。", Gesture::Talk, Shot::Close, SP_MIAO, H_CSJ},
+            {H_CSJ, u8"那天我要是也先算算，跳下去救一个肺穿了孔的人，几成能活？", Gesture::Talk, Shot::Close, H_CSJ, SP_MIAO},
+            {SP_NARR, u8"二〇七的木凳还抵在床沿。她低头看了一眼。", Gesture::Talk, Shot::Bed},
+            {SP_MIAO, u8"……才盛杰。"},
+            {H_LJZ, u8"先别走。坐下，帮我看这张一九二八年的地籍图。我们只进地窖，接到宗希就撤。推到最后还是不行，我听你的。", Gesture::Talk, Shot::Map},
+            {H_HZX, u8"水电站跳闸，到柴油机接管，中间差十八秒。", Gesture::Talk, Shot::Map},
+            {SP_MIAO, u8"十八秒够你们进院子。出去呢？马厩的兵三十秒就能堵住地窖。"},
+            {H_WMQ, u8"那就等灯亮了再烧马厩。他们敢让火顺着油桶烧到战备库？", Gesture::Talk, Shot::Close, H_WMQ, H_LHX},
+            {H_LHX, u8"我替鸣谦挡，盛杰掐掉重火力。谁也别在东坡上恋战。"},
+            {H_LJZ, u8"你跟以达先到西墙。暗门有独立电源，得靠你的冥照。万一退路被堵，停机坪上有飞机，我们当中也只有你能开。", Gesture::Talk, Shot::Close, H_LJZ, SP_MIAO},
+            {SP_MIAO, u8"……四成半。", Gesture::Talk, Shot::Map},
+            {SP_NARR, u8"她把那张地籍图转回自己面前。"},
+            {SP_MIAO, u8"把西墙放大。"},
+            {SP_NARR, u8"散会时，才盛杰已经走到门外。背后传来一阵纸响。苗恒溪把绷带和止痛药收进了夹克。"},
+            {SP_MIAO, u8"等救出樊宗希，如果还能活着离开这座山谷……卡塞尔的账归卡塞尔，我欠你的那条命，我私下还你。", Gesture::Talk, Shot::Close, H_CSJ, SP_MIAO},
+            {H_CSJ, u8"留着吧，别真死了让我没地方收账。"}
         }),EB(SC_ROOM207,u8"孤注之议")
     }});
     STAGES.push_back({ PART_THREE+3,u8"第三部 · 第十至十二章",u8"十八秒之暗",u8"那十八秒里，整座山只有东坡是亮的。",true,{
-        scene(SC_EAST_PINE,u8"黑松与暗水 · 引水渠",{H_HZX,H_QYD,H_LPY,H_LJZ}, {
-            {H_QYD,u8"水轮机后面有条空腔。我听见回声了。"},
-            {H_LPY,u8"我把碎石压进水闸。只堵三秒，让水自己冲开。"},
-            {H_HZX,u8"备用电源切进来要十八秒。"},
-            {H_LJZ,u8"盛杰，点火。"}
+        scene(SC_EAST_PINE,u8"黑松与暗水 · 引水渠",{H_HZX,H_LPY,H_LJZ}, {
+            {H_HZX, u8"主进水口，三点八个大气压。只要它以为水道堵了，就会自己停机。", Gesture::Talk, Shot::Map},
+            {SP_NARR, u8"两百米上方。曲以达和苗恒溪伏在西墙外，探照灯的白斑刚从他们背上移开。", Gesture::Talk, Shot::Cellar},
+            {H_LPY, u8"净土。就封管口这三秒。", Gesture::Talk, Shot::Water},
+            {SP_NARR, u8"李鹏宇把气壁压成一面薄盾。水花停在他掌下。控制室里，两秒半，表针跌到零点一。第三秒，机组跳闸。", Gesture::Talk, Shot::Water},
+            {H_QYD, u8"灯灭了。走！", Gesture::Talk, Shot::Cellar},
+            {H_HZX, u8"还剩十六秒！走维修暗道！"},
+            {SP_NARR, u8"常春藤下，检修盖抬起。李佳铮先露出头，接着是浑身滴水的李鹏宇。黄梓轩抬起手腕，表面幽光一闪。", Gesture::Talk, Shot::Hatch},
+            {H_HZX, u8"十三秒。柴油机在预热。"},
+            {SP_NARR, u8"偏门咔哒一声开了。两双靴子下了台阶。第一束手电光扫到第三级，灭了。", Gesture::Talk, Shot::Cellar},
+            {H_HZX, u8"十秒。"},
+            {SP_NARR, u8"曲以达松开第一人的手腕。另一边，李佳铮托住第二人下坠的腰带。两只弹匣差一点就碰在了一起。", Gesture::Talk, Shot::Close, H_QYD, H_LJZ},
+            {SP_NARR, u8"李鹏宇把两个昏过去的守卫拖进木箱后头。黄梓轩已经跪在酒窖门口。"},
+            {H_HZX, u8"六秒。磁力锁断电了，还剩个铜的。", Gesture::Talk, Shot::Lock},
+            {SP_NARR, u8"门开。曲以达、苗恒溪、黄梓轩、李鹏宇。最后一只手从里面拽住门栓。", Gesture::Talk, Shot::Hatch},
+            {H_LJZ, u8"还剩两秒。"},
+            {SP_NARR, u8"同一刻，东坡。王鸣谦的手刚按上剑柄，才盛杰就摁住了他的手腕。", Gesture::Talk, Shot::Pine},
+            {H_CSJ, u8"再等。咱们得让他们看清哪儿着火。", Gesture::Talk, Shot::Pine},
+            {SP_NARR, u8"十七。门栓落死。酒窖外，探照灯的灯丝开始泛红。", Gesture::Talk, Shot::Cellar},
+            {H_WMQ, u8"十八。……君焰！", Gesture::Talk, Shot::Flare}
         }),
         WB(SC_EAST_PINE,W_EAST_PINE,u8"东坡佯攻 · 牵制红巾"),
-        scene(SC_MANOR_CELLAR,u8"地下维修道 · 十八秒之暗",{SP_MIAO,H_LJZ,H_QYD}, {
-            {SP_MIAO,u8"红外光栅有独立供电。贴着我，别走出冥照。", Gesture::Hide},
-            {H_QYD,u8"第三道门。里面有个人，心跳很慢。", Gesture::Hide},
-            {H_LJZ,u8"退半步。村雨，回来。", Gesture::Recall}
+        scene(SC_MANOR_CELLAR,u8"地下维修道 · 十八秒之暗",{SP_MIAO,H_HZX,H_LJZ,H_QYD,H_LPY}, {
+            {SP_NARR, u8"柴油机一响，马厩外的油桶就炸开了。跑向主楼的靴子在碎石上急刹，掉头奔向火光。", Gesture::Talk, Shot::Pine},
+            {SP_NARR, u8"旧马厩二楼，一团枪焰。才盛杰偏了半寸，落地时鞋底在碎石上滑出去半米。左肩的夹克已经湿了。", Gesture::Talk, Shot::Pine},
+            {H_CSJ, u8"二楼有冷枪！往高处撤！", Gesture::Talk, Shot::Pine},
+            {SP_NARR, u8"同一声爆炸，隔着酒窖的石墙，只震得瓶底轻轻一碰。", Gesture::Talk, Shot::Cellar},
+            {SP_MIAO, u8"别碰门。有电池。冥照只能让光束偏半寸，梓轩，贴着我。", Gesture::Hide},
+            {H_HZX, u8"嘘。锁舌还没落下去。", Gesture::Talk, Shot::Lock},
+            {SP_NARR, u8"他把耳朵贴上铜板。一声细响。门松了。后面还有个声音，比刚才那声更轻。", Gesture::Talk, Shot::Lock},
+            {H_FZX, u8"眼镜兄，这十四天你问了八十遍，标点都不换。三合会按字数给你发工资啊？", Gesture::Talk, Shot::Close, H_FZX},
+            {H_QYD, u8"……是他。", Gesture::Talk, Shot::Close, H_QYD}
         }),
         scene(SC_MANOR_CELLAR,u8"法拉第铁牢",{H_FZX,H_QYD,H_LJZ,H_HZX}, {
-            {H_FZX,u8"……你们这帮人，找个地方要找十四天？"},
-            {H_QYD,u8"还嫌慢？下次你那破箱子里多放两颗薄荷糖。"},
-            {H_LJZ,u8"先出去，剩下的路我背你。"},
-            {H_FZX,u8"等会。把那本黑皮本递给我。给我几秒，天演还能用。"},
-            {H_HZX,u8"灯绿了。档案室开了！"}
+            {SP_NARR, u8"门开了。审讯官还没转过身，身后那根电棍已经落了地。", Gesture::Talk, Shot::Lock},
+            {H_FZX, u8"……你们这帮人，找个地方要找十四天？", Gesture::Talk, Shot::Close, H_FZX, H_QYD},
+            {H_QYD, u8"嫌慢？你那破箱子里，倒是给放两颗薄荷糖啊。", Gesture::Talk, Shot::Close, H_QYD, H_FZX},
+            {H_LJZ, u8"右腿能动么？上来，我背你。"},
+            {H_FZX, u8"等等。对面那扇门。", Gesture::Talk, Shot::Close, H_FZX, H_LJZ},
+            {H_HZX, u8"东坡的人还在拿命给咱们拖时间！"},
+            {H_FZX, u8"他们审了我十四天。我也听了他们十四天。林力要上勃朗峰，复活第五君主。代号，逆潮。"},
+            {H_FZX, u8"没网，没卫星。咱们现在跑了，连他会从哪儿进去都不知道。那份纸档案，得带走。", Gesture::Talk, Shot::Close, H_FZX, H_HZX}
         }),EB(SC_MANOR_CELLAR,u8"法拉第铁牢")
     }});
 

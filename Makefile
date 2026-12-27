@@ -10,6 +10,10 @@ shots: gouzu
 	./gouzu --shots screenshots
 selftest: gouzu
 	./gouzu --selftest
+balance-sweep: tools/balance_sweep.cpp $(filter-out src/main.cpp,$(SRCS)) $(wildcard src/*.h)
+	mkdir -p .build
+	$(CXX) $(CXXFLAGS) $(filter %.cpp,$^) -o .build/balance-sweep $(LDLIBS)
+	.build/balance-sweep
 clean:
-	rm -f gouzu
-.PHONY: all shots selftest clean
+	rm -f gouzu .build/balance-sweep
+.PHONY: all shots selftest balance-sweep clean

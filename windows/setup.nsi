@@ -1,4 +1,5 @@
 ﻿Unicode true
+Target amd64-unicode
 !include "x64.nsh"
 Name "狗族"
 OutFile "狗族-Windows安装程序.exe"

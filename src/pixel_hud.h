@@ -149,8 +149,16 @@ static void pixelStatus(cairo_t* c,float t){
         constexpr float nx=1093.5f,ny=342.f;
         slash(c,nx,ny,155,56,0,black,.95f);
         portrait(c,id,nx+8,ny+6,44,HEROES[id].color);
-        draw_text(c,u8"下一位",nx+68,ny+14,17,paper,1,700);
-        for(int i=0;i<3;i++)rect(c,nx+132+i*4,ny+19+i*3,4,17-i*6,gold);
+        if(g.quickCd>0){
+            char wait[16];
+            snprintf(wait,sizeof(wait),"%.1fs",ceilf(g.quickCd*10)*.1);
+            draw_text(c,wait,nx+70,ny+10,23,paper,1,700);
+            rect(c,nx+60,ny+44,87,3,0x3e4856);
+            rect(c,nx+60,ny+44,87*(1-g.quickCd/4),3,gold);
+        }else{
+            draw_text(c,u8"下一位",nx+68,ny+14,17,paper,1,700);
+            for(int i=0;i<3;i++)rect(c,nx+132+i*4,ny+19+i*3,4,17-i*6,gold);
+        }
         if(g.story.counterCd>0){
             rect(c,nx+1,ny+55,153,3,pixel::black);
             rect(c,nx+1,ny+55,153*(1-g.story.counterCd/4),3,pixel::cyan);
@@ -218,7 +226,28 @@ static void pixelStatus(cairo_t* c,float t){
         }
     }
     if(g.comboCount>=2)draw_text_stroked(c,"× "+std::to_string(g.comboCount),1242,93,32,gold,black,3,clampf(g.comboT*2,0,1),800,2);
-    if(g.route.voiceT>0 && g.route.speaker>=0 && !g.comboHandoffT && !g.interactPrompt){
+    int id=g.story.ultimateHero;
+    if(g.story.ultimateT>0 && id>=0 && id<HERO_COUNT && !g.comboHandoffT && !g.interactPrompt){
+        static const char* const cues[]={
+            u8"镰鼬听风辨位，蜘蛛切与童子切交错斩落。",
+            u8"刹那层层叠加，爪刀在残影散尽前归鞘。",
+            u8"一块表熄灭。以四分之一的生命换一次改写。",
+            u8"审判沿球路展开，薄刃穿过折射的棱镜。",
+            u8"青铜御座覆上双臂，重拳震裂脚下的地面。",
+            u8"狄克推多劈开热浪，君焰在风眼中升腾。",
+            u8"风王之瞳收紧，乱流将敌群卷进风眼。",
+            u8"天演推算出每条退路，四束光同时封锁。",
+            u8"雨滴在半空蒸尽。莱茵将聚拢的元素引爆。"
+        };
+        float a=clampf(g.story.ultimateT*4,0,1);
+        float x=640-30*clampf((g.story.ultimateT-1.45f)*5,0,1);
+        float y=g.playerY>248?119:582;
+        slash(c,x-228,y,456,80,14,black,.91f*a);
+        uint32_t tint=lighter(HEROES[id].color,.37f);
+        line(c,x-207,y,x+221,y,tint,2,a);
+        draw_text(c,HEROES[id].skills[2].name,x,y+5,26,tint,a,800,1);
+        draw_text(c,id==H_LPY && g.stageIdx>=ALLEY?u8"离垢净土只留一道缺口，黑球沿气轨贯穿。":cues[id],x,y+45,17,paper,a,500,1);
+    }else if(g.route.voiceT>0 && g.route.speaker>=0 && !g.comboHandoffT && !g.interactPrompt){
         float k=clampf(g.route.voiceT*4,0,1);
         float px=g.playerY>268?114:617;
         slash(c,427,px,432,53,10,black,.9f*k);

@@ -1,6 +1,6 @@
 # Linux cross-build for ARM64 Android
 
-The release uses the original user-supplied native game and audio sources. Its visible name is 狗族; package com.gouzu.chenxi.swap35, versionCode 23, versionName 3.2, minimum Android 8/API 26. This isolated package is distinct from previous releases and does not inherit their app sandbox/save data.
+The release uses the original user-supplied native game and audio sources. Its visible name is 狗族; package com.gouzu.chenxi.pixel, versionCode 24, versionName 3.3, minimum Android 8/API 26. This isolated package is distinct from previous releases and does not inherit their app sandbox/save data.
 
 Prepare BUILD_DIR (outside source) with:
 - Official Android NDK r27c Linux x86_64 and Android Build Tools r34 Linux (unpacks as android-14), SDK platform 34 ext7 r03 (android-34/android.jar).

@@ -235,7 +235,16 @@ enum class Gesture {
     Talk, Pinned, Cover, Reach, Farewell, Arms, Shoulder, Banter, Halt,
     Alarm, Duck, Photo, Glasses, Refract, Catch, Support, Carry, Hide, Recall
 };
-struct DLine { int speaker; const char* text; Gesture gesture=Gesture::Talk; };
+// Optional cutaways are tied to dialogue progress, including skip and pause.
+enum class Shot { Wide, Close, Drop, Radio, Smoke, Tin, Watch, Bed, Map, Cellar,
+    Pine, Water, Lock, Snow, Garden, White, Bridge, Blade, Dark, Light, Case,
+    Wanted, Broken, Lance, Receipt, EmptyWrist, Hatch, Flare, Ricochet, Shoulder };
+struct DLine {
+    int speaker; const char* text;
+    Gesture gesture=Gesture::Talk;
+    Shot shot=Shot::Wide;
+    int left=-1, right=-1;
+};
 struct DialogueDef { std::vector<int> cast; std::vector<DLine> lines; };
 extern std::vector<DialogueDef> DIALOGUES;
 
@@ -717,7 +726,7 @@ struct Game {
     int activeSlot = 0;
     int active = 0;
     HeroState heroes[HERO_COUNT];
-    float switchCd = 0;
+    float switchCd = 0, quickCd = 0;
     float switchFlash = 0;
     bool liuFallen = false;
     bool lyzEverUsed = false;
@@ -774,6 +783,8 @@ struct Game {
         int caught=0, frozen=0;
         bool saved=false, recalling=false;
         float bladeHold=0, recallX=0, recallY=0;
+        float ultimateT=0;
+        int ultimateHero=-1;
         float echoT=0, counterCd=0, counterT=0, guardT=0, arcCd=0;
         float arcX=0,arcY=0,arcEndX=0,arcEndY=0;
         float impactT=0,impactX=0,impactY=0;

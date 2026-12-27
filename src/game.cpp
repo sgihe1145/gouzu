@@ -10,9 +10,9 @@ static bool g_restoringBeat = false;
 static const float SKILL_DMG_MUL = 0.25f;            // 角色技能伤害削减为原来的四分之一
 static const float PLAYER_DMG_MUL = 0.68f;           // 玩家全部伤害整体下调（难度提高）
 static const float ENEMY_DMG_MUL = 1.45f;            // 敌人与 Boss 伤害倍率
-static const float ENEMY_BULLET_COUNT_MUL = 1.00f;   // 扇形/环形弹幕数量倍率（下调子弹密度）
-static const float ENEMY_BULLET_SPEED_MUL = 0.60f;   // 敌方弹幕减速，让走位与闪避来得及反应
-static const float ENEMY_ATK_RATE = 0.44f;           // 敌人攻击频率进一步降低（计时器推进倍率 0.53→0.44）
+static const float ENEMY_BULLET_COUNT_MUL = 0.82f;   // 扇形/环形弹幕数量倍率（下调子弹密度）
+static const float ENEMY_BULLET_SPEED_MUL = 0.52f;   // 敌方弹幕减速，让走位与闪避来得及反应
+static const float ENEMY_ATK_RATE = 0.39f;           // 敌人攻击频率进一步降低（计时器推进倍率 0.44→0.39）
 static void start_combo_chain();
 static bool summon_liu_skill();
 static void resolve_red_qte_success();
@@ -48,7 +48,7 @@ int get_owned_accessories(int* out, int maxN) {
 void refresh_stage_stats(bool preserveHp) {
     if (STAGES.empty()) return;
     float oldMax = g.sharedMaxHp;
-    float base = 150.0f + 10.0f * (float)g.rosterCount;
+    float base = 138.0f + 9.0f * (float)g.rosterCount;
     float newMax = base * equip_hp_mul() * talent_hp_mul();
     float ratio = oldMax > 0.01f ? clampf(g.sharedHp / oldMax, 0.0f, 1.0f) : 1.0f;
     g.sharedMaxHp = newMax;
@@ -379,7 +379,7 @@ static void enemy_shot(float x, float y, float ang, float speed, float radius, f
 }
 static void enemy_fan(float x, float y, float base, int n, float spread, float speed, float radius, float dmg, int color, ProjKind kind = PK_ENEMY_BULLET) {
     if (n <= 0) return;
-    n = std::max(1, (int)ceilf((float)n * ENEMY_BULLET_COUNT_MUL));
+    n = std::max(1, (int)roundf((float)n * ENEMY_BULLET_COUNT_MUL));
     for (int i = 0; i < n; i++) {
         float a = base + (n > 1 ? ((float)i / (float)(n - 1) - 0.5f) * spread : 0.0f);
         enemy_shot(x, y, a, speed, radius, dmg, color, kind);
@@ -387,7 +387,7 @@ static void enemy_fan(float x, float y, float base, int n, float spread, float s
 }
 static void enemy_ring(float x, float y, int n, float offset, float speed, float radius, float dmg, int color, ProjKind kind = PK_ENEMY_BULLET, float ttl = 4.6f) {
     if (n <= 0) return;
-    n = std::max(1, (int)ceilf((float)n * ENEMY_BULLET_COUNT_MUL));
+    n = std::max(1, (int)roundf((float)n * ENEMY_BULLET_COUNT_MUL));
     for (int i = 0; i < n; i++) {
         float a = offset + (float)i / (float)n * 6.28318f;
         enemy_shot(x, y, a, speed, radius, dmg, color, kind, ttl);
@@ -604,6 +604,7 @@ static void configure_story_skills(int st) {
 void start_stage(int stageIdx, bool freeMode, int startBeat) {
     if (STAGES.empty()) init_data();
     stageIdx = std::max(0, std::min((int)STAGES.size() - 1, stageIdx));
+    g.quickCd=0;
     configure_story_skills(stageIdx);
     g.stageIdx = stageIdx; g.stageFromFree = freeMode; g.stageStartBeat = startBeat;
     reset_party_full();
@@ -612,7 +613,7 @@ void start_stage(int stageIdx, bool freeMode, int startBeat) {
     g.activeSlot = 0; g.active = 0;
     ensure_roster();
     // 共享血量：队伍人数越多总血条越长；全队共用一条，归零即失败
-    g.sharedMaxHp = (150.0f + 10.0f * (float)g.rosterCount) * equip_hp_mul() * talent_hp_mul();
+    g.sharedMaxHp = (138.0f + 9.0f * (float)g.rosterCount) * equip_hp_mul() * talent_hp_mul();
     g.sharedHp = g.sharedMaxHp; sync_shared_hp();
     g.hurtInvuln = 0; g.heroLocked = false; g.forcedHero = -1;
     g.liuSummonCd = 0; g.liuSummonT = 0; g.liuHp = 0; g.liuMaxHp = 220.0f; g.liuX = 0; g.liuY = 300.0f; g.liuGuardR = 132.0f;
@@ -1397,8 +1398,10 @@ int next_hero_slot() {
     return -1;
 }
 void next_alive_hero() {
-    int slot=next_hero_slot();
+    if(g.quickCd>0) return;
+    int old=g.active, slot=next_hero_slot();
     if(slot>=0)switch_hero(slot,true);
+    if(g.active!=old) g.quickCd=4.f;
 }
 void heal_active(float amount) {
     if (g.sharedHp <= 0.0f) return;
@@ -2628,6 +2631,7 @@ void cast_skill(int slot) {
         h.comboStep = 0;
         g.pressFx[1 + slot] = 1.0f;
         g.castFxT = 0.42f + slot * 0.05f; g.castFxHero = g.active; g.castFxSlot = slot;
+        if(slot==2){g.story.ultimateHero=g.castFxHero;g.story.ultimateT=1.65f;}
     }
 }
 void trigger_fire_synergy() {
@@ -3681,6 +3685,7 @@ void spawn_wave_now(int waveId) {
 // ============================ Boss ============================
 static void boss_orbs(float ox, float oy, int count, float baseAng, float spread, float speed, float dmg, ProjKind kind, int color) {
     if (count <= 0) return;
+    count=std::max(1,int(roundf(count*ENEMY_BULLET_COUNT_MUL)));
     float radius = (kind == PK_ENEMY_FIRE) ? 10.0f : ((kind == PK_ENEMY_BULLET) ? 5.0f : ((kind == PK_ENEMY_SPEAR) ? 8.5f : 7.0f));
     for (int i = 0; i < count; i++) {
         float a;
@@ -3848,7 +3853,7 @@ static void update_interlude_boss(Enemy& e, float dt) {
         float target = ARENA_X + (ruler ? 104.0f * sinf(e.animT * 1.8f) : 55.0f);
         e.x = clampX(lerpf(e.x, target, dt * 1.65f));
         e.y = clampY(lerpf(e.y, 206 + 62 * cosf(e.animT * 1.3f), dt * 1.4f));
-        e.attackCd -= dt;
+        e.attackCd -= .88f*dt;
         if (e.attackCd > 0) return;
         e.act = e.patIdx++ % 3;
         e.rewindX = e.aimX; e.rewindY = e.aimY;
@@ -4352,6 +4357,7 @@ static bool cast_free_skill() {
         g.heroes[id].cdMax[slot] = HEROES[id].skills[slot].cd;
         g.pressFx[1 + slot] = 1.0f;
         g.castFxT = 0.36f + slot * 0.04f; g.castFxHero = id; g.castFxSlot = slot;
+        if(slot==2){g.story.ultimateHero=g.castFxHero;g.story.ultimateT=1.65f;}
         g.flashWhite = std::max(g.flashWhite, 0.22f);
     }
     return ok != 0;
@@ -4524,7 +4530,7 @@ static void update_story_combat(float dt) {
     g.route.voiceT=std::max(0.f,g.route.voiceT-dt);
     c.bloodT=std::max(0.f,c.bloodT-dt);
     c.pureT=std::max(0.f,c.pureT-dt);
-    for(float* t:{&c.echoT,&c.guardT,&c.counterT,&c.counterCd,&c.arcCd,&c.impactT,&c.attackT})
+    for(float* t:{&g.quickCd,&c.ultimateT,&c.echoT,&c.guardT,&c.counterT,&c.counterCd,&c.arcCd,&c.impactT,&c.attackT})
         *t=std::max(0.f,*t-dt);
     if(c.caught && (c.pureT<=0||c.deflections<=0)){
         auto* target=nearest_enemy(g.playerX,g.playerY);

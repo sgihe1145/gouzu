@@ -1,7 +1,9 @@
 // 狗族：工附晨曦 — Windows waveOut backend; original synthesizer unchanged
 #include "core.h"
 #define WIN32_LEAN_AND_MEAN
+#ifndef NOMINMAX
 #define NOMINMAX
+#endif
 #include <windows.h>
 #include <mmsystem.h>
 #include <array>

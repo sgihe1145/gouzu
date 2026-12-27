@@ -322,11 +322,17 @@ static int run_uitest() {
         if(nextHit.x<r && nextHit.x+nextHit.w>l && nextHit.y<b && nextHit.y+nextHit.h>t)overlap=true;
     }
     check("hud: relocated quick swap does not overlap other touch controls",foundNext && !overlap);
-    bool tappedNext=click_action(HA_NEXT_HERO,0);
-    bool nextOk=tappedNext && g.active==H_LYZ && !g.rosterOpen && g.state==GS_PLAY;
+    bool nextOk=click_action(HA_NEXT_HERO,0) && g.active==H_LYZ && !g.rosterOpen && g.quickCd==4;
     float nextClock=g.stageClock;update_game(.04f);layout_hits_offscreen();
-    check("hud: one tap cycles without stopping time, then wraps",nextOk && g.stageClock>nextClock &&
-          click_action(HA_NEXT_HERO,0) && g.active==H_QYD && !g.rosterOpen);
+    check("hud: early tap blocked without stopping time",nextOk && g.stageClock>nextClock &&
+          click_action(HA_NEXT_HERO,0) && g.active==H_LYZ);
+    float wait=g.quickCd;
+    trigger_action(HA_PAUSE);update_game(.2f);
+    check("hud: quick timer pauses",g.state==GS_PAUSE && g.quickCd==wait);
+    trigger_action(HA_RESUME);
+    for(int k=0;k<240;k++)update_game(1.f/60);
+    layout_hits_offscreen();
+    check("hud: swap wraps after four seconds",g.quickCd<=0 && click_action(HA_NEXT_HERO,0) && g.active==H_QYD && !g.rosterOpen);
     layout_hits_offscreen();
     bool ro = click_action(HA_ROSTER_OPEN, 0, false);
     bool defaultNotLocked = ro && g.rosterOpen; // 剧情指定只是默认角色，仍可自由换人
@@ -825,6 +831,26 @@ static int run_uitest() {
         p.x=g.playerX+distance;p.y=g.playerY;p.vx=-300;p.dmg=7;
         add_projectile(p);
     };
+    prepareFight();
+    int caster=g.active; cast_skill(2); trigger_action(HA_NEXT_HERO);layout_hits_offscreen();
+    check("ultimate: retains caster during swap",g.active!=caster && g.story.ultimateT>0 && g.story.ultimateHero==caster);
+    bool framed=true;int shots=0;
+    for(auto& stage:STAGES)for(int n=0;n<int(stage.beats.size());++n){
+        auto& b=stage.beats[n];
+        if(b.kind!=BEAT_DIALOGUE) continue;
+        start_stage(stage.id,false,n);
+        auto& lines=DIALOGUES[b.dialogueId].lines;
+        for(int j=0;j<int(lines.size());j++)if(lines[j].shot!=Shot::Wide){
+            g.dlgLine=j;g.dlgChars=999;g.beatT=.86f;
+            layout_hits_offscreen();
+            bool advance=false;
+            for(const auto& h:g.hits)advance|=h.action==HA_DIALOGUE_ADVANCE;
+            framed &= advance && g.state==GS_DIALOGUE && g.dlgId==b.dialogueId;
+            shots++;
+        }
+    }
+    printf("  cutaways checked: %d\n",shots);
+    check("story: cutaways render and can advance",framed && shots>0);
     bool gated=true,visible=true;
     for(int phase=0;phase<BOSS_COUNT;phase++){
         prepareFight();spawn_boss_phase(phase);
@@ -872,9 +898,12 @@ static int run_uitest() {
     bool waited=g.story.bladeHold>0&&!g.story.bladeReturning;
     cast_skill(0);
     check("sheathed blade: hold and recall despite cooldown",waited&&g.story.recalling&&g.story.bladeReturning);
+    // 300 * 0.52 = 156 px/s. At 24 px impact is still over 140 ms away.
     prepareFight();sendTestRound(24);trigger_action(HA_NEXT_HERO);
+    check("switch: slowed round outside 140ms cannot trigger",g.quickCd>0 && g.story.counterT==0);
+    prepareFight();sendTestRound(18);trigger_action(HA_NEXT_HERO);
     check("switch: oncoming bullet triggers counter",g.story.counterT>0&&g.story.counterCd>3);
-    prepareFight();sendTestRound(24);g.projs[0].vy=450;trigger_action(HA_NEXT_HERO);
+    prepareFight();sendTestRound(18);g.projs[0].vy=450;trigger_action(HA_NEXT_HERO);
     check("switch: passing shot cannot trigger counter",g.story.counterT==0);
     prepareFight();g.state=GS_EQUIP;
     for(int j=0;j<ACC_COUNT;j++)grant_accessory(j);
@@ -930,6 +959,17 @@ static void print_help(const char* exe) {
 }
 
 int main(int argc, char** argv) {
+#ifdef _WIN32
+    if(!getenv("GOUZU_FONT_PATH")) _putenv_s("GOUZU_FONT_PATH","HarmonyOSHans.ttf");
+    // GTK's Windows backend does not see fonts registered with Fontconfig.
+    // Set process variables too, since GTK may use a different C runtime.
+    g_setenv("PANGOCAIRO_BACKEND","fc",TRUE);
+    g_setenv("FONTCONFIG_PATH","etc/fonts",TRUE);
+    g_setenv("FONTCONFIG_FILE","fonts.conf",TRUE);
+    _putenv_s("PANGOCAIRO_BACKEND","fc");
+    _putenv_s("FONTCONFIG_PATH","etc/fonts");
+    _putenv_s("FONTCONFIG_FILE","fonts.conf");
+#endif
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--help") || !strcmp(argv[i], "-h")) { print_help(argv[0]); return 0; }
         if (!strcmp(argv[i], "--shots")) {

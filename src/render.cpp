@@ -2092,6 +2092,18 @@ static void drawRenSprite(cairo_t* cr, const Enemy& e, float x, float y, float a
     P((const float[]){ 8, -58, 34, -88 - wing * 0.8f, 68, -82 - wing * 0.4f, 58, -62, 72, -52, 54, -42, 66, -28, 42, -36, 26, -50 }, 9, scDark, 0.96f);
     P((const float[]){ 12, -58, 36, -80 - wing * 0.6f, 58, -68 - wing * 0.3f, 42, -52, 56, -38, 34, -43, 20, -52 }, 7, 0x3A2244, 0.86f);
     L(10, -58, 34, -86 - wing * 0.8f, 0x7C6898, 2.2f, 0.75f); L(10, -56, 66, -54, 0x5E4E7A, 1.7f, 0.68f); L(10, -55, 60, -32, 0x5E4E7A, 1.5f, 0.6f);
+    // The same shoulder hinge drives both the wing membrane and its ribs.
+    for(int d:{-1,1}){
+        float elbow=d<0?-40:34, h=-89-wing*(d<0?1:.8f);
+        for(int n=0;n<4;n++){
+            float end=d*(d<0?74:63)-d*n*6, v=-77+13*n-wing*.32f;
+            T(elbow,h,end,v,end-d*6,v+9,n%2?0x572645:0x462342,.8f);
+            L(elbow,h,end,v,scDark,2);
+            L(elbow,h+1,end,v+1,runeC,1,.45f);
+        }
+        T(elbow-5,h+4,elbow+d*10,h-9,elbow+5,h+4,bone);
+        T(elbow-4,h+4,elbow+d*6,h-4,elbow+3,h+4,0x967c73);
+    }
     // 翼膜符文裂纹
     L(-40, -76 - wing * 0.6f, -58, -56, 0xB88CFF, 1.1f, 0.6f); L(38, -72 - wing * 0.5f, 50, -54, 0xB88CFF, 1.1f, 0.55f);
     // ===== 巨尾 =====
@@ -2152,6 +2164,11 @@ static void drawRenSprite(cairo_t* cr, const Enemy& e, float x, float y, float a
     for (int i = 0; i < 6; i++) { float tx = 62 + i * 4.2f; T(tx, -40 + br * 0.35f, tx + 3.0f, -40 + br * 0.35f, tx + 1.6f, -46 + br * 0.35f, 0xE0D6C4, 0.92f); }
     T(78, -54 + br * 0.3f, 82, -54 + br * 0.3f, 80, -42 + br * 0.3f, 0xFFF4E0); // 巨型上獠牙
     T(68, -40 + br * 0.3f, 72, -40 + br * 0.3f, 70, -51 + br * 0.3f, 0xFFF4E0, 0.95f);
+    for(int i=0;i<8;i++){
+        float f=fmodf(e.animT*1.35f+i*.125f,1.f);
+        float v=-57+br*.3f-f*(8+i%3*4);
+        R(89+f*(12+i%4*4),v,4-2*f,2,i%2?bone:runeC,.55f*(1-f));
+    }
     // 鼻腔与热息
     R(88, -58 + br * 0.3f, 3.2f, 2.4f, 0x09070E);
     // 巨角：向后弯
@@ -2217,6 +2234,16 @@ static void drawOpticGuardSprite(cairo_t* cr, const Enemy& e, float x, float y, 
     // 黑色长风衣与修长身形
     poly(cr, (const float[]){ -7.2f, 0, -6.2f, -24, -2.4f, -32, 4.2f, -32, 7.4f, -24, 8.6f, 0 }, 6, flash > 0.1f ? 0xFFFFFF : 0x0C1018, 0.98f * alpha);
     poly(cr, (const float[]){ -6.2f, -24, -2.4f, -32, 2.0f, -32, 0.6f, -12, -3.4f, -2 }, 5, flash > 0.1f ? 0xFFFFFF : 0x1C2634, 0.86f * alpha);
+    for(int k=0;k<10;k++){
+        float t=-33+roundf(sinf(e.animT*5-k*.57f)*k*.42f)+k*.65f;
+        rect(cr,-5-2*k,t,3,5-k*.28f,0x80132b,alpha);
+        rect(cr,-5-2*k,t,3,1,0xff4956,alpha);
+    }
+    for(int k=0;k<4;k++){
+        rect(cr,-8+k,-30+k*3,11,3,0x263246,alpha);
+        rect(cr,-8+k,-30+k*3,10,1,0x91a8bb,alpha);
+        rect(cr,-6+k,-29+k*3,2,1,0xeda672,alpha);
+    }
     // 腰带与红纹面巾
     rect(cr, -6.0f, -13.0f, 12.2f, 1.6f, 0x5A6472, 0.8f * alpha);
     ell(cr, 0.8f, -35.4f, 4.6f, 5.2f, flash > 0.1f ? 0xFFFFFF : 0x1A202A, 0.98f * alpha);
@@ -2248,6 +2275,13 @@ static void drawBlindBeastSprite(cairo_t* cr, const Enemy& e, float x, float y, 
     for (int r = 0; r < 4; r++) for (int c = 0; c < 5; c++) {
         float sx = -15.0f + c * 7.0f + (r % 2) * 3.2f, sy = -39.0f + r * 6.4f;
         P((const float[]){ sx, sy, sx + 6.0f, sy + 1.2f, sx + 4.0f, sy + 6.0f, sx - 0.8f, sy + 5.0f }, 4, (r + c) % 2 ? 0x3A4A50 : 0x273438, 0.94f * alpha);
+    }
+    for(int d:{-1,1})for(int n=0;n<4;n++){
+        float u=d*(15-n*2),v=-39+n*5;
+        T(u,v,u+d*15,v-8,u+d*7,v+6,0x151922);
+        L(u,v,u+d*14,v-8,0x72828a,2);
+        L(u,v+2,u+d*6,v-1,0xe2b475,1);
+        R(u-1,v,2,2,0x9bafb2);
     }
     // 粗壮巨臂与骨刺
     R(-27, -34, 9, 25, dark, 0.98f * alpha); R(-29, -13, 12, 11, mid, 0.96f * alpha);
@@ -5206,6 +5240,7 @@ static void drawLyingLiu(cairo_t* cr, float x, float y, float scale, float alpha
     cairo_restore(cr);
 }
 #include "pixel_stage.h"
+#include "pixel_story.h"
 static void renderDialoguePixels(cairo_t* cr) {
     float off = -24.0f + sinf(g.sceneT * 0.28f) * 3.5f;
     pixel::blit(cr,g_bg[g.sceneId],off,-58,BGW,344);
@@ -5213,30 +5248,34 @@ static void renderDialoguePixels(cairo_t* cr) {
     if (g.dlgId < 0 || g.dlgId >= (int)DIALOGUES.size()) return;
     const auto& cast = DIALOGUES[g.dlgId].cast;
     const auto& lines = DIALOGUES[g.dlgId].lines;
+    if (g.dlgLine>=0 && g.dlgLine<int(lines.size()) && pixel::cut(cr,lines[g.dlgLine])) return;
     int speaker = (g.dlgLine >= 0 && g.dlgLine < (int)lines.size()) ? lines[g.dlgLine].speaker : SP_NARR;
     if (g.sceneId >= SC_HIGHWAY && g.sceneId <= SC_THRONE) upwardRain(cr, g.sceneT);
     if (g.sceneId == SC_THRONE && g.beatIdx==0) abyssClock(cr,240,129,101,g.sceneT,0.78f);
     // 合照随对白褪色，归途才重新出现。八人和终章的队列相同。
-    bool lostPhoto = g.stageIdx==INTERLUDE && g.beatIdx==0 && g.dlgLine>=1 && g.dlgLine<=4;
-    bool foundPhoto = g.sceneId==SC_MORNING && g.beatIdx==0 && g.dlgLine>=2;
+    bool lostPhoto = g.stageIdx==INTERLUDE && g.beatIdx==0 && g.dlgLine>=2 && g.dlgLine<=5;
+    bool foundPhoto = g.sceneId==SC_MORNING && g.beatIdx==0 && g.dlgLine>=2 && g.dlgLine<=3;
     if (lostPhoto || foundPhoto) {
-        const int friends[] = {H_CSJ,H_HZX,H_LPY,H_LHX,H_WMQ,H_QYD,H_LJZ,H_FZX};
-        cairo_save(cr); cairo_translate(cr,240,94); cairo_rotate(cr,-0.055);
-        rect(cr,-108,-45,225,104,0x030610,0.68f);
+        const int friends[]={H_CSJ,H_QYD,H_LJZ,H_WMQ,H_LHX,H_HZX,H_LPY,H_FZX};
+        rect(cr,0,48,480,270,0x071322,.67f);
+        cairo_save(cr); cairo_translate(cr,240,144); cairo_rotate(cr,-.055);
+        cairo_scale(cr,1.65,1.65);
+        rect(cr,-108,-45,225,104,0x030610,.68f);
         rect(cr,-112,-49,224,104,0xF0E6CF);
-        rect(cr,-106,-43,212,84,0x374859);
-        glow_radial(cr,2,-10,88,0xFCAC6A,0.45f);
-        for(int i=0;i<8;i++) {
+        rect(cr,-106,-43,212,84,0x748391);
+        for(int j=0;j<7;j++)rect(cr,-98+j*29,-35,19,26,0x364658);
+        for(int j=0;j<67;j++)rect(cr,(j*67)%201-105,-43+(j*17)%21,9,6,j%2?0xfac46e:0xb97740);
+        for(int i=0;i<8;i++){
             float x=-87.5f+i*25;
-            float a=1;
-            if (friends[i]==H_LHX && lostPhoto) {
-                a=g.dlgLine==1 ? 1 : g.dlgLine==2 ? clampf(1-g.beatT*1.8f,0,1) : 0;
-                rect(cr,x-8,5,16,24,0x1A1C2C);
-                rect(cr,x-10,19,20,3,0xA27A56);
-            }
-            pixel::actor(cr,friends[i],x,25,1.5f,i<4?1:-1,0,a);
+            pixel::actor(cr,friends[i],x,30,1.8f,i<4?1:-1,0,1);
+        }
+        for(int d:{-1,1})line(cr,12+d*6,14,12+d*23,12,0x886450,4);
+        if(lostPhoto && g.dlgLine>=3){
+            float f=g.dlgLine==4?1:clampf(g.beatT*1.4f,0,1);
+            for(int j=0;j<19;j++)rect(cr,1+(j%3),j-8,22-(j%3),1,j%4?0x748391:0x798797,clampf(f*2-j/19.f,0,1));
         }
         cairo_restore(cr);
+        return;
     }
     if (g.sceneId==SC_INVERTED && g.stageIdx==INTERLUDE+1 && g.beatIdx==2) {
         float f=fabsf(fmodf(g.sceneT,3.0f)-1.5f)/1.5f;
@@ -7335,10 +7374,6 @@ static void draw_ending_screen(cairo_t* cr, double time) {
     };
     lineAt(1.2f, u8"“今以汝之血，献吾主之重生。”", 196, 30.0f, 0xE8F6FF, 700);
     lineAt(2.3f, u8"第一部《工附晨曦》 · 第二部《光与尘之歌》 · 第三部《悼亡的野心家》", 254, 18.0f, 0xFFE2B0, 600);
-    lineAt(3.2f, u8"从工附庄园的雨夜，到卢布尔雅那的冷雾；从双子塔的镜阵，到勃朗峰三百米蓝冰。", 300, 16.5f, 0xD8E2F0);
-    lineAt(3.9f, u8"十二名红巾、盲眼重甲死侍、镜瞳张子牧、因陀罗林力……他们用血、伤与彼此托付，走到了白光之前。", 334, 16.5f, 0xD8E2F0);
-    lineAt(4.7f, u8"九个人，十道身影。源茧已醒，真茧睁眼，故事仍在前方的黑暗里继续。", 378, 18.0f, 0xFFF2DC, 600);
-    lineAt(5.5f, u8" “剩下的路，我们替你们走。”", 432, 18.0f, 0x9FD8FF);
     lineAt(6.3f, u8"—— 第三部《悼亡的野心家》· 未完待续 ——", 506, 22.0f, 0xFFE4B0, 700);
     lineAt(7.3f, u8"饰品三槽与永久天赋已保留 · 可返回章节选择重玩任意章节", 574, 14.0f, 0xC8D6E8);
     float a2 = clampf((et - 8.0f) / 1.0f, 0, 1);
@@ -7797,7 +7832,7 @@ static void draw_cg_screen(cairo_t* cr,double time){
         {u8"绝境夺翼", u8"黑松林停机坪 · Airbus H145", u8"“抢飞机，直接飞勃朗峰！——我来挡住他！”", 0x9FE8FF},
         {u8"雪线之下 · 勃朗峰", u8"海拔三千六百米 · 冰川巨门", u8"“按计划，清场。”", 0x6AC8FF},
         {u8"因陀罗之域", u8"林力 · 三合会真正的掌舵人", u8"“在我的因陀罗领域里，空气是我的，风雪是我的，你们脚下这块万年蓝冰，也是我的。”", 0x8AE8FF},
-        {u8"源茧 · 白光", u8"午夜零点 · 勃朗峰三百米蓝冰", u8"“今以汝之血，献吾主之重生。”", 0xFFF2C8},
+        {u8"源茧 · 白光", u8"午夜零点 · 勃朗峰三百米蓝冰", u8"零点", 0xFFF2C8},
         {u8"狗族", u8"光与尘之歌 · 悼亡的野心家", u8"未完待续。", 0xFFD890},
     };
     const int id=g.cgId>=0&&g.cgId<CG_COUNT?g.cgId:CG_COUNT;
