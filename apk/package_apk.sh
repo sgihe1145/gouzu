@@ -13,7 +13,7 @@ if [ -x ./gouzu ]; then
 fi
 rm -f apk_build/res.zip
 aapt2 compile --dir apk/res -o apk_build/res.zip
-aapt2 link -o apk_build/unsigned_base.apk -I "$ANDROID_JAR" --manifest apk/AndroidManifest.xml -A apk_build/assets --min-sdk-version 26 --target-sdk-version 34 --version-code 20 --version-name 3.1 apk_build/res.zip
+aapt2 link -o apk_build/unsigned_base.apk -I "$ANDROID_JAR" --manifest apk/AndroidManifest.xml -A apk_build/assets --min-sdk-version 26 --target-sdk-version 34 --version-code 23 --version-name 3.2 apk_build/res.zip
 python3 - <<'PY'
 import zipfile,os
 src='apk_build/unsigned_base.apk'; dst='apk_build/unsigned.apk'
@@ -31,5 +31,5 @@ PY
 if [ ! -f apk_build/debug.keystore ]; then
   keytool -genkeypair -keystore apk_build/debug.keystore -alias gouzu -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Gouzu, OU=Game, O=Gouzu, L=Local, S=Local, C=CN" >/dev/null 2>&1
 fi
-apksigner sign --ks apk_build/debug.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias gouzu --out 狗族工附晨曦.apk apk_build/unsigned.apk
-ls -lh 狗族工附晨曦.apk
+apksigner sign --ks apk_build/debug.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias gouzu --out 狗族-安卓.apk apk_build/unsigned.apk
+ls -lh 狗族-安卓.apk

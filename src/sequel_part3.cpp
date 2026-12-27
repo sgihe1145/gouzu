@@ -9,9 +9,9 @@ static int P3D(std::initializer_list<int> cast, std::initializer_list<DLine> lin
 
 void init_sequel_part3() {
     int dP3Recap = P3D({H_LJZ,H_QYD,H_LPY,H_HZX,H_FZX,SP_MIAO}, {
-        {SP_NARR, u8"双子塔一战后，九个人重伤失散。卡塞尔秘党在最后关头抢回了苗恒溪的命，李佳铮、曲以达、李鹏宇、黄梓轩却被押往阿尔卑斯山脚的黑松庄园。"},
-        {SP_NARR, u8"那是三合会藏在黑松林底下的另一座老巢。地下地窖与天然喀斯特溶洞相连，樊宗希被关在法拉第禁闭室整整十四天，电刑留下的焦痕从手腕一直爬到脖颈。"},
-        {SP_NARR, u8"第十四天夜里，苗恒溪与李佳铮里应外合：暗河落石堵闸三秒又自己冲开，水电站故障报告干净得连一粒碎沙都没留在滤网上。地窖守卫被无声抹了脖子。"},
+        {H_HZX, u8"东坡的枪声还没停。备用电源已经接上，咱们只剩几分钟。"},
+        {SP_MIAO, u8"我去看长廊。门一开，你们拿了东西就走。"},
+        {H_QYD, u8"等一下……台阶上有脚步声。运动鞋，橡胶底。"},
         {H_LJZ, u8"宗希，还能走吗？"},
         {H_FZX, u8"左眼肿了，右腿电麻，但脑子没坏。档案室在这边——我听见他们把《逆潮协议》的纸质卷宗锁在里面了。"},
         {SP_NARR, u8"黄梓轩撬开档案室，樊宗希把深蓝色亚麻布封面的绝密卷宗塞进防水背包，死死反背在胸前。远处地面上，东坡黑松林燃起一片橙红火光——才盛杰、王鸣谦、刘浩翔动手了。"},
@@ -314,39 +314,132 @@ void init_sequel_part3() {
     auto HB = [](int scene, int kind, int arg, int serial, int tier, const char* obj) { Beat b{}; b.kind = BEAT_CHEST; b.scene = scene; b.chestKind = kind; b.chestArg = arg; b.chestSerial = serial; b.chestTier = tier; b.dialogueId = -1; b.fxId = -1; b.waveId = -1; b.bossId = -1; b.objective = obj; return b; };
     auto EB = [](int scene, const char* obj) { Beat b{}; b.kind = BEAT_END; b.scene = scene; b.dialogueId = -1; b.fxId = -1; b.waveId = -1; b.bossId = -1; b.objective = obj; return b; };
 
-    STAGES.push_back({ 17, u8"第三部 · 第一章", u8"死而复生者", u8"好久不见。", true, {
-        DB(SC_MANOR_CELLAR, dP3Recap, u8"黑松庄园 · 十四天"),
+    // 《悼亡的野心家》前十二章按行动地点连续编排，沿用主线的对白、战斗和检查点。
+    auto scene = [&](int bg, const char* location, std::initializer_list<int> cast, std::initializer_list<DLine> lines) {
+        return DB(bg,P3D(cast,lines),location);
+    };
+    STAGES.push_back({ PART_THREE, u8"第三部 · 第一至三章", u8"门后之人", u8"我听见了。每一颗子弹落地的声音。", true, {
+        scene(SC_SKYBRIDGE,u8"凌晨四点零一分 · 门后之人",{H_LJZ,H_CSJ,SP_MIAO,SP_LIN}, {
+            {H_LJZ,u8"血还没滴到地上……他怎么能在时间零里动？"},
+            {SP_LIN,u8"认出我了？那就劳烦各位，替我保守这个秘密。"},
+            {H_CSJ,u8"苗恒溪，别闭眼！佳铮，门！", Gesture::Catch},
+            {H_LJZ,u8"电梯下去了。两边的闸都焊死了。", Gesture::Support}
+        }),
+        scene(SC_SKYBRIDGE,u8"毒雾与背影",{H_LPY,H_HZX,H_CSJ,H_LJZ}, {
+            {H_HZX,u8"排风口在往里灌热气！氧气越烧越少了。"},
+            {H_LPY,u8"都靠过来。净土挡得住烟，变不出空气。"},
+            {H_LJZ,u8"我用村雨切风道。盛杰，你背她先走。"},
+            {H_CSJ,u8"手搭我肩上。你听着啊，我没说放，你就不准松。", Gesture::Carry}
+        }),
+        scene(SC_SPILLWAY,u8"排污口 · 最后一通通讯",{H_QYD,H_LHX,H_LJZ}, {
+            {H_FZX,u8"货梯抱闸和排烟总闸都开了。快走！"},
+            {H_QYD,u8"宗希，你那边有人在撬卷帘门。宗希？"},
+            {H_LHX,u8"前头两挺机枪，后面还有重装死侍。你们走，我扛。"},
+            {H_LJZ,u8"曲以达，别再往上推血统！过了那条线，连我们你都认不出来。"},
+            {H_QYD,u8"那就趁我还认得，拉我一把。"}
+        }),
+        WB(SC_SPILLWAY,W_SPILLWAY,u8"血限之外 · 突破河床"),
+        scene(SC_SPILLWAY,u8"旧城石阶",{H_LJZ,H_QYD,H_HZX}, {
+            {H_LJZ,u8"达哥，看着我。你手里的刀正对着谁？"},
+            {H_QYD,u8"……佳铮。扶我一下。我听不见了。"},
+            {H_HZX,u8"别回酒店。所有频道都断了，宗希也没出来。"}
+        }),EB(SC_SPILLWAY,u8"血限之外")
+    }});
+    STAGES.push_back({ PART_THREE+1,u8"第三部 · 第四至六章",u8"失联之城",u8"你手上那块金表呢？",false,{
+        scene(SC_SPILLWAY,u8"失联之城 · 水闸房",{H_CSJ,H_LJZ,H_WMQ}, {
+            {H_CSJ,u8"家里所有能打通的号码，都换成了同一段录音。"},
+            {H_WMQ,u8"直升机又转回来了。往哪躲？"},
+            {H_LJZ,u8"回城。地面都是眼睛，底下还有个黑市。"}
+        }),
+        scene(SC_ROOM207,u8"喀斯特黑旅馆 · 207",{H_CSJ,H_LJZ,H_LPY}, {
+            {H_CSJ,u8"现金全给你，这块金表也押上。两间房，再找个能做手术的大夫。"},
+            {H_LJZ,u8"还有，今天没人来过。"},
+            {H_LPY,u8"你去睡会儿。点滴还剩半袋，我替你看。"},
+            {H_CSJ,u8"不用。她手指刚动了一下。"}
+        }),
+        scene(SC_ROOM207,u8"第十四天 · 醒于静默",{SP_MIAO,H_CSJ,H_QYD,H_LJZ}, {
+            {SP_MIAO,u8"才盛杰。你手上那块金表呢？"},
+            {H_CSJ,u8"嫌它走得响。……你可算醒了。"},
+            {SP_MIAO,u8"七个人。少了一个。"},
+            {H_QYD,u8"宗希断线前留了后手。佳铮，陪我去趟黑市。"},
+            {H_LJZ,u8"把帽檐压低点。现在咱们一颗脑袋值五十万欧元。"}
+        }),EB(SC_ROOM207,u8"醒于静默")
+    }});
+    STAGES.push_back({ PART_THREE+2,u8"第三部 · 第七至九章",u8"黑市拾尘",u8"两张过磅单，一台永远不上网的工作站。",true,{
+        scene(SC_KARST_MARKET,u8"黑市外围 · 旧车行",{H_QYD,H_LJZ}, {
+            {H_LJZ,u8"押走宗希的车往北开，送液氮的车也往北开。把那几张过磅单带回去。"},
+            {H_QYD,u8"箱子拿稳。三双靴子，刚才咱们停，他们也停。"},
+            {H_LJZ,u8"别让他们跟到旅馆。"}
+        }),
+        WB(SC_KARST_MARKET,W_BOUNTY,u8"黑市暗巷 · 截断追兵"),
+        scene(SC_ROOM207,u8"离线推演",{H_HZX,H_QYD,H_LPY,SP_MIAO}, {
+            {H_HZX,u8"宗希留的工作站，连无线模块都拆了。好在地图全在本地。"},
+            {H_QYD,u8"路程差不到四公里。车要够重，路又不能太窄。"},
+            {H_HZX,u8"再把有独立供电和地下溶洞的地方叠上去……只剩一个点。"},
+            {SP_MIAO,u8"黑松庄园。你们进得去，未必出得来。"},
+            {H_LPY,u8"那就给回来的人多留一个座位。"}
+        }),
+        scene(SC_ROOM207,u8"孤注之议",{H_CSJ,H_LJZ,SP_MIAO}, {
+            {H_CSJ,u8"我带鸣谦和浩翔烧东坡。让他们以为人全在那儿。"},
+            {H_LJZ,u8"我们走暗河，从水电站切进地窖。"},
+            {SP_MIAO,u8"还有我。你们过得了枪，过不了门口的光栅。"}
+        }),EB(SC_ROOM207,u8"孤注之议")
+    }});
+    STAGES.push_back({ PART_THREE+3,u8"第三部 · 第十至十二章",u8"十八秒之暗",u8"那十八秒里，整座山只有东坡是亮的。",true,{
+        scene(SC_EAST_PINE,u8"黑松与暗水 · 引水渠",{H_HZX,H_QYD,H_LPY,H_LJZ}, {
+            {H_QYD,u8"水轮机后面有条空腔。我听见回声了。"},
+            {H_LPY,u8"我把碎石压进水闸。只堵三秒，让水自己冲开。"},
+            {H_HZX,u8"备用电源切进来要十八秒。"},
+            {H_LJZ,u8"盛杰，点火。"}
+        }),
+        WB(SC_EAST_PINE,W_EAST_PINE,u8"东坡佯攻 · 牵制红巾"),
+        scene(SC_MANOR_CELLAR,u8"地下维修道 · 十八秒之暗",{SP_MIAO,H_LJZ,H_QYD}, {
+            {SP_MIAO,u8"红外光栅有独立供电。贴着我，别走出冥照。", Gesture::Hide},
+            {H_QYD,u8"第三道门。里面有个人，心跳很慢。", Gesture::Hide},
+            {H_LJZ,u8"退半步。村雨，回来。", Gesture::Recall}
+        }),
+        scene(SC_MANOR_CELLAR,u8"法拉第铁牢",{H_FZX,H_QYD,H_LJZ,H_HZX}, {
+            {H_FZX,u8"……你们这帮人，找个地方要找十四天？"},
+            {H_QYD,u8"还嫌慢？下次你那破箱子里多放两颗薄荷糖。"},
+            {H_LJZ,u8"先出去，剩下的路我背你。"},
+            {H_FZX,u8"等会。把那本黑皮本递给我。给我几秒，天演还能用。"},
+            {H_HZX,u8"灯绿了。档案室开了！"}
+        }),EB(SC_MANOR_CELLAR,u8"法拉第铁牢")
+    }});
+
+    STAGES.push_back({ MANOR+0, u8"第三部 · 第十三章", u8"死而复生者", u8"好久不见。", true, {
+        DB(SC_MANOR_CELLAR, dP3Recap, u8"黑松庄园 · 档案室"),
         DB(SC_MANOR_CELLAR, dP3ZhangAppears, u8"地窖长廊 · 死而复生者"),
         WB(SC_MANOR_CELLAR, W_MANOR_ESCAPE, u8"黑松庄园 · 核心红巾卫队"),
         HB(SC_MANOR_CELLAR, 0, 10, 8, 3, u8"战后宝箱 · 黑松庄园徽记"),
         DB(SC_MANOR_CELLAR, dP3CaveEntry, u8"喀斯特战备库 · 液氮与镜瞳"),
-        EB(SC_MANOR_CELLAR, u8"第一章 · 终")
+        EB(SC_MANOR_CELLAR, u8"第十三章 · 终")
     }});
 
-    STAGES.push_back({ 18, u8"第三部 · 第二章", u8"镜中之刃", u8"镜瞳不会过载，也不会变蠢。能压爆的，只有这具血肉之躯。", true, {
+    STAGES.push_back({ MANOR+1, u8"第三部 · 第十四章", u8"镜中之刃", u8"镜瞳不会过载，也不会变蠢。能压爆的，只有这具血肉之躯。", true, {
         DB(SC_MANOR_CAVE, dP3MirrorCave, u8"喀斯特溶洞 · 镜瞳"),
         BB(SC_MANOR_CAVE, BOSS_ZHANG_CAVE, u8"张子牧 · 镜瞳"),
         DB(SC_MANOR_CAVE, dP3CaveEnd, u8"逆潮协议 · 夺路"),
         HB(SC_MANOR_CAVE, 1, TAL_QTE_WINDOW, 9, 3, u8"战后宝箱 · 时之隙"),
-        EB(SC_MANOR_CAVE, u8"第二章 · 终")
+        EB(SC_MANOR_CAVE, u8"第十四章 · 终")
     }});
 
-    STAGES.push_back({ 19, u8"第三部 · 第三章", u8"绝境夺翼", u8"抢飞机，直飞勃朗峰！", true, {
+    STAGES.push_back({ MANOR+2, u8"第三部 · 第十五章", u8"绝境夺翼", u8"抢飞机，直飞勃朗峰！", true, {
         DB(SC_PINE_HELIPAD, dP3Helipad, u8"黑松林停机坪 · H145"),
         WB(SC_PINE_HELIPAD, W_HELIPAD, u8"旋翼热启 · 守机战"),
         DB(SC_PINE_HELIPAD, dP3Takeoff, u8"离地三米 · 绝境夺翼"),
         HB(SC_PINE_HELIPAD, 0, 11, 10, 3, u8"战后宝箱 · H145飞行表"),
-        EB(SC_PINE_HELIPAD, u8"第三章 · 终")
+        EB(SC_PINE_HELIPAD, u8"第十五章 · 终")
     }});
 
-    STAGES.push_back({ 20, u8"第三部 · 第四章", u8"午夜逆潮", u8"唯独最关键的三页，全空着。", false, {
+    STAGES.push_back({ MANOR+3, u8"第三部 · 第十六章", u8"午夜逆潮", u8"唯独最关键的三页，全空着。", false, {
         DB(SC_H145_CABIN, dP3Protocol, u8"H145机舱 · 逆潮协议"),
         CB(SC_H145_CABIN, CG_HELI, u8"暴风雪夜航"),
         DB(SC_GLACIER_GATE, dP3Arrive, u8"勃朗峰 · 雪线之下"),
-        EB(SC_GLACIER_GATE, u8"第四章 · 终")
+        EB(SC_GLACIER_GATE, u8"第十六章 · 终")
     }});
 
-    STAGES.push_back({ 21, u8"第三部 · 第五章", u8"破镜之局", u8"九个人，换得起。", true, {
+    STAGES.push_back({ MANOR+4, u8"第三部 · 第十七至十八章", u8"破镜之局", u8"九个人，换得起。", true, {
         DB(SC_GLACIER_GATE, dP3GlacierGate, u8"冰门雪坪 · 十二血誓死忠"),
         WB(SC_GLACIER_GATE, W_GLACIER_ELITES, u8"雪坪清场"),
         HB(SC_GLACIER_GATE, 1, TAL_DODGE_CD, 11, 3, u8"战后宝箱 · 风之残影 II"),
@@ -354,27 +447,27 @@ void init_sequel_part3() {
         BB(SC_GLACIER_GATE, BOSS_ZHANG_GLACIER, u8"张子牧 · 冰川镜瞳"),
         DB(SC_GLACIER_GATE, dP3ZhangCaptured, u8"破镜 · 活捉张子牧"),
         HB(SC_GLACIER_GATE, 0, 12, 12, 4, u8"战后宝箱 · 镜瞳棱镜"),
-        EB(SC_GLACIER_GATE, u8"第五章 · 终")
+        EB(SC_GLACIER_GATE, u8"第十七至十八章 · 终")
     }});
 
-    STAGES.push_back({ 22, u8"第三部 · 第六章", u8"因陀罗之域", u8"你们拿速度闯我，又怎么可能跑得过光？", true, {
+    STAGES.push_back({ MANOR+5, u8"第三部 · 第十九章", u8"因陀罗之域", u8"你们拿速度闯我，又怎么可能跑得过光？", true, {
         DB(SC_GLACIER_GATE, dP3Indra, u8"冰门之前 · 林力"),
         CB(SC_GLACIER_GATE, CG_INDRA, u8"因陀罗之域"),
         BB(SC_GLACIER_GATE, BOSS_LINLI_1, u8"林力 · 因陀罗"),
         DB(SC_GLACIER_GATE, dP3Storm, u8"雷海拉锯 · 极细冰雾"),
         HB(SC_GLACIER_GATE, 1, TAL_SKILL_DMG, 13, 4, u8"战后宝箱 · 龙血回响"),
-        EB(SC_GLACIER_GATE, u8"第六章 · 终")
+        EB(SC_GLACIER_GATE, u8"第十九章 · 终")
     }});
 
-    STAGES.push_back({ 23, u8"第三部 · 第七章", u8"雷海斩线", u8"别管他，砸管子。", true, {
+    STAGES.push_back({ MANOR+6, u8"第三部 · 第二十章", u8"雷海斩线", u8"别管他，砸管子。", true, {
         DB(SC_GLACIER_GATE, dP3FinalPlan, u8"蓝冰雪坪 · 最终战术"),
         BB(SC_GLACIER_GATE, BOSS_LINLI_2, u8"林力 · 源茧龙化"),
         HB(SC_GLACIER_GATE, 0, 13, 14, 4, u8"战后宝箱 · 因陀罗雷核"),
         DB(SC_GLACIER_ICE, dP3Injection, u8"午夜零点 · 注射"),
-        EB(SC_GLACIER_ICE, u8"第七章 · 终")
+        EB(SC_GLACIER_ICE, u8"第二十章 · 终")
     }});
 
-    STAGES.push_back({ 24, u8"第三部 · 尾声", u8"源茧 · 白光", u8"今以汝之血，献吾主之重生。", false, {
+    STAGES.push_back({ MANOR+7, u8"第三部 · 第二十一章", u8"源茧 · 白光", u8"今以汝之血，献吾主之重生。", false, {
         CB(SC_GLACIER_ICE, CG_WHITE, u8"白光"),
         DB(SC_GLACIER_ICE, dP3Epilogue, u8"白光吞没了一切"),
         EB(SC_GLACIER_ICE, u8"第三部 · 未完待续")

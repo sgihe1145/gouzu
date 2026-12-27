@@ -179,7 +179,7 @@ static int run_gui(int argc, char** argv) {
     audio_init();
     audio_sync_context();
     g_window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
-    gtk_window_set_title(GTK_WINDOW(g_window), u8"狗族：工附晨曦 — 2D 像素动作");
+    gtk_window_set_title(GTK_WINDOW(g_window), u8"狗族");
     gtk_window_set_default_size(GTK_WINDOW(g_window), 1280, 720);
     gtk_window_set_resizable(GTK_WINDOW(g_window), TRUE);
     g_area = gtk_drawing_area_new();
@@ -206,15 +206,15 @@ static int run_gui(int argc, char** argv) {
 }
 
 // ============================ 自测 / 截图 ============================
-static int run_selftest() {
+static int run_selftest(bool accelerated = true) {
     setenv("GOUZU_SAVE", "/dev/null", 1);
-    game_init(); g.autoBot = true; g.testMode = true;
+    game_init(); g.autoBot = true; g.testMode = accelerated;
     g.save = SaveData();
     printf("== 狗族：工附晨曦 · 自动通关测试 ==\n");
     bool allOk = true;
     for (int stage = 0; stage < (int)STAGES.size(); stage++) {
         start_stage(stage, false, 0);
-        g.autoBot = true; g.testMode = true;
+        g.autoBot = true; g.testMode = accelerated;
         int frames = 0; const int maxFrames = 60 * 60 * 14;
         bool ok = false;
         float stageStart = (float)g.stageClock;
@@ -231,6 +231,8 @@ static int run_selftest() {
                (float)((g.sharedMaxHp > 0.0f) ? g.sharedHp / g.sharedMaxHp : 0.0f));
         if (!ok) {
             printf("  -> state=%d stage=%d beat=%d/%d waveId=%d bossPhase=%d enemies=%d bossActive=%d\n", (int)g.state, g.stageIdx, g.beatIdx, (int)STAGES[stage].beats.size(), g.waveId, g.bossPhaseId, (int)g.enemies.size(), (int)g.bossActive);
+            printf("  position=(%.1f,%.1f) input=(%.2f,%.2f) passage=%d exit=%.1f active=%d open=%d prompt=%d\n",g.playerX,g.playerY,g.joyX,g.joyY,g.route.passage,g.exitGateX,g.exitGateActive,g.exitGateOpen,g.interactPromptKind);
+            for(auto &p:g.props)printf("prop%d %.1f %.1f %.1f %.1f\n",p.kind,p.x,p.y,p.w,p.h);
             for (int i = 0; i < g.rosterCount; i++) { int id = g.roster[i]; printf("     hero %d hp=%.1f/%.1f\n", id, g.heroes[id].hp, HEROES[id].maxHp); }
             allOk = false; break;
         }
@@ -273,11 +275,58 @@ static int run_uitest() {
     int li0 = g.dlgLine; bool hadDlg = click_action(HA_DIALOGUE_ADVANCE, 0, false);
     click_action(HA_DIALOGUE_ADVANCE, 0, false);
     check("dialogue: full-screen click advances lines", hadDlg && (g.dlgLine > li0 || g.dlgLineDone));
+    update_game(.04f);layout_hits_offscreen();
+    float chars=g.dlgChars,scene=g.sceneT,elapsed=g.beatT;
+    int savedLine=g.dlgLine;
+    bool stoppedReading=click_action(HA_PAUSE,0);
+    for(int frame=0;frame<8;frame++)update_game(.05f);
+    layout_hits_offscreen();
+    check("dialogue: pause freezes typing, stage and current line",stoppedReading && g.state==GS_PAUSE &&
+          g.dlgLine==savedLine && chars==g.dlgChars && scene==g.sceneT && elapsed==g.beatT &&
+          g.save.resumeDlgLine==savedLine && !click_action(HA_DIALOGUE_ADVANCE,0));
+    bool resumedReading=click_action(HA_RESUME,0);
+    check("dialogue: resume returns to unfinished line",resumedReading && g.state==GS_DIALOGUE && g.dlgChars==chars);
+    g.keyPressed[K_CANCEL]=true;update_game(.02f);g.keyPressed[K_CANCEL]=false;
+    bool pausedByKey=g.state==GS_PAUSE;
+    g.keyPressed[K_CANCEL]=true;update_game(.02f);g.keyPressed[K_CANCEL]=false;
+    check("dialogue: keyboard pause toggles without advancing",pausedByKey && g.state==GS_DIALOGUE && g.dlgLine==savedLine);
+    trigger_action(HA_PAUSE);layout_hits_offscreen();click_action(HA_BACK_TITLE,0);trigger_action(HA_MENU_CONTINUE);
+    check("dialogue: pause to title keeps checkpoint",g.state==GS_DIALOGUE && savedLine>0 && g.dlgLine==savedLine);
     // 3. 战斗 HUD / 剧情锁定 / 简洁换人 / 技能与连携 / 暂停
     g.autoBot = false; g.testMode = false; start_stage(0, false, 1); g.closeDelay = 0.0f; spawn_wave_now(W_TUTORIAL);
     for (int i = 0; i < 8; i++) update_game(1.0f / 60.0f);
     g.state = GS_PLAY; g.switchCd = 0.0f; g.hitstop = 0.0f;
     check("tutorial: prologue first battle shows tutorial and defaults to 曲以达 (not locked)", !g.tutorialDone && !g.heroLocked && g.active == H_QYD);
+    layout_hits_offscreen();
+    UIHit nextHit{}, oHit{};
+    bool foundNext=false, foundO=false;
+    for(const auto& h:g.hits){
+        if(h.action==HA_NEXT_HERO){nextHit=h;foundNext=true;}
+        if(h.action==HA_SKILL&&h.arg==2){oHit=h;foundO=true;}
+    }
+    bool nextPosition=foundNext && foundO && !nextHit.circle && oHit.circle &&
+        fabs(nextHit.x-1087.5f)<.01f && fabs(nextHit.y-334.f)<.01f &&
+        fabs(nextHit.w-167.f)<.01f && fabs(nextHit.h-72.f)<.01f &&
+        fabs(nextHit.x+nextHit.w/2-oHit.x)<.01f &&
+        fabs(oHit.x-1171.f)<.01f && fabs(oHit.y-466.f)<.01f &&
+        nextHit.y+nextHit.h<oHit.y-oHit.w &&
+        nextHit.x>=0 && nextHit.y>=0 && nextHit.x+nextHit.w<=DESIGN_W &&
+        nextHit.y+nextHit.h<=DESIGN_H;
+    check("hud: quick swap centered above O skill with separated on-screen hit areas",nextPosition);
+    bool overlap=false;
+    for(const auto& h:g.hits){
+        if(h.action!=HA_SKILL && h.action!=HA_BASIC && h.action!=HA_DODGE &&
+           h.action!=HA_SUMMON_LIU && h.action!=HA_ROSTER_OPEN && h.action!=HA_PAUSE)continue;
+        float l=h.circle?h.x-h.w:h.x,r=h.circle?h.x+h.w:h.x+h.w;
+        float t=h.circle?h.y-h.w:h.y,b=h.circle?h.y+h.w:h.y+h.h;
+        if(nextHit.x<r && nextHit.x+nextHit.w>l && nextHit.y<b && nextHit.y+nextHit.h>t)overlap=true;
+    }
+    check("hud: relocated quick swap does not overlap other touch controls",foundNext && !overlap);
+    bool tappedNext=click_action(HA_NEXT_HERO,0);
+    bool nextOk=tappedNext && g.active==H_LYZ && !g.rosterOpen && g.state==GS_PLAY;
+    float nextClock=g.stageClock;update_game(.04f);layout_hits_offscreen();
+    check("hud: one tap cycles without stopping time, then wraps",nextOk && g.stageClock>nextClock &&
+          click_action(HA_NEXT_HERO,0) && g.active==H_QYD && !g.rosterOpen);
     layout_hits_offscreen();
     bool ro = click_action(HA_ROSTER_OPEN, 0, false);
     bool defaultNotLocked = ro && g.rosterOpen; // 剧情指定只是默认角色，仍可自由换人
@@ -306,8 +355,11 @@ static int run_uitest() {
     bool instantSwitch = g.active == H_QYD && g.heroes[H_LYZ].cd[1] >= 14.99f && g.heroes[H_QYD].cd[1] >= 14.99f && !g.comboSelecting && !g.comboAnimating && g.slowmoT == 0.0f && g.comboHandoffT > 0.25f && g.comboHandoffFrom == H_LYZ && g.comboHandoffTo == H_QYD;
     bool frozenInHandoff = fabs((double)g.stageClock - (double)clockCombo) < 0.0001;
     for (int ci = 0; ci < 4; ci++) update_game(0.05f); // 0.2s：仍在 0.3s 换人演出内
+    layout_hits_offscreen();
+    check("combo: no accidental quick swap during handoff",!click_action(HA_NEXT_HERO,0) && g.active==H_QYD);
     bool stillHandoff = g.comboHandoffT > 0.0f && fabs((double)g.stageClock - (double)clockCombo) < 0.02;
     for (int ci = 0; ci < 4; ci++) update_game(0.05f); // 演出结束，时间继续流动
+    check("combo: incoming hero has landing cue with control restored",g.relayLanding>0 && g.comboHandoffT==0 && g.active==H_QYD);
     bool resumed = g.comboHandoffT == 0.0f && g.stageClock > clockCombo + 0.04f;
     int activeAfter = g.active;
     g.state = GS_PLAY; cast_skill(1); // 搭档刚换上来，连携已在冷却：不能继续套娃换人
@@ -405,7 +457,7 @@ static int run_uitest() {
     bool qteSuccess = qteStarted && !g.redQteActive && fabsf(g.slowmoT - PERFECT_DODGE_SLOWMO) < 0.02f && g.heroes[qteHero].cd[2] < 90.0f && g.sharedHp == qteHp;
     float clockSlow = g.stageClock; update_game(0.05f); bool slowed = fabs((double)g.stageClock - (double)clockSlow) < 0.03 && g.stageClock > clockSlow;
     check("QTE: 0.8s red-light dodge triggers 0.5s slow-mo + free character skill", qteStarted && qteSuccess && slowed);
-    // 7a2b. 完美闪避回复 12% 最大共享生命（满血不溢出），且不改变 0.5 秒慢放
+    // 7a2b. 完美闪避回复 8% 最大共享生命（满血不溢出），且不改变 0.5 秒慢放
     {
         game_init(); start_stage(2, false, 0); g.state = GS_PLAY; g.heroLocked = false; g.forcedHero = -1; g.closeDelay = 0.0f; spawn_wave_now(W_MERC_OUTER);
         for (auto& e : g.enemies) e.spawnT = 0.0f;
@@ -413,8 +465,8 @@ static int run_uitest() {
         update_game(0.05f);
         bool qh = g.redQteActive; float healBefore = g.sharedHp, healMax = g.sharedMaxHp;
         g.dodgeCd = 0.0f; g.dodging = false; if (qh) trigger_action(HA_DODGE);
-        bool healOk = qh && g.sharedHp > healBefore + healMax * 0.10f && g.sharedHp <= healBefore + healMax * 0.13f && fabsf(g.slowmoT - PERFECT_DODGE_SLOWMO) < 0.02f;
-        check("QTE: perfect dodge heals 12% max shared HP without touching 0.5s slow-mo", healOk);
+        bool healOk = qh && fabsf(g.sharedHp - healBefore - healMax * .08f)<.01f && fabsf(g.slowmoT - PERFECT_DODGE_SLOWMO) < 0.02f;
+        check("QTE: perfect dodge heals 8% max shared HP without touching 0.5s slow-mo", healOk);
     }
     // 7a2c. Q 键一键快速轮换下一名可用角色
     {
@@ -484,9 +536,12 @@ static int run_uitest() {
     update_game(1.0f / 60.0f); bool pickupHeal = g.sharedHp > hp0 + 5.0f && g.pickups[0].taken;
     check("arena: per-scene sizes, obstacles/cover and healing pickups work", variedArena && pickupHeal);
     // 13. 清场后启动控制台 → 解锁出口 → 自行走到撤离点进入下一节拍
-    game_init(); start_stage(2, false, 5); g.state = GS_PLAY; g.enemies.clear();
+    game_init(); start_stage(2, false, 6); g.arenaR=g.route.finish; g.state = GS_PLAY; g.enemies.clear();
     g.beatClearPending = true; g.exitGateActive = true; g.exitGateOpen = false; g.exitMode = 2; g.consoleUsed = false;
     g.exitGateX = g.arenaR - 22.0f; g.exitGateY = (g.arenaT + g.arenaB) * 0.5f + 12.0f;
+    g.playerX=g.arenaL+20; g.playerY=206;
+    update_game(1.f/60);
+    check("interaction: remote console cannot be activated", g.interactPromptKind==0 && !g.exitGateOpen);
     for (auto& pr : g.props) if (pr.kind == 9) { g.playerX = pr.x + pr.w * 0.5f - 20.0f; g.playerY = pr.y + pr.h * 0.5f + 14.0f; break; }
     update_game(1.0f / 60.0f);
     bool consolePrompt = g.interactPrompt && g.interactPromptKind == 1;
@@ -496,8 +551,58 @@ static int run_uitest() {
     update_game(1.0f / 60.0f);
     bool advanced = g.beatIdx == beatBefore + 1;
     check("interaction: console unlocks exit, player walks out to advance", consolePrompt && consoleUnlocked && advanced);
+    // 实际路段触发与推进。清场本身不能提前发出下一波。
+    game_init();start_stage(2,false,0);
+    spawn_wave_now(W_MERC_OUTER);g.enemies.clear();
+    g.playerX=g.route.next-98;g.playerY=206;
+    for(int i=0;i<85;i++)update_game(1.f/60);
+    bool waiting=g.route.passage&&g.waveStep==0&&g.enemies.empty();
+    spawn_enemy(ET_SNIPER,g.playerX+90,206);
+    g.playerX=g.route.next;update_game(1.f/60);
+    bool blocked=!g.route.passage&&g.waveStep==0;
+    g.enemies.clear();
+    spawn_enemy(ET_MERC,g.playerX-60,206);
+    update_game(1.f/60);
+    check("route: wait for travel, block sniper, carry a pursuer across the threshold",
+          waiting&&blocked&&g.waveStep==1&&g.enemies.size()>1&&g.route.voiceT>0);
+    start_stage(2,false,1);
+    for(int i=0;i<120;i++)update_game(1.f/60);
+    bool stopped=g.route.walkIn&&g.state==GS_PLAY;
+    float corridorHp=g.sharedHp;
+    g.keyDown[K_RIGHT]=true;
+    for(int i=0;i<380&&g.state==GS_PLAY;i++)update_game(1.f/60);
+    g.keyDown[K_RIGHT]=false;
+    check("tunnel: corner, not elapsed time, starts dialogue without damage",
+          stopped&&g.state==GS_DIALOGUE&&g.dlgId==DLG_TUNNEL_DESCEND&&g.dlgLine==1&&g.sharedHp==corridorHp);
+    g.save.resumeStage=2;g.save.resumeBeat=1;g.save.resumeDlgLine=3;g.save.hasResume=true;
+    g.state=GS_TITLE;trigger_action(HA_MENU_CONTINUE);
+    check("tunnel: resume dialogue without walking twice",g.state==GS_DIALOGUE&&g.dlgLine==3&&!g.route.walkIn);
+    start_stage(2,false,0);g.enemies.clear();g.props.clear();
+    g.active=H_QYD;g.playerX=510;g.playerY=206;
+    cast_skill(0);
+    bool blades=g.projs.size()==3;
+    for(auto& proj:g.projs)blades &= proj.parries==1;
+    for(int i=0;i<6;i++){
+        Projectile p{};p.fromPlayer=false;p.x=527;p.y=206;p.vx=-10;p.radius=5;
+        p.kind=i==4?PK_ENEMY_SNIPER:PK_ENEMY_BULLET;
+        if(i==5)p.homing=2;
+        add_projectile(p);
+    }
+    update_projectiles(.012f);
+    int left=0,protectedShots=0;
+    for(auto& proj:g.projs)if(!proj.fromPlayer&&!proj.dead){
+        ++left;
+        if(proj.kind==PK_ENEMY_SNIPER||proj.homing>0)++protectedShots;
+    }
+    check("wind: each blade severs one bullet, never sniper or homing shots",blades&&left==3&&protectedShots==2);
+    start_stage(2,false,0);g.active=H_CSJ;g.playerX=510;g.playerY=206;
+    Enemy& marked=spawn_enemy(ET_HEAVY,565,206);marked.spawnT=0;marked.markT=2;marked.hp=marked.maxHp=1000;
+    cast_skill(0);float cooldown=g.heroes[H_CSJ].cd[0];float first=g.playerX;
+    bool ready=g.story.recastT>1.3f;cast_skill(0);float second=g.playerX;cast_skill(0);
+    check("marked dash: one follow-up only, no reset of original cooldown",
+          ready&&cooldown>0&&g.heroes[H_CSJ].cd[0]==cooldown&&first!=second&&second==g.playerX&&g.story.recastT==0);
     // 14. 三部曲与永久成长界面
-    bool storyOk = STAGES.size() == 25 && !STAGES[7].hasCombat && STAGES[10].hasCombat && STAGES[23].hasCombat && STAGES[24].beats.size() >= 2;
+    bool storyOk = STAGES.size() == MANOR+8 && !STAGES[PART_TWO].hasCombat && STAGES[PART_TWO + 3].hasCombat && STAGES[MANOR+6].hasCombat && STAGES.back().beats.size() >= 2;
     game_init();
     g.save.accOwned = (1u << 0) | (1u << 1);
     g.state = GS_TITLE; trigger_action(HA_MENU_EQUIP);
@@ -510,8 +615,8 @@ static int run_uitest() {
     check("equip: 3 shared slots, accessory stats apply and unequip", storyOk && eqOpen && eqOk && uneqOk && eqBack);
     // 15. 战后宝箱（饰品）与永久天赋球
     game_init();
-    int bi = -1; for (int i = 0; i < (int)STAGES[9].beats.size(); i++) if (STAGES[9].beats[i].kind == BEAT_CHEST && STAGES[9].beats[i].chestKind == 0) { bi = i; break; }
-    start_stage(9, false, bi);
+    int bi = -1; for (int i = 0; i < (int)STAGES[PART_TWO + 2].beats.size(); i++) if (STAGES[PART_TWO + 2].beats[i].kind == BEAT_CHEST && STAGES[PART_TWO + 2].beats[i].chestKind == 0) { bi = i; break; }
+    start_stage(PART_TWO + 2, false, bi);
     bool chestState = bi >= 0 && g.state == GS_CHEST && g.chestOpened == 0;
     layout_hits_offscreen();
     bool chestClick = click_action(HA_CHEST_OPEN, 0, false);
@@ -520,33 +625,305 @@ static int run_uitest() {
     trigger_action(HA_CHEST_TAKE); bool chestCont = g.state != GS_CHEST && g.beatIdx == bi + 1;
     check("chest: open after battle grants accessory and allows slot equip", chestState && chestReward && chestSlot && chestCont);
     game_init();
-    int ti = -1; for (int i = 0; i < (int)STAGES[10].beats.size(); i++) if (STAGES[10].beats[i].kind == BEAT_CHEST && STAGES[10].beats[i].chestKind == 1) { ti = i; break; }
-    start_stage(10, false, ti);
+    int ti = -1; for (int i = 0; i < (int)STAGES[PART_TWO + 3].beats.size(); i++) if (STAGES[PART_TWO + 3].beats[i].kind == BEAT_CHEST && STAGES[PART_TWO + 3].beats[i].chestKind == 1) { ti = i; break; }
+    start_stage(PART_TWO + 3, false, ti);
     bool talentState = ti >= 0 && g.state == GS_CHEST && g.chestOpened == 0;
     open_chest_now();
     bool talentOk = g.chestOpened == 1 && talent_lv(TAL_DODGE_CD) == 1 && talent_dodge_cd() < 0.97f;
     claim_chest_reward();
     check("talent orb: permanent dodge cooldown upgrade from chest", talentState && talentOk && g.state != GS_CHEST);
-    // 16. 旧版第一部通关存档自动接续第二部
+    // 16. 旧版第一部通关存档自动接续神犬之渊
     std::string oldSave = std::string(getenv("TMPDIR") ? getenv("TMPDIR") : ".") + "/gouzu_old_save.cfg";
     { FILE* f = fopen(oldSave.c_str(), "w"); if (f) { fprintf(f, "version=2\nunlockedStage=6\ncleared=1\nlyzUnlocked=0\nscreenButtons=1\nresumeStage=6\nresumeBeat=0\nresumeDlgLine=0\nhasResume=0\n"); fclose(f); } }
     setenv("GOUZU_SAVE", oldSave.c_str(), 1); game_init();
     bool migrateOk = !g.save.cleared && g.save.lyzUnlocked && g.save.unlockedStage >= 7 && g.save.hasResume && g.save.resumeStage == 7;
     std::remove(oldSave.c_str()); setenv("GOUZU_SAVE", "/dev/null", 1);
-    check("save: part 1 cleared save migrates to part 2 without losing Li Yunze", migrateOk);
+    check("save: part 1 cleared save migrates to interlude without losing Li Yunze", migrateOk);
+    // 新篇插入后，旧版第三部续玩位置、装备和已领取宝箱不能漂移。
+    { FILE* f = fopen(oldSave.c_str(),"w");
+      if (f) { fprintf(f,"version=3\nunlockedStage=24\nhasResume=1\nresumeStage=17\nresumeBeat=0\nresumeDlgLine=1\naccOwned=16\nequip0=4\nclaimedChests=260\ntalent0=2\n"); fclose(f); } }
+    setenv("GOUZU_SAVE",oldSave.c_str(),1);
+    game_init();
+    bool migrated = g.save.version==5 && g.save.resumeStage==MANOR && g.save.unlockedStage==MANOR+7 &&
+        g.save.resumeDlgLine==1 && g.save.equipSlots[0]==4 && accessory_owned(ACC_BELL) &&
+        g.save.claimedChests==260 && g.save.talentLv[0]==2;
+    write_save(g.save); game_init();
+    check("save: v3 resume shifts once; gear, talents and chest bits survive",migrated && g.save.resumeStage==MANOR);
+    trigger_action(HA_MENU_EQUIP);
+    game_save_checkpoint(); game_init();
+    check("save: closing equipment from title preserves dialogue", g.save.hasResume && g.save.resumeStage==MANOR && g.save.resumeDlgLine==1);
+    { FILE* f=fopen(oldSave.c_str(),"w");
+      if(f) {fprintf(f,"version=4\nunlockedStage=30\nhasResume=1\nresumeStage=27\nresumeBeat=4\nclaimedChests=512\n");fclose(f);} }
+    game_init(); game_save_checkpoint(); game_init();
+    check("save: v4 resumes at the original glacier boss exactly once",g.save.version==5 && g.save.resumeStage==SNOWLINE && g.save.resumeBeat==4 && g.save.claimedChests==512 && g.save.unlockedStage==MANOR+7);
+    std::remove(oldSave.c_str()); setenv("GOUZU_SAVE","/dev/null",1);
+
+    trigger_action(HA_MENU_CHAPTERS); layout_hits_offscreen();
+    bool paged=true;
+    for(int tries=0; g.chapterScroll>INTERLUDE && tries<6; ++tries) {
+        paged=click_action(HA_CHAPTER_PAGE,-8) && paged;
+        layout_hits_offscreen();
+    }
+    layout_hits_offscreen();
+    check("chapters: reach interlude by touch from endgame",paged && click_action(HA_CHAPTER,INTERLUDE) && g.stageIdx==INTERLUDE);
+    game_init(); start_stage(6,false,(int)STAGES[6].beats.size()-1);
+    bool bell = g.newKeepsake==ACC_BELL && accessory_owned(ACC_BELL);
+    trigger_action(HA_CONTINUE);
+    bool flow = g.stageIdx==INTERLUDE && !can_summon_liu();
+    for (int i=INTERLUDE;i<PART_TWO;++i) {
+        flow = flow && g.stageIdx==i && STAGES[i].id==i;
+        for (const auto& b:STAGES[i].beats) if (b.kind==BEAT_DIALOGUE)
+            flow = flow && b.dialogueId>=0 && b.dialogueId<(int)DIALOGUES.size() && !DIALOGUES[b.dialogueId].lines.empty();
+        finish_stage(); trigger_action(HA_CONTINUE);
+    }
+    check("story: cemetery through six interlude chapters to flight",bell && flow && g.stageIdx==PART_TWO);
+    game_init(); start_stage(INTERLUDE+1,false,1);
+    bool absent = !can_summon_liu();
+    start_stage(INTERLUDE+3,false,1);
+    check("Liu: no guard until rescue; available again at bridge",absent && can_summon_liu());
+    spawn_boss_phase(BOSS_HUO);
+    Enemy& huo = g.enemies.front(); huo.spawnT=0; huo.attackCd=0;
+    update_enemy(huo,0.01f); float locked=huo.aimY;
+    g.playerY-=50; g.timeZeroT=1; update_enemy(huo,0.1f);
+    check("resonance: lane stays locked, windup respects time zero",huo.act==0 && huo.aimY==locked && huo.actT<0.03f);
+    g.timeZeroT=0; update_enemy(huo,0.71f);
+    check("resonance: dodge outside lane avoids strike",huo.act==-1 && g.sharedHp==g.sharedMaxHp && !g.projs.empty());
+    g.overclockT=5;
+    Projectile shot; shot.fromPlayer=false; shot.x=g.playerX-60; shot.y=g.playerY; shot.vx=150;
+    bool incoming = fabsf(predicted_impact(shot)-0.4f)<0.001f;
+    shot.vx=-150; bool outgoing=predicted_impact(shot)==0;
+    shot.vx=150; shot.homing=2;
+    check("Tianyan: predict incoming straight shots only",incoming && outgoing && predicted_impact(shot)==0);
+
+    game_init(); start_stage(2,false,0); g.closeDelay=10; g.props.clear();
+    g.active=H_QYD; g.playerX=550; g.playerY=210;
+    Enemy& dummy=spawn_enemy(ET_HEAVY,570,210); dummy.spawnT=0;
+    grant_accessory(ACC_EARPIECE); equip_accessory_slot(0,ACC_EARPIECE);
+    cast_skill(0); update_projectiles(0.01f);
+    check("sonar: centre blade marks a surviving foe",g.projs.size()==3 && dummy.markT>1.7f);
+    grant_accessory(ACC_BRACER); equip_accessory_slot(1,ACC_BRACER);
+    g.active=H_CSJ; g.dodgeCd=0.9f; cast_skill(0);
+    check("bracer: hit refunds one dodge interval",fabsf(g.dodgeCd-0.5f)<0.001f);
+    g.playerX=dummy.x-12; g.playerY=dummy.y; g.active=H_LJZ; g.timeZeroT=0.02f;
+    basic_attack(); float hpAfter=dummy.hp;
+    bool cut=dummy.timeCuts==1; update_game(0.03f);
+    check("time zero: stored cut resolves when time resumes",cut && dummy.timeCuts==0 && dummy.hp<hpAfter);
+    game_init(); start_stage(INTERLUDE+4,false,1);
+    grant_accessory(ACC_EMBER); equip_accessory_slot(0,ACC_EMBER);
+    Enemy& foe=spawn_enemy(ET_HEAVY,600,200); foe.spawnT=0;
+    spawn_enemy(ET_REN,601,200,0,true).spawnT=0;
+    Zone eye; eye.kind=ZK_WIND_EYE; eye.x=600; eye.y=200; eye.radius=80; eye.fromPlayer=true; eye.age=1.3f;
+    add_zone(eye); trigger_fire_synergy();
+    check("firestorm: charged wind slows, ember stuns only non-boss",g.enemies[0].stunT>0 && g.enemies[0].slowT>0 && g.enemies[1].stunT==0);
+    game_init(); start_stage(2,false,0); g.props.clear(); g.active=H_QYD;
+    grant_accessory(ACC_BELL); equip_accessory_slot(0,ACC_BELL);
+    shot.homing=0; shot.vx=0; shot.x=g.playerX+60; shot.y=g.playerY; add_projectile(shot);
+    shot.x+=50; add_projectile(shot);
+    g.redQteActive=true; g.redQteT=0.4f; trigger_action(HA_DODGE);
+    check("bell: perfect dodge clears near shots only",g.projs.size()>=2 && g.projs[0].dead && !g.projs[1].dead);
+    game_init(); start_stage(2,false,0); g.props.clear(); g.liuSummonT=2; g.liuHp=150;
+    g.liuX=600; g.liuY=200; g.liuGuardR=100;
+    shot.x=680; shot.y=200; add_projectile(shot); shot.x=730; add_projectile(shot);
+    update_projectiles(0.01f);
+    check("guard: only inside shots are blocked and arm a counter",g.projs.size()==1 && g.projs[0].x==730 && g.riposteT>0);
+    // 后续主线与技能进化
+    game_init(); start_stage(PART_THREE-1,false,0);
+    bool route=true;
+    for(int st=PART_THREE;st<=MANOR;st++){
+        finish_stage();
+        route=route && g.save.hasResume && g.save.resumeStage==st;
+        trigger_action(HA_CONTINUE);
+        route=route && g.stageIdx==st && STAGES[st].id==st && g.beatIdx==0 && g.state==GS_DIALOGUE;
+        bool inParty=false;
+        for(int i=0;i<g.rosterCount;i++) if(g.roster[i]==H_FZX) inParty=true;
+        route=route && inParty==(st==MANOR) && hero_usable(H_FZX)==inParty;
+    }
+    check("main story: skybridge to rescue to Zhang; Fan rejoins at the cellar",route);
+    game_init(); start_stage(ALLEY,false,1); g.props.clear();
+    cast_skill(0); g.projs.clear();
+    Projectile bullet; bullet.fromPlayer=false; bullet.x=g.playerX+45; bullet.y=g.playerY;
+    bullet.vx=-120; bullet.kind=PK_ENEMY_BULLET;
+    for(int i=0;i<6;i++)add_projectile(bullet);
+    update_projectiles(.01f);
+    int returned=0;
+    for(auto& p:g.projs) if(p.fromPlayer && p.hero==H_LPY && p.vx>0) returned++;
+    check("pure land: turns five shots, lets the sixth through",g.active==H_LPY && returned==5 && g.story.deflections==0 && g.projs.size()==6);
+    start_stage(2,false,6);cast_skill(0);
+    check("replay: before serum restores Judgement",g.story.pureT==0 && HEROES[H_LPY].skills[0].name==u8"审判·折射");
+    start_stage(TOWERS,false,1);g.props.clear();g.closeDelay=3;
+    auto& target=spawn_enemy(ET_HEAVY,g.playerX+90,g.playerY);
+    target.spawnT=0; target.hp=target.maxHp=350;
+    cast_skill(0);
+    for(int i=0;i<42;i++){
+        if(i==22)for(int j=0;j<3;j++){
+            Projectile p{};p.kind=PK_ENEMY_BULLET;p.fromPlayer=false;p.x=g.story.bladeX;p.y=g.story.bladeY;
+            add_projectile(p);
+        }
+        update_game(1.f/60);
+    }
+    int surviving=0;
+    for(auto& p:g.projs)if(!p.fromPlayer&&!p.dead&&p.kind==PK_ENEMY_BULLET)++surviving;
+    check("Murasame: return cuts at most two ordinary bullets",g.story.bladeParries==0&&surviving==1);
+    check("Murasame: blade returns through target and banks a cut",g.story.bladeT<=0 && target.bladePass==2 && target.timeCuts>=1);
+    g.story.sweepT=.5f; g.story.sweepX=g.playerX; g.story.sweepY=g.playerY;
+    update_game(.05f);
+    check("tower laser: time zero slows its warning",g.story.sweepT>.48f && g.story.sweepT<.5f);
+    start_stage(PART_THREE,false,3);spawn_wave_now(W_SPILLWAY);
+    cast_skill(0);
+    bool blood=g.story.bloodUsed && g.story.bloodT>3 && !g.enemies.empty() && g.enemies[0].stunT>0;
+    g.story.bloodT=0;cast_skill_hero(H_QYD,0);
+    check("spillway: one blood burst per fight",blood && g.story.bloodT==0);
+    start_stage(PART_TWO+8,false,1);spawn_boss_phase(BOSS_BLIND_BEAST);
+    g.enemies[0].spawnT=0;cast_skill(0);update_zones(.02f);
+    check("blind beast: ash exposes armour",g.enemies[0].openingT>0);
+    auto hitBy=[](int hero){
+        auto& boss=g.enemies[0];boss.spawnT=0;
+        Projectile p;p.hero=hero;p.x=boss.x;p.y=boss.y;p.dmg=10;
+        add_projectile(p);update_projectiles(.01f);
+    };
+    start_stage(MANOR+1,false,1);g.props.clear();spawn_boss_phase(BOSS_ZHANG_CAVE);
+    for(int i=0;i<4;i++)hitBy(H_QYD);
+    bool mirror=g.enemies[0].mirrorCount==4 && g.enemies[0].openingT==0;
+    hitBy(H_LJZ);
+    check("mirror: changing attacker breaks a read",mirror && g.enemies[0].openingT>0);
+    start_stage(MANOR+6,false,1);g.props.clear();spawn_boss_phase(BOSS_LINLI_2);
+    hitBy(H_CSJ); bool covered=g.enemies[0].feeders==3 && !g.enemies[0].exposed;
+    hitBy(H_LPY);g.story.sweepT=.5f;
+    for(int i=0;i<3;i++)hitBy(H_CSJ);
+    check("Indra: break casing then cut three feeds to stop grid",covered && g.enemies[0].feeders==0 && g.story.sweepT==0);
     // 17. 12 张剧情 CG 全部可渲染并登记继续热区
     game_init(); bool cgRenderOk = true;
     for (int id = 0; id < CG_COUNT; id++) { g.state = GS_CG; g.cgId = id; g.cgT = 0.5f; layout_hits_offscreen(); if (g.hits.empty()) cgRenderOk = false; }
     check("cg: all 12 story CGs render and register continue hit", cgRenderOk);
+    game_init();start_stage(MANOR+5,false,2);
+    for(int i=0;i<85;++i)update_game(1.f/60);
+    bool loss=false,catchUp=false,reset=false;int lossBoss=-1;
+    for(auto& e:g.enemies)if(e.alive&&e.boss){
+        e.spawnT=0;
+        lossBoss=e.id;
+        float before=e.hp;
+        damage_enemy_ignore_iframe(e,40,0xffffff,false);
+        damage_enemy_ignore_iframe(e,60,0xffffff,false);
+        loss=e.hp<before && e.lossHp==before && e.lossHold>0;
+        break;
+    }
+    for(int i=0;i<24;i++)update_game(.05f);
+    for(auto& now:g.enemies)if(now.id==lossBoss)catchUp=now.lossHp<=now.hp+.01f;
+    check("boss: damage trails accumulate, then catch up",loss && catchUp);
+    start_stage(MANOR+6,false,1);
+    for(int i=0;i<85;i++)update_game(1.f/60);
+    for(auto& e:g.enemies)if(e.boss)reset=e.lossHp==0 && e.lossHold==0;
+    check("boss: new phase has no stale white bar",reset);
+    auto prepareFight=[](int stage=2){
+        game_init();start_stage(stage,false,0);
+        g.state=GS_PLAY;g.heroLocked=false;g.forcedHero=-1;g.closeDelay=99;
+        g.props.clear();g.enemies.clear();g.projs.clear();g.zones.clear();
+        g.playerX=ARENA_X;g.playerY=206;g.switchCd=0;g.story={};
+    };
+    auto sendTestRound=[](float distance){
+        Projectile p;p.kind=PK_ENEMY_BULLET;p.fromPlayer=false;p.ttl=5;
+        p.x=g.playerX+distance;p.y=g.playerY;p.vx=-300;p.dmg=7;
+        add_projectile(p);
+    };
+    bool gated=true,visible=true;
+    for(int phase=0;phase<BOSS_COUNT;phase++){
+        prepareFight();spawn_boss_phase(phase);
+        auto& e=g.enemies.back();e.spawnT=0;
+        float cap=boss_floor(e);
+        damage_enemy_ignore_iframe(e,e.maxHp*5,0xffffff,false);
+        gated&=cap>0&&e.alive&&fabsf(e.hp-cap)<.05f;
+        visible&=boss_cue(e).tip[0]!=0;
+        layout_hits_offscreen();
+    }
+    check("guard: each boss survives lethal damage until its mechanic is resolved",gated);
+    check("guard: all phases render and have a pause hint",visible);
+    prepareFight();spawn_boss_phase(BOSS_REN_2);
+    auto& flame=g.enemies.back();flame.spawnT=0;flame.duel.age=3.59f;
+    update_game(.03f);bool missed=!flame.duel.broken&&flame.duel.age<1;
+    g.playerX=g.arenaL+42;g.playerY=206;flame.duel.age=3.59f;g.hitstop=0;update_game(.03f);
+    check("furnace: only cover breaks the white flame",missed&&flame.duel.broken&&boss_floor(flame)==0);
+    prepareFight();spawn_boss_phase(BOSS_REMNANT);
+    auto& rem=g.enemies.back();rem.spawnT=0;rem.hp*=.7f;
+    g.timeZeroT=3.6f;update_game(.03f);
+    bool ticking=rem.duel.step==1&&rem.duel.window>=2.9f;
+    rem.duel.window=.01f;update_game(.03f);
+    check("remnant: missed tether rewinds, then resets",ticking&&!rem.duel.step&&rem.hp>.77f*rem.maxHp&&!rem.duel.broken);
+    prepareFight();grant_accessory(ACC_GUARD);equip_accessory_slot(0,ACC_GUARD);
+    take_damage(9999,g.playerX+20,true);bool aliveOnce=g.story.saved&&g.sharedHp>0;
+    g.hurtInvuln=0;take_damage(9999,g.playerX+20,true);
+    check("guard charm: no second rescue in one fight",aliveOnce&&g.sharedHp<=0);
+    prepareFight();g.timeZeroT=3;
+    for(int j=0;j<7;j++)sendTestRound(72+j*3);
+    update_projectiles(.01f);
+    int held=0;for(auto& p:g.projs)held+=p.suspended;
+    g.timeZeroT=0;update_projectiles(.03f);
+    check("time zero: six suspended, released along original path",held==6&&!g.projs.empty()&&!g.projs[0].suspended&&g.projs[0].x<g.playerX+72);
+    prepareFight(ALLEY);g.active=H_LPY;
+    grant_accessory(ACC_FEATHER);equip_accessory_slot(0,ACC_FEATHER);
+    cast_skill(0);g.projs.clear();
+    for(int j=0;j<5;j++)sendTestRound(45+j);
+    update_projectiles(.01f);bool caught=g.story.caught==5;
+    update_game(.02f);int returnCount=0;
+    for(const auto& p:g.projs)if(p.fromPlayer&&p.hero==H_LPY&&!p.dead)++returnCount;
+    check("sanctuary: fifth catch releases all five",caught&&g.story.caught==0&&returnCount==5);
+    prepareFight(ALLEY);g.active=H_LJZ;
+    grant_accessory(ACC_SHEATH);equip_accessory_slot(0,ACC_SHEATH);
+    cast_skill(0);for(int j=0;j<29;j++)update_game(1.f/60);
+    bool waited=g.story.bladeHold>0&&!g.story.bladeReturning;
+    cast_skill(0);
+    check("sheathed blade: hold and recall despite cooldown",waited&&g.story.recalling&&g.story.bladeReturning);
+    prepareFight();sendTestRound(24);trigger_action(HA_NEXT_HERO);
+    check("switch: oncoming bullet triggers counter",g.story.counterT>0&&g.story.counterCd>3);
+    prepareFight();sendTestRound(24);g.projs[0].vy=450;trigger_action(HA_NEXT_HERO);
+    check("switch: passing shot cannot trigger counter",g.story.counterT==0);
+    prepareFight();g.state=GS_EQUIP;
+    for(int j=0;j<ACC_COUNT;j++)grant_accessory(j);
+    g.equipSel=ACC_COUNT-1;layout_hits_offscreen();
+    int displayed=0;
+    for(auto& h:g.hits)if(h.action==HA_EQUIP_ITEM&&h.y+h.h<522)displayed++;
+    check("equipment: all items fit above details",displayed==ACC_COUNT);
+    prepareFight();g.active=H_QYD;grant_accessory(ACC_MIRROR);equip_accessory_slot(0,ACC_MIRROR);
+    g.redQteActive=true;g.redQteT=.45f;do_dodge();
+    bool armed=g.story.echoT>2.9f;
+    g.dodging=false;g.projs.clear();
+    for(int j=0;j<2;j++){cur_hero().atkCd=0;basic_attack();}
+    int images=0;
+    for(auto& p:g.projs)images+=p.kind==PK_BLOOD_BLADE;
+    check("prism: perfect dodge adds exactly one follow-up",armed&&images==1&&g.story.echoT==0);
+    prepareFight();g.sceneId=SC_IRON_ALLEY;g.active=H_QYD;
+    grant_accessory(ACC_THUNDER);equip_accessory_slot(0,ACC_THUNDER);
+    for(int j=1;j<=2;j++)spawn_enemy(ET_MERC,g.playerX+65*j,206).spawnT=0;
+    auto& arcTarget=g.enemies.back();float dryHp=arcTarget.hp;
+    basic_attack();float wetHp=arcTarget.hp;cur_hero().atkCd=0;basic_attack();
+    check("arc: rain chains once to a second target, then cools down",wetHp<dryHp&&arcTarget.hp==wetHp&&g.story.arcCd>1.7f);
+    prepareFight();g.active=H_HZX;cast_skill(0);
+    if(!g.zones.empty()){
+        Projectile spark;spark.fromPlayer=true;spark.kind=PK_EMBER;spark.x=g.zones[0].x;spark.y=g.zones[0].y;
+        spark.ttl=1;spark.hero=H_LYZ;add_projectile(spark);update_projectiles(.01f);
+    }
+    check("elements: passing ember ignites wind eye",!g.zones.empty()&&g.zones[0].kind==ZK_FIRESTORM);
+    prepareFight();spawn_boss_phase(BOSS_HUO);
+    auto& ruler=g.enemies.back();ruler.spawnT=0;ruler.act=0;ruler.actT=.52f;ruler.windupT=.7f;
+    ruler.x=g.playerX+36;ruler.y=g.playerY;
+    damage_enemy(ruler,5,false,0,0,0xffffff,false,H_CSJ);
+    bool rulerBreak=ruler.duel.broken&&ruler.act==-1;
+    ruler.act=1;ruler.actT=.47f;ruler.windupT=.7f;
+    damage_enemy(ruler,5,false,0,0,0xffffff,false,H_LPY);
+    check("ruler: slash cancels howl, well-timed return interrupts next swing",rulerBreak&&ruler.act==-1&&ruler.duel.interruptCd>0);
+    prepareFight();g.active=H_CSJ;spawn_boss_phase(BOSS_REN_1);
+    auto& crown=g.enemies.back();crown.spawnT=0;crown.x=g.playerX+45;crown.y=g.playerY;crown.duel.age=1;
+    basic_attack();bool stillArmored=!crown.duel.broken;
+    cast_skill(0);
+    check("sovereignty: a normal hit cannot replace the Shana dash",stillArmored&&crown.duel.broken);
     printf("UI TEST %s (pass=%d fail=%d)\n", fail == 0 ? "OK" : "FAILED", pass, fail);
     return fail == 0 ? 0 : 1;
 }
 static void print_help(const char* exe) {
-    printf("狗族：工附晨曦 — 原生 2D 像素动作游戏\n");
+    printf("狗族：工附晨曦 — 原生 2D 动作游戏\n");
     printf("用法: %s [选项]\n", exe);
     printf("  (无参数)        启动 GTK3 原生窗口\n");
     printf("  --shots DIR     渲染全部界面与演出截图到 DIR\n  --icon DIR      生成应用图标（传统/自适应）到 DIR\n");
-    printf("  --selftest      自动通关三部曲全剧情逻辑测试\n  --uitest        界面点击 / 换人 / 装备 / 宝箱 / 存档迁移 交互测试\n");
+    printf("  --balance-test  正常伤害倍率自动通关测试\n  --selftest      自动通关三部曲全剧情逻辑测试\n  --uitest        界面点击 / 换人 / 装备 / 宝箱 / 存档迁移 交互测试\n");
     printf("  --help          显示本帮助\n");
     printf("键位: WASD/方向键 移动 · J 普攻 · U/I/O 技能 · 空格/Shift 闪避 · 1-9 切换角色\n");
     printf("      Q / Tab 快速轮换 · B 显示/隐藏屏幕按键 · Enter/F 确认/对话 · Esc/P 暂停 · F11 全屏\n     装备界面：←→切换槽位 · ↑↓选择饰品 · Enter装备 · Backspace卸下 · Esc返回\n");
@@ -561,6 +938,7 @@ int main(int argc, char** argv) {
             register_fonts(); build_all_bg();
             return dump_shots(dir) ? 0 : 1;
         }
+        if (!strcmp(argv[i], "--balance-test")) return run_selftest(false);
         if (!strcmp(argv[i], "--selftest")) return run_selftest();
         if (!strcmp(argv[i], "--uitest")) return run_uitest();
         if (!strcmp(argv[i], "--icon")) {

@@ -1,4 +1,4 @@
-// 狗族：工附晨曦 — 原生 2D 像素动作游戏 · 核心声明
+// 狗族：工附晨曦 — 原生 2D 动作游戏 · 核心声明
 #pragma once
 #include <cairo.h>
 #include <cstdint>
@@ -34,7 +34,7 @@ enum HeroId {
     H_LYZ = 8, // 李昀泽（通关后解锁 / 序章可用）
     HERO_COUNT = 9
 };
-enum SpeakerId { SP_ZHANG = 9, SP_REN = 10, SP_NARR = 11, SP_MIAO = 12, SP_LIN = 13, SP_COUNT = 14 };
+enum SpeakerId { SP_ZHANG = 9, SP_REN = 10, SP_NARR = 11, SP_MIAO = 12, SP_LIN = 13, SP_HUO = 14, SP_COUNT = 15 };
 
 struct SkillDef {
     std::string name;
@@ -61,6 +61,8 @@ void init_data();
 void init_sequel_data();
 
 // ============================ 永久成长：饰品与天赋球 ============================
+// 存档的饰品位序固定。沿用四个原本没有获取途径的槽位。
+enum KeepsakeId { ACC_EARPIECE = 1, ACC_BRACER = 3, ACC_EMBER = 5, ACC_BELL = 7, ACC_GUARD = 2, ACC_MIRROR = 12, ACC_THUNDER = 13, ACC_FEATHER = 15, ACC_SHEATH = 16 };
 struct AccessoryDef {
     int id;
     const char* name;
@@ -70,8 +72,10 @@ struct AccessoryDef {
     float atk;           // 伤害增幅（比例，0.04 = +4%）
     float hp;            // 共享生命增幅
     float speed;         // 移动速度增幅
+    int rewardStage = -1;
+    const char* effect = nullptr;
 };
-static constexpr int ACC_COUNT = 16;
+static constexpr int ACC_COUNT = 17;
 extern AccessoryDef ACCESSORIES[ACC_COUNT];
 
 enum TalentId { TAL_DODGE_CD = 0, TAL_DODGE_IFRAME, TAL_QTE_WINDOW, TAL_SKILL_DMG, TAL_HP, TAL_COUNT };
@@ -139,6 +143,7 @@ enum SceneId {
     SC_H145_CABIN,      // H145 机舱 · 阿尔卑斯暴风雪
     SC_GLACIER_GATE,    // 勃朗峰冰川雪坪 / 冰门
     SC_GLACIER_ICE,     // 冰门内 · 隔离舱与源茧
+    SC_HIGHWAY, SC_INVERTED, SC_RESONANCE, SC_THRONE, SC_MORNING, SC_SPILLWAY, SC_ROOM207, SC_EAST_PINE,
     SC_COUNT
 };
 enum FxId {
@@ -197,6 +202,7 @@ enum BossPhaseId {
     BOSS_ZHANG_GLACIER,
     BOSS_LINLI_1,
     BOSS_LINLI_2,
+    BOSS_HUO, BOSS_REMNANT,
     BOSS_COUNT
 };
 enum WaveId {
@@ -216,6 +222,7 @@ enum WaveId {
     W_MANOR_ESCAPE,
     W_HELIPAD,
     W_GLACIER_ELITES,
+    W_HOUNDS, W_SPILLWAY, W_BOUNTY, W_EAST_PINE,
     WAVE_COUNT
 };
 enum CgId {
@@ -223,7 +230,12 @@ enum CgId {
     CG_SKYBRIDGE_STAB, CG_MIRROR, CG_HELI, CG_GLACIER, CG_INDRA, CG_WHITE, CG_COUNT
 };
 
-struct DLine { int speaker; const char* text; };
+// 演出跟随台词，点按翻页立即结束，不改变剧情计时。
+enum class Gesture {
+    Talk, Pinned, Cover, Reach, Farewell, Arms, Shoulder, Banter, Halt,
+    Alarm, Duck, Photo, Glasses, Refract, Catch, Support, Carry, Hide, Recall
+};
+struct DLine { int speaker; const char* text; Gesture gesture=Gesture::Talk; };
 struct DialogueDef { std::vector<int> cast; std::vector<DLine> lines; };
 extern std::vector<DialogueDef> DIALOGUES;
 
@@ -252,6 +264,10 @@ struct StageDef {
     std::vector<Beat> beats;
 };
 extern std::vector<StageDef> STAGES;
+constexpr int INTERLUDE = 7, INTERLUDE_LENGTH = 6;
+constexpr int PART_TWO = INTERLUDE + INTERLUDE_LENGTH, PART_THREE = PART_TWO + 10;
+constexpr int RESCUE_LENGTH = 4, MANOR = PART_THREE + RESCUE_LENGTH;
+constexpr int ALLEY = PART_TWO + 2, TOWERS = PART_TWO + 3, SNOWLINE = MANOR + 4;
 
 // ============================ 实体 ============================
 enum EnemyType {
@@ -333,6 +349,8 @@ struct Enemy {
     float x = 0, y = 0, z = 0;
     float vx = 0, vy = 0;
     float hp = 1, maxHp = 1;
+    // 仅供首领血条绘制使用，不参加生命值或伤害计算。
+    float lossHp = 0, lossHold = 0;
     float radius = 14;
     float speed = 40;
     float dmg = 6;
@@ -352,6 +370,17 @@ struct Enemy {
     float stunT = 0;
     float burnT = 0, burnDps = 0;
     float markT = 0;
+    int timeCuts = 0, bladePass = 0;
+    float openingT = 0, mirrorT = 0;
+    int mirrorHero = -1, mirrorCount = 0;
+    int feeders = 3;
+    struct Encounter {
+        int step=0;
+        float age=0, window=0, charge=0, pulse=0, interruptCd=0;
+        bool broken=false;
+    } duel;
+    bool exposed = false;
+    float rewindX = 0, rewindY = 0;
     float slowT = 0;
     float knockVx = 0, knockVy = 0;
     float spawnT = 0.55f;
@@ -372,7 +401,16 @@ struct Enemy {
     float barrageCd = 0.0f;       // Boss 间歇弹幕
     int barrageCount = 0;
 };
+struct BossCue {
+    int hero;
+    char input;  // J U I O L 或 > 移动，- 代表等待
+    const char* tip;
+};
+BossCue boss_cue(const Enemy& e);
+float boss_floor(const Enemy& e);
+bool interrupt_window(const Enemy& e);
 struct Projectile {
+    bool suspended=false;
     int id = 0;
     bool fromPlayer = true;
     ProjKind kind = PK_PLAYER_GENERIC;
@@ -386,6 +424,8 @@ struct Projectile {
     int bounces = 0;
     int bounceMax = 0;
     int hero = 0;
+    bool sonarBlade = false;
+    int parries=0;
     int hitIds[24];
     int hitCount = 0;
     bool dead = false;
@@ -508,12 +548,12 @@ enum GKey {
 enum HitAction {
     HA_NONE = 0, HA_SWITCH, HA_SKILL, HA_BASIC, HA_DODGE,
     HA_MENU_START, HA_MENU_CONTINUE, HA_MENU_CHAPTERS, HA_MENU_HELP, HA_MENU_QUIT,
-    HA_CHAPTER, HA_BACK_TITLE, HA_RESUME, HA_RESTART_BEAT, HA_CONTINUE, HA_DIALOGUE_ADVANCE,
+    HA_CHAPTER_PAGE, HA_CHAPTER, HA_BACK_TITLE, HA_RESUME, HA_RESTART_BEAT, HA_CONTINUE, HA_DIALOGUE_ADVANCE,
     HA_PAUSE, HA_RETRY_BEAT, HA_CREDITS_BACK, HA_TOGGLE_BTN,
     HA_ROSTER_OPEN, HA_ROSTER_PICK, HA_ROSTER_CLOSE, HA_SUMMON_LIU,
     HA_COMBO_PICK, HA_COMBO_CANCEL, HA_INTERACT,
     HA_MENU_EQUIP, HA_EQUIP_SLOT, HA_EQUIP_ITEM, HA_EQUIP_UNEQUIP, HA_EQUIP_CLOSE, HA_EQUIP_BACK,
-    HA_CHEST_OPEN, HA_CHEST_TAKE, HA_CHEST_SLOT, HA_CG_NEXT
+    HA_CHEST_OPEN, HA_CHEST_TAKE, HA_CHEST_SLOT, HA_CG_NEXT, HA_NEXT_HERO
 };
 struct UIHit {
     float x, y, w, h;
@@ -522,7 +562,7 @@ struct UIHit {
     bool circle;
 };
 struct SaveData {
-    int version = 3;
+    int version = 5;
     int unlockedStage = 0;
     bool cleared = false;
     bool lyzUnlocked = false;
@@ -550,7 +590,6 @@ struct ArenaPickup {
     int kind = 0;      // 0 能量饮料 1 烤腰子 2 冰红茶
     float x = 0, y = 0;
     bool taken = false;
-    float respawn = 0;
     float age = 0;
 };
 
@@ -559,6 +598,7 @@ struct Game {
     double time = 0.0;
     double sceneTime = 0.0;
     GameState state = GS_TITLE;
+    GameState pauseFrom = GS_PLAY;
     SaveData save;
     bool quitRequested = false;
     bool autoBot = false;         // 自测 / 演示用
@@ -569,11 +609,16 @@ struct Game {
     int menuIdx = 0;
     int chapterIdx = 0;
     int pauseIdx = 0;
+    float relayLanding = 0;
     int helpFrom = 0;
     int chapterScroll = 0;
     int equipFrom = 0;          // 0 标题 / 1 暂停返回
     int equipSlot = 0;          // 当前选择槽位 0..2
     int equipSel = 0;           // 当前键盘选中饰品
+    int newKeepsake = -1;
+    float riposteT = 0;
+    int haste = 0;
+    float hasteT = 0;
     float equipMsgT = 0.0f;
     std::string equipMsg;
     // 宝箱 / 天赋与 CG 运行态
@@ -681,6 +726,14 @@ struct Game {
     // 场景 / 战斗世界
     int sceneId = SC_CEMETERY;
     float sceneT = 0;
+    struct Route {
+        bool active=false, passage=false, walkIn=false;
+        float start=0, finish=0, next=0;
+        int stretches=1, speaker=-1;
+        static constexpr float leg=312;
+        float voiceT=0;
+        const char* line="";
+    } route;
     float camX = 360.0f;
     // 动态战场：每章不同尺寸（24px 方格组成）与场景内障碍/掩体/补给/互动
     float arenaL = 408.0f, arenaR = 792.0f, arenaT = 62.0f, arenaB = 350.0f;
@@ -715,6 +768,25 @@ struct Game {
     float bronzeHitT = 0;
     float overclockT = 0;
     float sonarT = 0;
+    struct StoryCombat {
+        float pureT = 0, bladeT = 0, bladeX = 0, bladeY = 0, bladeFromX = 0, bladeFromY = 0;
+        int deflections = 0, bladeParries = 0;
+        int caught=0, frozen=0;
+        bool saved=false, recalling=false;
+        float bladeHold=0, recallX=0, recallY=0;
+        float echoT=0, counterCd=0, counterT=0, guardT=0, arcCd=0;
+        float arcX=0,arcY=0,arcEndX=0,arcEndY=0;
+        float impactT=0,impactX=0,impactY=0;
+        int striker=-1;
+        float attackT=0, attackAngle=0;
+        int attacker=-1;
+        float dashX=0,dashY=0;
+        float recastT = 0;
+        bool recasting=false;
+        bool bladeReturning = false, bloodUsed = false;
+        float bloodT = 0, sweepT = 0, sweepX = 0, sweepY = 0;
+        int sweepStep = 0;
+    } story;
     float gravitySlowT = 0;
     int comboCount = 0, maxCombo = 0;
     float comboT = 0;
@@ -824,6 +896,11 @@ void update_dialogue(float dt);
 void update_fx(float dt);
 void update_enemies(float dt);
 void update_enemy(Enemy& e, float dt);
+enum StoryThreat { ST_NONE, ST_LIGHT, ST_FOG, ST_HEAT, ST_RIFLE, ST_GRID };
+constexpr float STORY_WARN=.88f;
+StoryThreat story_threat();
+void story_line(float& x1,float& y1,float& x2,float& y2);
+float predicted_impact(const Projectile& p);
 void update_projectiles(float dt);
 void update_zones(float dt);
 void update_fx_entities(float dt);
@@ -837,6 +914,8 @@ void cast_skill(int slot);
 void basic_attack();
 void do_dodge();
 void switch_hero(int slot, bool force = false);
+float combo_landing_x();
+int next_hero_slot();
 void next_alive_hero();
 void take_damage(float dmg, float srcX, bool ignoreIframe = false);
 void heal_active(float amount);

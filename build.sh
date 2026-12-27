@@ -11,7 +11,11 @@ OBJS=""
 echo "[build] 增量编译 狗族三部曲 ..."
 for f in $SRCS; do
   obj=".build/$(basename "$f" .cpp).o"
-  if [ ! -f "$obj" ] || [ "$f" -nt "$obj" ] || [ "src/core.h" -nt "$obj" ]; then
+  if [ "$f" = src/game.cpp ] && [ src/encounters.h -nt "$obj" ]; then rm -f "$obj"; fi
+  if [ "$f" = src/render.cpp ]; then
+    for dep in src/pixel*.h; do if [ "$dep" -nt "$obj" ]; then rm -f "$obj"; break; fi; done
+  fi
+  if [ ! -f "$obj" ] || [ "$f" -nt "$obj" ] || [ "src/core.h" -nt "$obj" ] || { [ "$f" = src/audio.cpp ] && [ src/chimes.h -nt "$obj" ]; }; then
     echo "[build] compile $f"
     $CXX -std=c++17 -O2 -I src $CFLAGS -c "$f" -o "$obj"
   fi

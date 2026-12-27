@@ -1,0 +1,22 @@
+﻿狗族 · 有声版 Windows x64 电脑版
+
+启动：解压全部文件后，双击「启动游戏.bat」。
+请保持所有 DLL、HarmonyOSHans.ttf 与 gouzu.exe 在同一文件夹，不要只单独拷走 exe。
+
+按键：
+WASD / 方向键 移动
+J 普攻
+U / I / O 技能（I 也是连携）
+空格 / Shift 闪避
+Q / Tab 一键快速换人
+1-9 直接切换对应角色
+L 刘浩翔支援
+F 互动 / 开箱
+Enter 确认 / 推进对话
+Esc / P 暂停
+M 静音
+F11 全屏
+
+基于最新源码重新编译，原音效和配乐合成器接入 Windows waveOut。
+存档位于启动目录 gouzu_save.cfg；更新和回退前请备份。
+未在实体 Windows 电脑运行或试听。

@@ -15,7 +15,7 @@ namespace {
 constexpr int SR = 44100;
 constexpr int FRAMES = 512;
 constexpr float TAU = 6.28318530718f;
-enum AudioMode { AM_TITLE = 0, AM_STORY, AM_BATTLE, AM_BOSS, AM_FX, AM_WARM };
+enum AudioMode { AM_TITLE = 0, AM_STORY, AM_BATTLE, AM_BOSS, AM_FX, AM_WARM, AM_CHIMES };
 
 pa_simple* g_pa = nullptr;
 std::thread g_thread;
@@ -50,6 +50,8 @@ static inline float triWave(float ph) { float x = ph - floorf(ph); return 4.0f *
 static inline float envAD(float ph, float atk, float dec) {
     if (ph < 0.0f) return 0.0f; float a = ph < atk ? ph / atk : 1.0f; return a * expf(-ph * dec);
 }
+#include "chimes.h"
+
 static float voiceLength(int type) {
     switch (type) {
         case SFX_UI: return 0.06f; case SFX_ATTACK: return 0.11f; case SFX_SKILL: return 0.30f; case SFX_DODGE: return 0.14f;
@@ -117,6 +119,7 @@ static const int K_BOSS[6] = { 0, 2, 6, 8, 10, 14 };
 static const int S_SNARE[2] = { 4, 12 };
 
 static void renderBgmSample(Synth& sy, float& outL, float& outR, int mode, int stageIdx, int fxId, float fxProg, uint32_t frame) {
+    if (mode == AM_CHIMES) { renderChimes(sy.modeT, outL, outR); return; }
     double mt = sy.modeT;
     float L = 0.0f, R = 0.0f;
     float tone = 1.0f;
@@ -344,6 +347,7 @@ void audio_sync_context() {
         }
         default: mode = AM_STORY; break;
     }
+    if (g.state == GS_DIALOGUE && g.stageIdx == 6) mode = AM_CHIMES;
     g_mode.store(mode); g_stage.store(g.stageIdx);
     g_fxProg.store(g.state == GS_FX ? clampf01(g.fxT / std::max(0.05f, g.fxDur)) : 0.0f);
     g_fxId.store(g.state == GS_FX ? g.fxId : -1);

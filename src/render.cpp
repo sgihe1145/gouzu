@@ -1,4 +1,4 @@
-// 狗族：工附晨曦 — 像素场景、角色、演出与界面渲染（Cairo + Pango）
+// 狗族：工附晨曦 — 场景、角色、演出与界面渲染（Cairo + Pango）
 #include "core.h"
 #include <cairo.h>
 #include <pango/pangocairo.h>
@@ -16,8 +16,8 @@ static const char* FONT_MAIN = "HarmonyOSHans";
 
 static cairo_surface_t* g_bg[SC_COUNT] = {nullptr};
 static cairo_surface_t* g_portrait[HERO_COUNT] = {nullptr};
-static cairo_surface_t* g_portraitBoss[4] = {nullptr};
-static cairo_surface_t* g_spPortrait[5] = {nullptr, nullptr, nullptr, nullptr, nullptr};
+
+static cairo_surface_t* g_spPortrait[SP_COUNT-HERO_COUNT]={};
 static bool g_fontsReady = false;
 static cairo_surface_t* g_vigGame = nullptr;
 static cairo_surface_t* g_vigMenu = nullptr;
@@ -203,6 +203,11 @@ static ArenaPalette arena_palette(int scene) {
         case SC_PINE_HELIPAD: p = {0x242A32, 0x2E343C, 0x0C1014, 0x181E24, 0x4A525A, 0x080C10, 0xFFB050, 0xFF7A3A, 0x05070A }; break;
         case SC_H145_CABIN: p = {0x242A32, 0x2C333C, 0x0C1016, 0x161C24, 0x3E4854, 0x080B10, 0xFF6A5A, 0xFFB070, 0x05070A }; break;
         case SC_GLACIER_GATE: p = {0x6A98B8, 0x7CA8C8, 0x2A4A62, 0x3A6684, 0xB8DCF0, 0x1E3C54, 0x6AC8FF, 0x9FE8FF, 0x102838 }; break;
+        case SC_SPILLWAY: p={0x314A5F,0x354D62,0x102235,0x20354B,0x506279,0x16273C,0xD89768,0xB7E4FF,0x091523};break;
+        case SC_EAST_PINE: p={0x392334,0x352633,0x101421,0x362039,0x6D3B49,0x1B1425,0xFF8349,0xFFBB79,0x170F24};break;
+        case SC_INVERTED: p = {0x272343,0x2E2D50,0x16132A,0x292348,0x574777,0x0E0B1E,0xD090FF,0x89A6F4,0x0C091B}; break;
+        case SC_RESONANCE: p = {0x29303D,0x343845,0x131726,0x322838,0x73505A,0x161326,0xFFAE72,0xFE5E68,0x170D1D}; break;
+        case SC_THRONE: p = {0x301D33,0x39233B,0x1D0D20,0x402438,0x82465A,0x180D20,0xFF6A65,0xF1B775,0x130716}; break;
         case SC_GLACIER_ICE: p = {0x1E4868, 0x275878, 0x0A1824, 0x16384E, 0x3A7898, 0x081420, 0xFF7A4A, 0x8AE8FF, 0x04101A }; break;
         default:          p = {0x202632, 0x2A3240, 0x0E1219, 0x1A202B, 0x3A4658, 0x0A0D13, 0xD8A860, 0x8FB4D8, 0x06080C }; break;
     }
@@ -351,6 +356,7 @@ static void draw_text_stroked(cairo_t* cr, const std::string& s, float x, float 
 }
 
 // ============================ 背景绘制辅助 ============================
+#include "pixel_art.h"
 static void cloud_band(cairo_t* cr, Rng& rng, float x0, float x1, float y, float h, uint32_t c, float a, int blocks = 14) {
     for (int i = 0; i < blocks; i++) {
         float cx = rng.r(x0, x1), cy = y + rng.r(-h * 0.3f, h * 0.3f);
@@ -681,7 +687,7 @@ static void bg_factory(cairo_t* cr) {
     cloud_band(cr, rng, 0, 528, 92, 34, 0x17243A, 0.85f, 16);
     cloud_band(cr, rng, 0, 528, 150, 30, 0x20304A, 0.7f, 14);
     // 闪电
-    poly(cr, (const float[]){ 88, 0, 74, 34, 92, 36, 68, 78, 84, 78, 58, 128, 98, 70, 80, 68, 104, 26, 88, 24 }, 12, 0xC8DCFF, 0.85f);
+    poly(cr, (const float[]){ 88, 0, 74, 34, 92, 36, 68, 78, 84, 78, 58, 128, 98, 70, 80, 68, 104, 26, 88, 24 }, 10, 0xC8DCFF, 0.85f);
     glow_radial(cr, 82, 64, 84, 0x8FB8FF, 0.35f);
     distant_skyline(cr, rng, 236, 16, 60, 0x0B1320, 0.9f, true);
     // 主厂房
@@ -1052,7 +1058,7 @@ static void bg_abyss(cairo_t* cr) {
     glow_radial(cr, 264, 196, 170, 0x6A3AA8, 0.35f);
     glow_ell(cr, 264, 230, 160, 34, 0xA05AD8, 0.20f);
     // 远处悬浮岩柱与洞壁
-    poly(cr, (const float[]){ 0, 0, 528, 0, 528, 220, 470, 178, 420, 208, 360, 160, 300, 196, 240, 156, 180, 198, 120, 164, 60, 204, 0, 176 }, 11, 0x0A0816);
+    poly(cr, (const float[]){ 0, 0, 528, 0, 528, 220, 470, 178, 420, 208, 360, 160, 300, 196, 240, 156, 180, 198, 120, 164, 60, 204, 0, 176 }, 12, 0x0A0816);
     // 钟乳石
     for (int i = 0; i < 15; i++) {
         float x = rng.r(10, 510), len = rng.r(18, 56), w = rng.r(5, 15);
@@ -1695,6 +1701,81 @@ static void bg_glacier_gate(cairo_t* cr) {
     // 暴雪
     for (int i = 0; i < 90; i++) { float x = r.r(0, 528), y = r.r(0, 360); line(cr, x, y, x - 7, y + 4, 0xE8F4FF, 0.24f + (i % 4) * 0.10f); }
 }
+// 倒流的雨、倒挂的厂房与反走的钟，共用同一片北环天际线。
+static void abyssClock(cairo_t* cr, float x, float y, float r, float t, float alpha) {
+    circ_o(cr,x,y,r,0xEAAB70,2,alpha);
+    circ_o(cr,x,y,r*0.89f,0xE06C5F,1,alpha);
+    for (int i=0; i<24; ++i) {
+        float a=i*0.2618f, h=r*(i%2 ? 0.84f : 0.75f);
+        line(cr,x+cosf(a)*h,y+sinf(a)*h,x+cosf(a)*r*0.88f,y+sinf(a)*r*0.88f,0xFFDDA3,i%2 ? 1 : 2,alpha);
+    }
+    for (int i=0; i<2; ++i) {
+        float a=i ? -1.9f-t*0.15f : 0.5f-t*1.8f, len=r*(i ? 0.48f : 0.74f);
+        line(cr,x,y,x+cosf(a)*len,y+sinf(a)*len,0xFFD588,i ? 3 : 1.5f,alpha);
+    }
+    circ(cr,x,y,3,0xFFE9AD,alpha);
+}
+static void ringRoad(cairo_t* cr, bool dawn) {
+    Rng rng(465);
+    uint32_t sky = dawn ? 0x507C9E : 0x0E152B, haze = dawn ? 0xFFCE93 : 0x526580;
+    for(int y=0;y<360;y+=3) rect(cr,0,y,528,3,mixColor(sky,haze,std::min(y/182.f,1.f)));
+    if (dawn) { glow_radial(cr,330,145,124,0xFFF1BE,0.72f); circ(cr,330,145,26,0xFFF5D7); }
+    distant_skyline(cr,rng,202,35,89,0x24324B,0.4f);
+    distant_skyline(cr,rng,206,10,52,0x10172C,0.8f,true);
+    rect(cr,0,199,528,161,dawn ? 0x524554 : 0x131B2C);
+    for (int side : {-1,1}) {
+        line(cr,264+side*4,199,264+side*12,360,0xF4B165,3,0.74f);
+        for(int k=0;k<4;k++) {
+            float q=1<<k, x=264+side*(28+q*27), y=195+q*7, h=22+q*17;
+            line(cr,x,y,x,y-h,0x182032,1+q*0.5f);
+            line(cr,x,y-h,x-side*q*4,y-h,0x223344,2);
+            rect(cr,x-side*q*4-3,y-h,6,3,0xFFF0BC);
+            glow_radial(cr,x-side*q*4,y-h,10+q*4,0xFFBD66,0.65f);
+            for(int j=0;j<13;j++) rect(cr,x-side*q*4+rng.r(-5,5),y+rng.r(0,10*q),rng.r(2,11),1,0xFFCA7A,0.43f);
+        }
+        line(cr,264+side*35,196,264+side*296,252,0x7B878E,5);
+    }
+    for(int i=0;i<230;i++) rect(cr,rng.r(0,528),rng.r(200,357),rng.r(4,33),1,haze,0.19f);
+    if (!dawn) {
+        rect(cr,116,100,4,120,0x182638); rect(cr,84,92,99,32,0x93CADF); rect(cr,86,94,95,28,0x15446B);
+        draw_text(cr,u8"红星路  3 km",133,98,13,0xDEF2FF,1,700,1);
+    }
+}
+static void drownedCity(cairo_t* cr, int scene) {
+    Rng rng(771);
+    bool bridge = scene == SC_RESONANCE;
+    rect(cr,0,0,528,360,0x0E1021);
+    glow_radial(cr,264,140,255,scene == SC_INVERTED ? 0x6989BA : 0x9B304D,0.88f);
+    cairo_save(cr); cairo_translate(cr,0,188); cairo_scale(cr,1,-1);
+    distant_skyline(cr,rng,190,28,126,0x080F20,0.94f,true);
+    cairo_restore(cr);
+    for (int side : {-1,1}) {
+        for(int k=0;k<4;++k) {
+            float x=264+side*(100+39*k), y=78+rng.i(0,86);
+            rect(cr,x,y,21,195,0x14172B); rect(cr,x+4,y,3,182,0x33405A);
+            rect(cr,x-6,y-10,33,13,0x232C43); rect(cr,x-9,y-12,39,3,0x58668C);
+        }
+        for(int i=0;i<9;i++) {
+            float x=264+side*(24+i*32);
+            line(cr,264,187,x,0,0x111425,2,0.58f);
+            if (bridge) line(cr,x,235,x+side*80,0,0x060A13,3);
+        }
+    }
+    rect(cr,0,226,528,134,0x141727);
+    for(int i=0;i<14;i++){
+        float x=264+(i-7)*19;
+        line(cr,x,226,264+(i-7)*65,360,0x604250,2);
+        rect(cr,i*40,223,37,5,0xAA6850);
+    }
+    for(int i=0;i<110;i++) rect(cr,rng.i(0,526),rng.i(52,288),2,2,0xFFBE85,0.5f);
+}
+static void upwardRain(cairo_t* cr,float t) {
+    for (int i=0;i<68;++i) {
+        float x=(i*173)%480, y=360-fmodf(i*83+t*(44+i%5*19),370);
+        line(cr,x,y,x+1,y-5-i%7,0xBBDDFB,1,0.28f);
+    }
+}
+
 static void bg_glacier_ice(cairo_t* cr) {
     Rng r(1217);
     vbands(cr, 0, 0, 528, 360, 0x0C2238, 0x050E18, 16);
@@ -1726,399 +1807,22 @@ static void bg_glacier_ice(cairo_t* cr) {
     for (int i = 0; i < 65; i++) { float x = r.r(0, 528), y = r.r(0, 360); rect(cr, x, y, r.r(1, 2.2f), r.r(1, 2.2f), i % 3 ? 0xD8F4FF : 0xFFB070, 0.18f + (i % 4) * 0.08f); }
 }
 
-static void drawHeroSprite(cairo_t* cr, int hero, float x, float y, int facing, float animT, bool moving, float scale, float alpha, bool ghost, uint32_t tint, float flash) {
-    if (hero < 0 || hero >= HERO_COUNT) return;
-    const float drawScale = scale * 0.72f; // 人物模型整体缩小，留出更多特效与走位空间
-    // 像素风地面阴影（两级阶梯块）
-    if (!ghost) {
-        rect(cr, x - 14.0f * drawScale, y - 0.5f * drawScale, 28.0f * drawScale, 2.4f * drawScale, 0x05070B, 0.40f * alpha);
-        rect(cr, x - 10.0f * drawScale, y + 1.9f * drawScale, 20.0f * drawScale, 1.6f * drawScale, 0x05070B, 0.22f * alpha);
-    }
-    cairo_save(cr);
-    cairo_set_antialias(cr, CAIRO_ANTIALIAS_NONE);
-    cairo_translate(cr, x, y);
-    cairo_scale(cr, drawScale * (facing < 0 ? -1.0f : 1.0f), drawScale);
-
-    auto mc = [&](uint32_t c) -> uint32_t { if (ghost) return tint; if (flash > 0.01f) return mixColor(c, 0xFFFFFF, clampf(flash, 0, 1)); return c; };
-    auto al = [&](float a) -> float { return clampf(alpha * a, 0, 1); };
-    const float U = 2.0f; // 1 个像素块 = 2 逻辑单位；16×22 网格 = 32×44 逻辑单位
-    auto px = [&](int col, int row, int w, int h, uint32_t c, float a = 1.0f) {
-        rect(cr, (col - 8) * U, (row - 22) * U, w * U, h * U, mc(c), al(a));
-    };
-
-    if (ghost) {
-        px(2, 1, 12, 8, tint, 0.9f);
-        px(3, 9, 10, 6, tint, 0.9f);
-        px(1, 10, 3, 5, tint, 0.85f);
-        px(12, 10, 3, 5, tint, 0.85f);
-        px(4, 15, 3, 5, tint, 0.85f);
-        px(9, 15, 3, 5, tint, 0.85f);
-        if (hero == H_QYD) { px(14, 3, 1, 10, tint, 0.8f); px(1, 5, 1, 8, tint, 0.75f); }
-        else if (hero == H_LHX) px(-1, 10, 4, 6, tint, 0.8f);
-        else if (hero == H_LPY) px(13, 10, 3, 3, tint, 0.8f);
-        else px(14, 3, 1, 10, tint, 0.8f);
-        cairo_restore(cr);
-        return;
-    }
-
-    // ===== 角色配色 =====
-    uint32_t outfit = 0x21407A, outfitD = 0x152B52, sleeve = 0x2B528C, trim = 0x9FD8FF, pants = 0x1A2234, shoe = 0x2C3850, sole = 0xD8E4F4;
-    uint32_t hair = 0x141A2E, hairHi = 0x3A5A94, skin = 0xF2C9A2, skinD = 0xD6A078, iris = 0x5B9DFF, accent = 0x9FD8FF;
-    switch (hero) {
-        case H_QYD: outfit = 0x21407A; outfitD = 0x152B52; sleeve = 0x2B528C; trim = 0x9FD8FF; pants = 0x1A2234; shoe = 0x2C3850; sole = 0xD8E4F4; hair = 0x141A2E; hairHi = 0x3A5A94; skin = 0xF2C9A2; skinD = 0xD6A078; iris = 0x5B9DFF; accent = 0x9FD8FF; break;
-        case H_CSJ: outfit = 0x1B1E28; outfitD = 0x10121A; sleeve = 0x262B38; trim = 0x57E39A; pants = 0x14161D; shoe = 0x0D0F14; sole = 0x586272; hair = 0x12151D; hairHi = 0x3C4658; skin = 0xF2CCA4; skinD = 0xD6A680; iris = 0x57E39A; accent = 0x57E39A; break;
-        case H_LJZ: outfit = 0xC8AA68; outfitD = 0x9A8048; sleeve = 0xB89A5A; trim = 0x5A3E22; pants = 0x24242E; shoe = 0x4A3324; sole = 0x1B1410; hair = 0x2E231C; hairHi = 0x5E4632; skin = 0xEEC8A2; skinD = 0xD0A47A; iris = 0xE8C37B; accent = 0xFFD890; break;
-        case H_LPY: outfit = 0x4A3878; outfitD = 0x33265A; sleeve = 0x5A4690; trim = 0xFFD36B; pants = 0x22243A; shoe = 0x2C3244; sole = 0xE0E0E8; hair = 0x15161C; hairHi = 0x3E3E4E; skin = 0xE8B98E; skinD = 0xCC9870; iris = 0x9A8CFF; accent = 0xB89CFF; break;
-        case H_LHX: outfit = 0x5A4634; outfitD = 0x3E3024; sleeve = 0x7A6248; trim = 0xD99755; pants = 0x242834; shoe = 0xECECF0; sole = 0xB8BCC8; hair = 0xE8ECF4; hairHi = 0xFFFFFF; skin = 0xE8BA92; skinD = 0xCC9A72; iris = 0xC8843A; accent = 0xFFD890; break;
-        case H_WMQ: outfit = 0x2E2F3A; outfitD = 0x1D1E28; sleeve = 0x3D3F4C; trim = 0xFF8A3C; pants = 0x1B1E27; shoe = 0xFF8A2E; sole = 0xF4F4F8; hair = 0x1A1A22; hairHi = 0xFF7A3C; skin = 0xE8BA90; skinD = 0xCC9870; iris = 0xFF8A3C; accent = 0xFFB050; break;
-        case H_HZX: outfit = 0x284878; outfitD = 0x1C3258; sleeve = 0x325A90; trim = 0x7DE3D8; pants = 0x2C303C; shoe = 0x4A3628; sole = 0x2A1E16; hair = 0x2E221C; hairHi = 0x5E4634; skin = 0xF0CAA2; skinD = 0xD2A67C; iris = 0x7DE3D8; accent = 0x9FF0E4; break;
-        case H_FZX: outfit = 0x1D222E; outfitD = 0x11141C; sleeve = 0x283040; trim = 0x5AD8FF; pants = 0x14171E; shoe = 0x2A2E38; sole = 0x9AA4B4; hair = 0x22202A; hairHi = 0x5AD8FF; skin = 0xE2B48C; skinD = 0xC4946C; iris = 0x5AD8FF; accent = 0x6FE8FF; break;
-        case H_LYZ: outfit = 0xE8E4DC; outfitD = 0xC6C0B6; sleeve = 0xDCD6CC; trim = 0xFFA163; pants = 0x242630; shoe = 0x2E2A2A; sole = 0x161416; hair = 0x1D191E; hairHi = 0xFF9A5A; skin = 0xEED6BE; skinD = 0xCFB294; iris = 0xFF9A5A; accent = 0xFFB070; break;
-        default: break;
-    }
-    const uint32_t OUTLINE = 0x0A0C13;
-    bool bulky = (hero == H_LHX || hero == H_LPY);
-    int frame = moving ? (((int)floorf(animT * 9.6f)) & 3) : 0;
-    int bob = moving ? ((frame == 1 || frame == 3) ? -1 : 0) : (((int)floorf(animT * 1.7f + hero * 1.7f) & 1) ? -1 : 0);
-    int legL = moving ? (frame == 1 ? -1 : (frame == 3 ? 1 : 0)) : 0;
-    int legR = -legL;
-
-    // ===== 背后披风 / 围巾 / 衣摆（先画，位于身体后层） =====
-    if (hero == H_WMQ) {
-        px(1, 9, 3, 2, 0xB83A2E); px(0, 11, 3, 2, 0xD85038); px(0, 13, 2, 2, 0xB83A2E);
-    } else if (hero == H_CSJ) {
-        px(1, 10, 3, 1, trim); px(0, 11, 2, 2, trim);
-    } else if (hero == H_LYZ) {
-        px(1, 14, 2, 4, outfit); px(1, 18, 2, 1, trim);
-        px(13, 14, 2, 4, outfit); px(13, 18, 2, 1, trim);
-    } else if (hero == H_LHX) {
-        px(1, 9, 2, 4, 0x3E5A4E); px(0, 11, 2, 3, 0x2E463C);
-    } else if (hero == H_FZX) {
-        px(0, 8, 1, 1, trim, 0.8f); px(-1, 10, 1, 1, accent, 0.65f); px(0, 12, 1, 1, trim, 0.6f);
-    } else if (hero == H_QYD) {
-        px(0, 7, 1, 7, 0x101826); px(1, 6, 1, 4, 0x1C2E4A);
-    }
-
-    // ===== 双腿与鞋（像素帧交替） =====
-    // 左腿
-    px(3, 15, 4, 5, OUTLINE); px(4, 15, 2, 4, pants);
-    px(3 + legL, 19, 5, 3, OUTLINE); px(4 + legL, 19, 3, 2, shoe); px(3 + legL, 21, 5, 1, sole);
-    // 右腿
-    px(9, 15, 4, 5, OUTLINE); px(10, 15, 2, 4, pants);
-    px(8 + legR, 19, 5, 3, OUTLINE); px(9 + legR, 19, 3, 2, shoe); px(8 + legR, 21, 5, 1, sole);
-    // 裤线高光
-    px(4, 16, 1, 2, lighter(pants, 0.28f), 0.6f); px(10, 16, 1, 2, lighter(pants, 0.28f), 0.6f);
-
-    // 上半身整体随呼吸/步伐起伏 1 像素
-    cairo_save(cr);
-    cairo_translate(cr, 0, bob * U);
-
-    // ===== 后手（左臂） =====
-    px(1, 10, 3, 5, OUTLINE); px(2, 10, 2, 4, sleeve);
-    px(1, 14, 2, 2, OUTLINE); px(2, 14, 2, 1, (hero == H_LHX || hero == H_CSJ || hero == H_FZX) ? 0x232832 : skin);
-    if (bulky) { px(1, 10, 3, 3, sleeve); px(0, 11, 1, 2, OUTLINE); }
-
-    // ===== 躯干 =====
-    int bodyL = bulky ? 3 : 4, bodyW = bulky ? 10 : 8;
-    px(bodyL - 1, 9, bodyW + 2, 6, OUTLINE);      // 外轮廓 rows 9..14
-    px(bodyL, 9, bodyW, 5, outfit);            // 衣服主体 rows 9..13
-    px(bodyL + 1, 8, bodyW - 2, 1, OUTLINE);       // 肩顶轮廓
-    px(bodyL + 1, 8, bodyW - 2, 1, outfit);    // 肩顶
-    px(bodyL, 14, bodyW, 1, outfitD);          // 下摆
-    px(bodyL, 14, bodyW, 1, OUTLINE, 0.0f);
-    // 衣领与内衬
-    if (hero == H_WMQ || hero == H_CSJ) {
-        px(4, 8, 8, 2, OUTLINE); px(5, 8, 6, 1, hero == H_WMQ ? 0xC84030 : trim); px(5, 9, 6, 1, hero == H_WMQ ? 0xD85038 : trim);
-    } else {
-        px(5, 8, 6, 2, OUTLINE); px(6, 8, 4, 1, hero == H_LJZ ? 0x2E2620 : (hero == H_LYZ ? 0x2A2A32 : lighter(outfit, 0.22f)));
-        px(5, 9, 1, 2, trim); px(10, 9, 1, 2, trim);
-    }
-    // 腰带
-    px(bodyL, 12, bodyW, 1, OUTLINE); px(bodyL, 12, bodyW, 1, hero == H_LJZ ? 0x5A3E22 : outfitD);
-    px(7, 12, 2, 1, trim);
-
-    // ===== 逐角色胸前细节 =====
-    if (hero == H_QYD) {
-        px(8, 9, 1, 3, trim); px(5, 11, 2, 1, 0x14284A); px(5, 10, 1, 1, trim);
-    } else if (hero == H_CSJ) {
-        px(8, 10, 1, 2, trim, 0.8f); px(5, 11, 2, 1, trim, 0.6f);
-    } else if (hero == H_LJZ) {
-        px(6, 10, 4, 3, 0x2E2620); px(8, 10, 1, 3, trim); px(8, 10, 1, 1, 0xFFD890);
-        px(3, 12, 1, 1, 0xFFD890); // 怀表
-    } else if (hero == H_LPY) {
-        px(6, 10, 4, 1, trim); px(5, 11, 1, 1, trim); px(10, 11, 1, 1, trim);
-    } else if (hero == H_LHX) {
-        px(4, 9, 8, 3, 0xA8783C); px(4, 9, 8, 1, 0xFFD890); px(7, 10, 2, 2, 0xFFE3A6); px(5, 11, 1, 1, 0x5A4634); px(10, 11, 1, 1, 0x5A4634);
-    } else if (hero == H_WMQ) {
-        px(4, 10, 1, 2, trim); px(11, 10, 1, 2, trim); px(8, 10, 1, 2, trim);
-    } else if (hero == H_HZX) {
-        px(5, 10, 2, 2, trim, 0.9f); px(5, 10, 1, 1, 0x1C3258); px(8, 10, 1, 2, trim); px(6, 11, 2, 1, 0x16263F);
-    } else if (hero == H_FZX) {
-        px(5, 10, 6, 1, trim, 0.9f); px(8, 11, 1, 1, trim); px(6, 11, 1, 1, trim);
-    } else if (hero == H_LYZ) {
-        px(6, 9, 4, 3, 0x2A2A32); px(5, 9, 1, 3, trim); px(10, 9, 1, 3, trim); px(8, 10, 1, 2, trim);
-        px(4, 11, 1, 1, trim, 0.9f);
-    }
-
-    // ===== 头部：轮廓、头发、脸、五官 =====
-    // 头部外轮廓 12×8
-    px(2, 1, 12, 8, OUTLINE);
-    // 头发主体
-    px(4, 1, 8, 1, hair);
-    px(3, 2, 10, 2, hair);
-    px(3, 3, 1, 3, hair); px(12, 3, 1, 3, hair);
-    // 脸（4..11 列，4..7 行）：简约无五官，仅保留刘海下的一线阴影，突出帅气轮廓
-    px(4, 4, 8, 4, skin);
-    px(4, 7, 8, 1, skinD, 0.32f); // 下颌阴影
-    // 耳朵
-    px(2, 5, 1, 2, OUTLINE); px(13, 5, 1, 2, OUTLINE); px(3, 5, 1, 2, skinD); px(12, 5, 1, 2, skinD);
-    // 无五官：整片深色眼影带（干净利落的酷感）
-    px(4, 5, 8, 2, mixColor(skin, 0x11131C, 0.68f), 0.90f);
-    px(4, 5, 8, 1, 0x141724, 0.38f);
-
-    // 刘海与逐角色发型
-    switch (hero) {
-        case H_QYD:
-            px(4, 1, 2, 1, hair); px(7, 0, 2, 1, hair); px(10, 1, 2, 1, hair);
-            px(4, 4, 2, 1, hair); px(7, 4, 1, 1, hair); px(10, 4, 2, 1, hair);
-            px(8, 2, 1, 2, hairHi); px(5, 3, 2, 1, hairHi, 0.6f);
-            break;
-        case H_CSJ:
-            px(5, 0, 5, 1, hair); px(4, 1, 8, 1, hair); px(11, 2, 1, 2, hair);
-            px(4, 4, 3, 1, hair); px(8, 4, 3, 1, hair);
-            px(9, 2, 1, 2, trim); // 绿色挑染
-            break;
-        case H_LJZ:
-            px(5, 0, 6, 1, hair); px(4, 1, 8, 1, hair); px(3, 2, 10, 1, hair);
-            px(4, 4, 1, 1, hair); px(6, 4, 2, 1, hair); px(10, 4, 2, 1, hair);
-            px(8, 1, 1, 3, hairHi, 0.6f);
-            break;
-        case H_LPY:
-            px(4, 1, 8, 1, hair); px(3, 2, 10, 1, hair);
-            px(3, 3, 10, 1, 0x33265A); px(7, 3, 2, 1, trim); // 紫色运动发带
-            px(5, 4, 2, 1, hair); px(9, 4, 2, 1, hair);
-            break;
-        case H_LHX:
-            px(4, 1, 2, 1, hair); px(7, 0, 2, 1, hair); px(10, 1, 2, 1, hair);
-            px(3, 3, 10, 1, 0x8A6A3A); px(7, 3, 2, 1, 0xFFE0A0); // 青铜额环
-            px(5, 4, 2, 1, hair); px(9, 4, 2, 1, hair);
-            break;
-        case H_WMQ:
-            px(4, 0, 2, 2, 0xFF7A3C); px(7, -1, 2, 2, hair); px(10, 0, 2, 2, 0xFF7A3C);
-            px(3, 1, 1, 2, 0xFFB050); px(12, 1, 1, 2, 0xFFB050);
-            px(4, 4, 2, 1, hair); px(8, 4, 1, 2, hair); px(10, 4, 2, 1, hair);
-            px(9, 0, 1, 1, 0xFFD890);
-            break;
-        case H_HZX:
-            px(5, 0, 6, 1, hair); px(4, 1, 8, 1, hair); px(3, 2, 10, 2, hair);
-            px(2, 5, 1, 2, hair); px(13, 5, 1, 2, hair); // 侧发
-            px(4, 4, 2, 1, hair); px(7, 4, 2, 1, hair); px(10, 4, 2, 1, hair);
-            px(5, 2, 3, 1, hairHi, 0.55f);
-            break;
-        case H_FZX:
-            px(5, 0, 6, 1, hair); px(4, 1, 8, 1, hair); px(3, 2, 10, 2, hair);
-            px(4, 4, 2, 1, hair); px(7, 4, 1, 1, hair); px(10, 4, 2, 1, hair);
-            px(9, 2, 2, 1, hairHi); // 青色挑染
-            break;
-        case H_LYZ:
-            px(4, 0, 2, 1, hair); px(7, -1, 1, 2, hair); px(9, 0, 2, 1, hair);
-            px(3, 1, 10, 2, hair); px(2, 4, 1, 3, hair); px(13, 4, 1, 3, hair);
-            px(4, 4, 2, 1, hair); px(7, 4, 1, 1, hair); px(9, 4, 3, 1, hair);
-            px(6, 0, 1, 1, hairHi); px(10, 0, 1, 1, hairHi); px(4, 2, 1, 1, hairHi);
-            break;
-        default: break;
-    }
-    // 无嘴、无鼻，保持简约像素帅气风
-
-    // 眼镜 / 面罩
-    auto glasses = [&](uint32_t fc, bool round) {
-        px(4, 4, 2, 1, fc); px(10, 4, 2, 1, fc);          // 上框
-        px(6, 5, 4, 1, fc);                                // 鼻梁桥
-        px(3, 5, 1, 2, fc); px(12, 5, 1, 2, fc);           // 镜腿
-        if (round) { px(4, 7, 1, 1, fc); px(11, 7, 1, 1, fc); px(5, 7, 1, 1, fc, 0.0f); }
-        else { px(4, 7, 2, 1, fc, 0.75f); px(10, 7, 2, 1, fc, 0.75f); }
-    };
-    if (hero == H_CSJ) glasses(0xD8E0E8, false);
-    else if (hero == H_LJZ) glasses(0x2A1E16, false);
-    else if (hero == H_LHX) glasses(0x0C0E12, false);
-    else if (hero == H_HZX) glasses(0xE8E2C8, true);
-    else if (hero == H_FZX) {
-        px(4, 5, 8, 2, 0x5AD8FF, 0.28f); // 全息护目镜
-        px(4, 4, 8, 1, 0x162230); px(4, 7, 8, 1, 0x162230); px(3, 5, 1, 2, 0x162230); px(12, 5, 1, 2, 0x162230);
-    }
-
-    // 头部配饰：耳机 / 额饰
-    if (hero == H_FZX) {
-        px(1, 4, 2, 4, OUTLINE); px(13, 4, 2, 4, OUTLINE);
-        px(2, 5, 1, 2, 0x283040); px(13, 5, 1, 2, 0x283040);
-        px(2, 6, 1, 1, trim); px(13, 6, 1, 1, trim);
-        px(4, 0, 8, 1, OUTLINE); px(5, 0, 6, 1, 0x283040);
-    } else if (hero == H_LHX) {
-        px(7, 3, 2, 1, 0xFFF2C8);
-    } else if (hero == H_LYZ) {
-        px(10, 1, 1, 1, 0xFF9A5A);
-    }
-
-    // ===== 专属武器（右手侧像素块） =====
-    // 斜向刀锋像素阶梯
-    auto pblade = [&](int x0, int y0, int len, uint32_t cOuter, uint32_t cInner) {
-        for (int i = 0; i < len; i++) {
-            int xx = x0 + (i * 2) / 3;
-            int yy = y0 - i;
-            px(xx, yy, 1, 1, OUTLINE);
-            px(xx, yy, 1, 1, i < len / 3 ? cOuter : cInner);
-            if (i % 3 == 1) px(xx + 1, yy, 1, 1, cInner);
-        }
-    };
-    if (hero == H_QYD) {
-        // 右刀
-        pblade(13, 11, 9, 0xBFE4FF, 0xFFFFFF);
-        px(12, 11, 3, 1, OUTLINE); px(13, 11, 2, 1, 0x1A2C4C);
-        // 左手反握第二把刀
-        px(0, 12, 2, 1, OUTLINE); px(1, 12, 1, 1, 0x2B528C);
-        for (int i = 0; i < 7; i++) { px(0 - (i * 2) / 3, 11 - i, 1, 1, OUTLINE); px(0 - (i * 2) / 3, 11 - i, 1, 1, i < 3 ? 0x8FC8FF : 0xD8F0FF); }
-    } else if (hero == H_CSJ) {
-        // 三道翡翠爪刃
-        px(13, 11, 2, 1, OUTLINE); px(13, 11, 1, 1, trim);
-        px(13, 8, 1, 4, trim); px(14, 9, 1, 1, trim); px(12, 7, 1, 2, 0xD8FFE8); px(13, 6, 2, 1, trim); px(14, 6, 1, 2, OUTLINE);
-        px(15, 10, 1, 2, 0xD8FFE8); px(15, 7, 1, 2, trim);
-    } else if (hero == H_LJZ) {
-        // 长刀「村正」：奶白刃身 + 金色护手
-        pblade(13, 11, 12, 0xFFE8B8, 0xFFFFFF);
-        px(12, 11, 3, 1, 0x5A3E22); px(11, 10, 1, 3, 0xFFD890);
-        px(5, 12, 2, 2, 0xFFD890); px(6, 12, 1, 1, 0xFFF2C8); // 怀表表盘
-    } else if (hero == H_LPY) {
-        // 紫金炼金篮球（像素块球体，悬浮）
-        px(12, 9, 4, 5, OUTLINE); px(13, 10, 2, 3, 0x6A4AA8);
-        px(13, 10, 2, 1, trim); px(13, 12, 2, 1, trim); px(14, 10, 1, 3, 0x8A6AD0);
-        px(13, 10, 1, 1, 0xFFFFFF, 0.65f);
-    } else if (hero == H_LHX) {
-        // 青铜圆盾（左手前侧）与战锤
-        px(0, 9, 5, 7, OUTLINE); px(1, 10, 3, 5, 0x8A6A3C); px(1, 10, 3, 1, 0xFFE0A0);
-        px(1, 11, 1, 3, 0xA8823C); px(3, 11, 1, 3, 0xA8823C); px(2, 12, 1, 2, 0xFFE3A6);
-        px(1, 10, 1, 1, 0xFFE0A0); px(3, 10, 1, 1, 0xFFE0A0); px(1, 14, 1, 1, 0xFFE0A0);
-        px(12, 10, 2, 4, OUTLINE); px(13, 10, 1, 3, 0x5A4634); // 锤柄
-        px(12, 8, 4, 3, OUTLINE); px(13, 9, 2, 1, 0xB08A42); px(13, 8, 2, 1, 0xFFE0A0);
-    } else if (hero == H_WMQ) {
-        // 君焰大剑：橙红阶梯火焰刃
-        pblade(13, 11, 12, 0xFF8A3C, 0xFFD890);
-        for (int i = 0; i < 4; i++) px(14 - (i % 2) + (i / 2) * 2, 5 - i, 1, 1, i % 2 ? 0xFFD890 : 0xFF6A2A);
-        px(12, 11, 3, 1, 0x3A2A1E); px(13, 11, 2, 1, trim);
-    } else if (hero == H_HZX) {
-        // 风眼：3×3 青白像素旋风球 + 手中短刃
-        px(12, 9, 4, 5, OUTLINE); px(13, 10, 2, 3, trim);
-        px(13, 10, 1, 1, 0xFFFFFF); px(14, 11, 1, 1, 0xFFFFFF); px(13, 12, 1, 1, accent); px(14, 10, 1, 1, 0x1C3258);
-        px(13, 11, 1, 1, 0x7DE3D8); px(12, 8, 1, 1, accent, 0.8f); px(15, 13, 1, 1, accent, 0.7f);
-        pblade(13, 10, 4, 0x7DE3D8, 0xD8FFF8);
-    } else if (hero == H_FZX) {
-        // 全息数据刃：青色光栅像素
-        for (int i = 0; i < 9; i++) { int xx = 13 + (i * 2) / 3, yy = 11 - i; px(xx, yy, 1, 1, OUTLINE); px(xx, yy, 1, 1, i % 2 ? 0xE9FBFF : trim); }
-        px(14, 5, 1, 1, trim, 0.85f); px(12, 3, 1, 1, 0xE9FBFF, 0.7f); px(15, 8, 1, 1, trim, 0.7f);
-        px(12, 11, 3, 1, 0x16222E); px(13, 11, 2, 1, trim);
-    } else if (hero == H_LYZ) {
-        // 余烬炎刃：橙白阶梯刃 + 火星像素
-        pblade(13, 11, 12, 0xFF8A4A, 0xFFE0A0);
-        px(15, 4, 1, 1, 0xFFF6D8); px(11, 3, 1, 1, trim, 0.85f); px(14, 1, 1, 1, 0xFFB070, 0.8f);
-        px(12, 11, 3, 1, 0x3A2A22); px(13, 11, 2, 1, trim);
-    }
-
-    // ===== 前手（右手，持武器，画在武器握柄之上） =====
-    px(12, 10, 3, 5, OUTLINE); px(12, 10, 2, 4, sleeve);
-    px(12, 14, 2, 2, OUTLINE); px(12, 14, 2, 1, (hero == H_LHX || hero == H_CSJ || hero == H_FZX) ? 0x232832 : skin);
-    if (bulky) { px(11, 10, 2, 3, sleeve); px(14, 11, 1, 2, OUTLINE); }
-
-    cairo_restore(cr);
-    cairo_restore(cr);
-}
-
+#include "pixel_faces.h"
+#include "pixel_heroes.h"
+#include "pixel_strikes.h"
+#include "pixel_cast.h"
 static void drawZhangSprite(cairo_t* cr, const Enemy& e, float x, float y, float alpha, float flash);
 static void drawRenSprite(cairo_t* cr, const Enemy& e, float x, float y, float alpha, float flash);
-static void build_speaker_portraits();
-static void build_portraits() {
-    for (int i = 0; i < HERO_COUNT; i++) {
-        if (g_portrait[i]) cairo_surface_destroy(g_portrait[i]);
-        g_portrait[i] = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 64, 72);
-        cairo_t* c = cairo_create(g_portrait[i]);
-        cairo_set_antialias(c, CAIRO_ANTIALIAS_NONE);
-        // 背景渐变与光晕
-        vbands(c, 0, 0, 64, 72, darker(HEROES[i].color, 0.72f), 0x0A0D18, 8);
-        glow_radial(c, 32, 36, 34, HEROES[i].color, 0.28f);
-        drawHeroSprite(c, i, 32, 70.5f, 1, 0.0f, false, 2.11f, 1.0f, false, 0, 0);
+static void build_portraits(){
+    for(int sp=0;sp<SP_COUNT;++sp){
+        auto& surf=sp<HERO_COUNT?g_portrait[sp]:g_spPortrait[sp-HERO_COUNT];
+        if(surf)cairo_surface_destroy(surf);
+        surf=cairo_image_surface_create(CAIRO_FORMAT_RGB24,72,72);
+        cairo_t* c=cairo_create(surf);cairo_set_antialias(c,CAIRO_ANTIALIAS_NONE);
+        pixel::Pen p{c};pixel::face(p,sp);
         cairo_destroy(c);
     }
-    build_speaker_portraits();
 }
-static void build_boss_portraits() {
-    for (int i = 0; i < 4; i++) { if (g_portraitBoss[i]) { cairo_surface_destroy(g_portraitBoss[i]); g_portraitBoss[i] = nullptr; } }
-}
-static void build_speaker_portraits() {
-    for (int i = 0; i < 5; i++) { if (g_spPortrait[i]) { cairo_surface_destroy(g_spPortrait[i]); g_spPortrait[i] = nullptr; } }
-    // 0: 张子牧
-    g_spPortrait[0] = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 64, 72);
-    { cairo_t* c = cairo_create(g_spPortrait[0]); cairo_set_antialias(c, CAIRO_ANTIALIAS_NONE);
-      vbands(c, 0, 0, 64, 72, 0x4A2028, 0x120A10, 8); glow_radial(c, 32, 34, 34, 0xFF6A6A, 0.25f);
-      Enemy tmp; tmp.type = ET_ZHANG; tmp.facing = 1; tmp.animT = 0.0f; tmp.alive = true;
-      drawZhangSprite(c, tmp, 32, 66, 1.0f, 0.0f);
-      // 颊上灼伤疤强调
-      rect(c, 30, 36, 5, 1.5f, 0xC05A44, 0.9f); rect(c, 33, 38, 2, 4, 0xB84A3C, 0.85f);
-      cairo_destroy(c); }
-    // 1: 任禹翰
-    g_spPortrait[1] = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 64, 72);
-    { cairo_t* c = cairo_create(g_spPortrait[1]); cairo_set_antialias(c, CAIRO_ANTIALIAS_NONE);
-      vbands(c, 0, 0, 64, 72, 0x2A1236, 0x08040E, 8); glow_radial(c, 34, 38, 40, 0xFFD24A, 0.32f);
-      Enemy tmp; tmp.type = ET_REN; tmp.facing = 1; tmp.animT = 0.0f; tmp.alive = true; tmp.phaseId = BOSS_REN_2; tmp.hp = 1; tmp.maxHp = 2;
-      cairo_save(c); cairo_scale(c, 0.36f, 0.36f); drawRenSprite(c, tmp, 32.0f / 0.36f - 92.0f, 40.0f / 0.36f + 101.0f, 1.0f, 0.0f); cairo_restore(c);
-      cairo_destroy(c); }
-    // 2: 旁白
-    g_spPortrait[2] = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 64, 72);
-    { cairo_t* c = cairo_create(g_spPortrait[2]); cairo_set_antialias(c, CAIRO_ANTIALIAS_NONE);
-      vbands(c, 0, 0, 64, 72, 0x1A2A4A, 0x080C18, 8); glow_radial(c, 32, 30, 34, 0x8FA8D8, 0.25f);
-      // 雨夜与翻开的书页
-      for (int i = 0; i < 12; i++) line(c, 6 + i * 5, 6 + (i % 3) * 4, 2 + i * 5, 20 + (i % 3) * 4, 0x9CC4F0, 1.0f, 0.35f);
-      rect(c, 14, 40, 36, 22, 0x101828); rect(c, 16, 38, 16, 22, 0xE8E2D0); rect(c, 32, 38, 16, 22, 0xD8D2C0);
-      for (int i = 0; i < 4; i++) { rect(c, 18, 42 + i * 4, 11, 1.2f, 0x3A3A44, 0.65f); rect(c, 34, 42 + i * 4, 11, 1.2f, 0x3A3A44, 0.65f); }
-      line(c, 32, 38, 32, 60, 0x8A7A5A, 1.4f, 0.8f);
-      glow_radial(c, 32, 30, 18, 0xFFE8B0, 0.25f); rect(c, 21, 26, 22, 4, 0xC8A45A, 0.8f); rect(c, 25, 30, 14, 3, 0x9A7A3A, 0.7f);
-      cairo_destroy(c); }
-    // 3: 苗恒溪（白鸮 / 黑色风衣 / 墨蓝腕表）
-    g_spPortrait[3] = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 64, 72);
-    { cairo_t* c = cairo_create(g_spPortrait[3]); cairo_set_antialias(c, CAIRO_ANTIALIAS_NONE);
-      vbands(c, 0, 0, 64, 72, 0x1A2A44, 0x070B14, 8); glow_radial(c, 34, 30, 34, 0x9FD8FF, 0.22f);
-      // 长黑风衣与高领
-      poly(c, (const float[]){ 15, 70, 20, 36, 26, 28, 40, 28, 47, 36, 51, 70 }, 6, 0x0A0E18, 0.98f);
-      poly(c, (const float[]){ 25, 70, 28, 34, 36, 34, 39, 70 }, 4, 0x101622, 0.98f);
-      rect(c, 27, 34, 12, 10, 0x8A9AAA, 0.9f);
-      // 苍白下颌与脸
-      rect(c, 26, 18, 12, 15, 0xE4C2AC, 1.0f); rect(c, 27, 16, 10, 8, 0xE8C8B2, 0.95f);
-      // 中长发
-      poly(c, (const float[]){ 22, 14, 40, 12, 44, 24, 43, 42, 38, 36, 37, 22, 26, 22, 24, 38, 20, 44, 21, 24 }, 10, 0x0C0F16, 0.98f);
-      line(c, 24, 19, 24, 38, 0x3A4A62, 1.2f, 0.5f); line(c, 40, 18, 42, 36, 0x3A4A62, 1.0f, 0.45f);
-      // 冷眸与一点唇色
-      rect(c, 29, 25, 4, 1.6f, 0x14202E, 0.95f); rect(c, 38, 25, 3, 1.6f, 0x14202E, 0.95f);
-      rect(c, 33, 31, 4, 1.2f, 0xA04A4A, 0.8f);
-      // 墨蓝皇家橡树
-      rect(c, 43, 48, 6, 6, 0x1A3A5A, 0.98f); rect_o(c, 43, 48, 6, 6, 0x9AC8E8, 1.0f, 0.8f); rect(c, 45, 50, 2, 2, 0xD8F0FF, 0.85f);
-      cairo_destroy(c); }
-    // 4: 林力（林氏董事长 / GUSS MART 皮衣 / 蓝白雷瞳）
-    g_spPortrait[4] = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 64, 72);
-    { cairo_t* c = cairo_create(g_spPortrait[4]); cairo_set_antialias(c, CAIRO_ANTIALIAS_NONE);
-      vbands(c, 0, 0, 64, 72, 0x1A1C24, 0x07080C, 8); glow_radial(c, 32, 30, 36, 0x5AB8FF, 0.24f);
-      // 宽厚皮衣与条纹衬衫
-      poly(c, (const float[]){ 8, 70, 12, 34, 22, 25, 42, 25, 53, 34, 56, 70 }, 6, 0x12141A, 0.98f);
-      poly(c, (const float[]){ 24, 70, 26, 28, 38, 28, 40, 70 }, 4, 0x101218, 0.96f);
-      for (int k = 0; k < 5; k++) line(c, 27 + k * 2.2f, 31 + k * 8, 37 - k * 1.5f, 31 + k * 8, 0xE8C040, 2.0f, 0.62f);
-      rect(c, 31, 42, 3, 20, 0x3A2A1A, 0.8f); // 皮带
-      // 宽圆脸与背头
-      ell(c, 32, 20, 13, 11, 0xD8B090, 1.0f); ell(c, 32, 14, 12, 7, 0x1A1A1C, 0.98f);
-      rect(c, 20, 10, 24, 7, 0x141416, 0.98f); rect(c, 24, 8, 16, 4, 0x242428, 0.9f);
-      // 油亮眉眼与蓝白雷瞳
-      rect(c, 24, 19, 6, 2, 0x2A1C14, 0.9f); rect(c, 36, 19, 6, 2, 0x2A1C14, 0.9f);
-      rect(c, 25, 21, 4, 2, 0x8AE8FF, 0.96f); rect(c, 37, 21, 4, 2, 0x8AE8FF, 0.96f); glow_radial(c, 27, 22, 9, 0x8AE8FF, 0.55f); glow_radial(c, 39, 22, 9, 0x8AE8FF, 0.55f);
-      rect(c, 29, 28, 8, 1.6f, 0x5A3028, 0.75f); rect(c, 31, 24, 3, 3, 0xC89A7A, 0.5f);
-      cairo_destroy(c); }
-}
-
-// ============================ 敌人像素立绘 ============================
 static void drawEnemyHumanoid(cairo_t* cr, const Enemy& e, float x, float y, float scale, float alpha, float flash) {
     ell(cr, x, y + 0.5f, 9.0f * scale, 3.0f * scale, 0x05060A, 0.42f * alpha);
     cairo_save(cr);
@@ -2205,62 +1909,55 @@ static void drawEnemyHumanoid(cairo_t* cr, const Enemy& e, float x, float y, flo
             if (flash <= 0.01f) glow_radial(cr, 6.0f, -36.4f, 8.0f, 0xFFC040, 0.5f * alpha);
             break;
         }
-        case ET_MERC: {
-            uint32_t armor = e.variant == 1 ? 0x333C4A : 0x252C38, armorL = lighter(armor, 0.22f);
-            R(-5.5f - walk * 0.5f, -12.0f, 3.8f, 11.0f, 0x1A202A); R(-6.0f - walk * 0.5f, -2.0f, 5.2f, 2.8f, 0x0E1218);
-            R(1.6f + walk * 0.5f, -12.0f, 3.8f, 11.0f, 0x202733); R(1.4f + walk * 0.5f, -2.0f, 5.2f, 2.8f, 0x0E1218);
-            // 战术背心
-            R(-7.0f, -25.0f, 14.0f, 14.2f, armor); R(-7.4f, -24.6f, 3.4f, 11.0f, darker(armor, 0.25f)); R(4.0f, -24.6f, 3.2f, 10.6f, armorL);
-            R(-6.0f, -22.8f, 12.0f, 3.0f, 0x161C24); R(-6.2f, -18.8f, 3.8f, 4.2f, 0x1C232E); R(-1.8f, -18.8f, 3.8f, 4.2f, 0x1C232E); R(2.6f, -18.8f, 3.2f, 4.0f, 0x1C232E);
-            R(-1.0f, -22.0f, 2.0f, 3.4f, 0x3C485A); R(-6.4f, -23.0f, 12.8f, 1.0f, 0xB8A050, 0.6f);
-            // 肩甲与手臂
-            R(-9.8f, -24.8f, 3.4f, 7.6f, darker(armor, 0.15f)); R(-9.6f, -18.0f, 3.2f, 3.4f, armorL); R(-9.2f, -15.2f, 2.8f, 2.6f, 0xC8A888);
-            R(6.4f, -24.8f, 3.4f, 7.0f, armor); R(6.2f, -18.4f, 3.4f, 3.6f, armorL);
-            // 战术步枪
-            L(1.0f, -15.2f, 16.0f, -18.0f, 0x15191F, 3.2f); L(4.0f, -14.2f, 6.0f, -11.0f, 0x20262E, 2.2f); R(2.0f, -17.4f, 5.4f, 2.0f, 0x3A4452); L(15.0f, -17.8f, 19.0f, -18.6f, 0x6A7482, 1.6f);
-            R(8.0f, -18.2f, 3.0f, 1.6f, 0xFFE08A, 0.9f);
-            // 头盔/护目镜
-            C(0.6f, -30.2f, 5.0f, 0x1A2028); C(2.2f, -29.8f, 3.6f, 0x2A3340, 0.85f);
-            R(1.2f, -31.2f, 5.4f, 2.0f, 0xFFD45A, 0.95f); R(4.8f, -31.2f, 1.2f, 2.0f, 0xFFF2B0);
-            R(4.8f, -28.6f, 2.4f, 2.8f, 0x2A2220); R(-2.4f, -33.0f, 6.6f, 1.6f, 0x3A4452);
-            R(-4.8f, -30.6f, 2.0f, 3.6f, 0x2C3442); R(-5.2f, -29.0f, 1.4f, 2.4f, 0x11151C); // 耳机
-            if (flash <= 0.01f) glow_radial(cr, 3.4f, -30.2f, 8.0f, 0xFFD45A, 0.35f * alpha);
-            break;
-        }
-        case ET_SNIPER: {
-            // 深色斗篷兜帽
-            P((const float[]){ -9.0f, 0.0f, -7.0f, -24.0f, -2.0f, -34.0f, 6.0f, -33.0f, 9.5f, -22.0f, 8.0f, -3.0f }, 6, 0x171C26);
-            P((const float[]){ -7.0f, -24.0f, -2.0f, -34.0f, 6.0f, -33.0f, 2.0f, -24.0f }, 4, 0x222A38, 0.9f);
-            P((const float[]){ -2.0f, -23.0f, 3.0f, -23.0f, 4.0f, -6.0f, -3.0f, -4.0f }, 4, 0x1E2634);
-            R(1.8f - walk * 0.3f, -12.0f, 3.4f, 11.0f, 0x12161E); R(2.0f - walk * 0.3f, -2.0f, 4.6f, 2.6f, 0x0A0E14);
-            R(-5.4f + walk * 0.3f, -12.0f, 3.4f, 11.0f, 0x181D28); R(-6.0f + walk * 0.3f, -2.0f, 4.6f, 2.6f, 0x0A0E14);
-            // 兜帽头部，红色目镜
-            C(0.6f, -29.4f, 4.8f, 0x242C3A); R(0.8f, -31.0f, 4.2f, 1.6f, 0xFF4A4A, 0.95f); R(4.2f, -31.0f, 1.2f, 1.6f, 0xFFC0C0, 0.9f);
-            R(2.4f, -28.0f, 2.8f, 3.0f, 0x121820);
-            // 长狙击步枪（红点）
-            L(-6.0f, -13.0f, 25.0f, -19.0f, 0x1A1E26, 2.6f); L(0.0f, -15.4f, 8.0f, -15.0f, 0x2A3340, 4.2f); L(10.0f, -16.2f, 15.0f, -17.2f, 0x404A5A, 2.4f);
-            L(20.0f, -18.4f, 27.0f, -19.8f, 0x6A7482, 1.4f); R(6.0f, -18.8f, 5.4f, 2.0f, 0x252E3A); R(10.4f, -19.0f, 1.8f, 1.6f, 0xFF4A4A);
-            if (flash <= 0.01f) { glow_radial(cr, 4.0f, -30.2f, 7.0f, 0xFF4A4A, 0.45f * alpha); glow_radial(cr, 11.4f, -18.2f, 5.0f, 0xFF4A4A, 0.45f * alpha); }
-            break;
-        }
+        case ET_MERC:
+        case ET_SNIPER:
         case ET_REDSCARF: {
-            // 红巾精锐：黑防弹长外套、猩红面巾、钨钢短刃
-            R(-5.6f - walk * 0.5f, -12.0f, 3.8f, 11.0f, 0x10141C); R(-6.0f - walk * 0.5f, -2.0f, 5.2f, 2.8f, 0x080B10);
-            R(1.8f + walk * 0.5f, -12.0f, 3.8f, 11.0f, 0x0C1018); R(1.6f + walk * 0.5f, -2.0f, 5.2f, 2.8f, 0x080B10);
-            P((const float[]){ -8.0f, -27.0f, 7.8f, -27.0f, 9.4f, -8.0f, 8.4f, -4.0f, -9.0f, -4.0f, -9.8f, -12.0f }, 6, 0x11161F);
-            P((const float[]){ -8.0f, -27.0f, -1.6f, -27.0f, -2.8f, -7.0f, -8.8f, -6.0f }, 4, 0x1B222E);
-            R(-1.0f, -26.0f, 2.0f, 18.0f, 0x070A0E, 0.86f); R(-8.0f, -20.0f, 16.0f, 1.4f, 0x333C4A, 0.9f); R(6.6f, -20.0f, 2.8f, 3.0f, 0xD82A3A, 0.95f);
-            // 手臂与短刃
-            R(-10.6f, -25.0f, 3.0f, 9.0f, 0x141A24); R(-10.2f, -16.6f, 2.8f, 3.0f, 0xC8A888);
-            R(6.8f, -25.0f, 3.2f, 9.6f, 0x161C26); R(7.0f, -16.0f, 3.0f, 3.2f, 0xC8A888);
-            L(9.0f, -15.0f, 25.0f, -26.0f, 0xB8C8D8, 2.0f, 0.95f); L(9.2f, -15.4f, 25.0f, -26.2f, 0xFFFFFF, 0.8f, 0.7f);
-            L(7.6f, -17.0f, 10.6f, -13.4f, 0x1A1E26, 2.4f);
-            // 头与红面巾
-            C(1.0f, -30.0f, 4.8f, 0x161C26); R(-3.4f, -31.4f, 8.8f, 2.2f, 0x0A0C10);
-            R(0.4f, -29.6f, 5.8f, 4.6f, 0xD82A3A, 0.96f); R(0.8f, -30.6f, 5.2f, 1.6f, 0xE84A52, 0.9f);
-            R(2.8f, -32.8f, 2.4f, 1.6f, 0xFFD0D0, 0.95f); R(1.2f, -32.8f, 1.2f, 1.2f, 0xFFB0B0, 0.8f);
-            if (e.variant == 1) { R(-9.4f, -28.6f, 4.2f, 2.0f, 0x5A6474, 0.95f); R(6.2f, -28.6f, 4.4f, 2.0f, 0x5A6474, 0.95f); L(-4.0f, -29.0f, 4.0f, -29.0f, 0xD8C070, 1.4f, 0.8f); }
-            if (flash <= 0.01f) glow_radial(cr, 3.4f, -32.2f, 6.0f, 0xFF5A6A, 0.32f * alpha);
+            bool sniper=e.type==ET_SNIPER,red=e.type==ET_REDSCARF;
+            unsigned armor=red?0x46314a:sniper?0x394d63:0x526070;
+            unsigned bright=red?0xff5044:sniper?0xff3851:0xffce56;
+            const unsigned k=pixel::ink;
+            cairo_scale(cr,2,2);
+            for(int d:{1,-1}){
+                int u=2*d-2+walk*d/2;
+                R(u,-4,4,4,k);R(u+1,-3,2,2,armor);
+            }
+            R(-4,-8,9,6,k);R(-3,-7,7,4,armor);R(-2,-5,5,1,k);
+            R(-6,-15,12,7,k);R(-4,-17,8,10,k);R(-5,-15,10,4,armor);R(-4,-16,8,4,armor);
+            R(-3,-15,6,1,lighter(armor,.28f));R(-6,-13,13,1,k);
+            R(-2,-11,8,2,darker(bright,.45f));R(0,-11,5,1,bright);
+            R(3,-11,1,1,0xfff3c0);
+            if(red){
+                R(-4,-9,10,2,0xb52038);R(-2,-9,8,1,bright);R(-8,-10,5,2,0xd53032);
+                R(4,-7,3,3,k);R(5,-6,1,1,bright);
+                for(int n=0;n<6;n++){R(6+n,-6-n,2,2,k);R(7+n,-6-n,1,1,0xffebbc);}
+            }else{
+                R(-3,-7,12,4,k);R(-2,-7,9,1,0x8c97a5);R(8,-7,sniper?8:4,2,k);
+                R(sniper?15:11,-7,1,2,bright);R(1,-4,3,2,k);
+                if(sniper){R(4,-9,5,2,k);R(8,-9,1,2,bright);}
+                R(-5,-14,2,4,k);R(-5,-13,1,2,armor);
+            }
+            R(-5,-6,4,4,k);R(-4,-5,2,2,armor);
+            // 在 1/2 格上补帽檐、搭扣、护耳和枪机。
+            cairo_scale(cr,.5f,.5f);
+            auto rim=lighter(armor,.53f),shade=darker(armor,.42f);
+            R(-8,-32,4,1,rim);R(-10,-30,2,3,rim);R(3,-31,5,2,shade);
+            R(6,-29,4,2,shade);R(-1,-32,1,6,shade);R(-6,-27,12,1,rim);
+            R(-3,-23,15,1,armor);R(-3,-22,3,1,0xffe294);
+            R(6,-21,2,1,0xfffbdb);R(9,-21,2,3,shade);
+            R(-9,-19,2,2,rim);R(-6,-18,2,3,shade);
+            R(-2,-17,3,1,rim);R(0,-16,4,1,shade);
+            R(-9,-11,4,1,rim);R(-9,-10,1,3,rim);R(-7,-7,3,1,shade);
+            R(-8,-8,2,1,bright);
+            if(!red){
+                R(1,-12,13,1,shade);R(7,-14,6,1,rim);
+                R(17,-13,sniper?13:5,1,0x758294);
+                R(5,-10,2,3,armor);R(3,-11,1,2,rim);
+                R(12,-10,3,2,armor);R(13,-10,1,1,rim);
+                if(sniper){R(10,-18,5,1,rim);R(16,-18,1,1,0xffdfb2);R(31,-14,2,1,0xffe0d4);}
+            }else{
+                R(-13,-20,5,1,0xff8b53);R(-9,-17,5,1,0x9e123b);
+                R(10,-10,3,1,rim);R(12,-11,6,1,0xffd066);
+            }
             break;
         }
         case ET_POISON: {
@@ -2322,10 +2019,10 @@ static void drawWyvernSprite(cairo_t* cr, const Enemy& e, float x, float y, floa
     auto T = [&](float x1, float y1, float x2, float y2, float x3, float y3, uint32_t c, float a = 1.0f) { tri(cr, x1, y1, x2, y2, x3, y3, mc(c), al(a)); };
     auto P = [&](const float* p, int n, uint32_t c, float a = 1.0f) { poly(cr, p, n, mc(c), al(a)); };
     // 双翼（在身后展开）
-    P((const float[]){ -8, -58, -34, -88 - flap, -62, -84 - flap * 0.6f, -56, -62 - flap * 0.3f, -66, -56, -52, -48, -62, -34, -40, -42, -30, -52 }, 11, 0x2A2038, 0.95f);
+    P((const float[]){ -8, -58, -34, -88 - flap, -62, -84 - flap * 0.6f, -56, -62 - flap * 0.3f, -66, -56, -52, -48, -62, -34, -40, -42, -30, -52 }, 9, 0x2A2038, 0.95f);
     P((const float[]){ -10, -58, -36, -82 - flap, -55, -70 - flap * 0.5f, -40, -54, -54, -43, -38, -46, -28, -52 }, 7, 0x4A2A4A, 0.85f);
     L(-8, -58, -36, -86 - flap, 0x8A6A9A, 2.2f, 0.8f); L(-8, -57, -58, -64 - flap * 0.3f, 0x6A5278, 1.6f, 0.75f); L(-8, -56, -58, -40, 0x6A5278, 1.4f, 0.65f);
-    P((const float[]){ 6, -56, 28, -82 - flap * 0.8f, 52, -76 - flap * 0.5f, 44, -58, 52, -50, 38, -44, 48, -32, 28, -40, 16, -50 }, 10, 0x2E223C, 0.95f);
+    P((const float[]){ 6, -56, 28, -82 - flap * 0.8f, 52, -76 - flap * 0.5f, 44, -58, 52, -50, 38, -44, 48, -32, 28, -40, 16, -50 }, 9, 0x2E223C, 0.95f);
     P((const float[]){ 10, -56, 29, -76 - flap * 0.6f, 43, -64 - flap * 0.3f, 28, -52, 40, -42, 24, -46 }, 6, 0x4A2A4A, 0.8f);
     L(8, -56, 28, -80 - flap * 0.8f, 0x8A6A9A, 2.0f, 0.75f); L(8, -55, 48, -54, 0x6A5278, 1.5f, 0.7f); L(8, -54, 46, -34, 0x6A5278, 1.3f, 0.6f);
     // 尾巴
@@ -2389,10 +2086,10 @@ static void drawRenSprite(cairo_t* cr, const Enemy& e, float x, float y, float a
     auto P = [&](const float* p, int n, uint32_t c, float a = 1.0f) { poly(cr, p, n, mc(c), al(a)); };
     uint32_t scDark = 0x15121E, scMid = 0x241E32, scHi = 0x3B3150, scGlow = 0x54456E, bone = 0xCFC3AE;
     // ===== 背后巨翼（折翼展开） =====
-    P((const float[]){ -12, -58, -40, -92 - wing, -78, -90 - wing * 0.5f, -70, -66 - wing * 0.2f, -84, -58, -64, -46, -78, -30, -50, -36, -34, -50 }, 11, scDark, 0.96f);
+    P((const float[]){ -12, -58, -40, -92 - wing, -78, -90 - wing * 0.5f, -70, -66 - wing * 0.2f, -84, -58, -64, -46, -78, -30, -50, -36, -34, -50 }, 9, scDark, 0.96f);
     P((const float[]){ -14, -58, -42, -86 - wing, -68, -74 - wing * 0.4f, -50, -54, -66, -38, -44, -43, -30, -52 }, 7, 0x3A2244, 0.88f);
     L(-12, -58, -42, -90 - wing, 0x7C6898, 2.4f, 0.8f); L(-12, -57, -80, -62 - wing * 0.2f, 0x5E4E7A, 1.8f, 0.7f); L(-12, -56, -76, -32, 0x5E4E7A, 1.6f, 0.62f);
-    P((const float[]){ 8, -58, 34, -88 - wing * 0.8f, 68, -82 - wing * 0.4f, 58, -62, 72, -52, 54, -42, 66, -28, 42, -36, 26, -50 }, 10, scDark, 0.96f);
+    P((const float[]){ 8, -58, 34, -88 - wing * 0.8f, 68, -82 - wing * 0.4f, 58, -62, 72, -52, 54, -42, 66, -28, 42, -36, 26, -50 }, 9, scDark, 0.96f);
     P((const float[]){ 12, -58, 36, -80 - wing * 0.6f, 58, -68 - wing * 0.3f, 42, -52, 56, -38, 34, -43, 20, -52 }, 7, 0x3A2244, 0.86f);
     L(10, -58, 34, -86 - wing * 0.8f, 0x7C6898, 2.2f, 0.75f); L(10, -56, 66, -54, 0x5E4E7A, 1.7f, 0.68f); L(10, -55, 60, -32, 0x5E4E7A, 1.5f, 0.6f);
     // 翼膜符文裂纹
@@ -2462,6 +2159,20 @@ static void drawRenSprite(cairo_t* cr, const Enemy& e, float x, float y, float a
     P((const float[]){ 58, -84 + br * 0.4f, 64, -80 + br * 0.4f, 62, -98 + br * 0.2f, 48, -108 + br * 0.2f, 52, -96 + br * 0.3f, 54, -88 + br * 0.4f }, 6, 0xB0A490);
     P((const float[]){ 36, -74 + br * 0.6f, 42, -76 + br * 0.6f, 28, -86 + br * 0.4f, 16, -86 + br * 0.4f }, 4, bone, 0.9f);
     for (int i = 0; i < 4; i++) T(44 + i * 5.0f, -80 + br * 0.4f, 48 + i * 5.0f, -82 + br * 0.4f, 40 + i * 5.0f, -92 - i * 1.4f + br * 0.3f, bone, 0.85f); // 颊刺
+    // 颊侧鳞片向颈部逐层转暗，龙角腹面分出骨节。
+    for(int j=0;j<4;j++){
+        float u=42+j*4,v=-63+br*.5f+j*1.2f;
+        T(u,v,u+7,v+2,u+2,v+6,scDark,.94f);
+        L(u+1,v,u+6,v+1,j==3?runeC:scGlow,1,.91f);
+        R(70+3*j,-62+br*.4f+j,2,1,scGlow,.82f);
+    }
+    for(int j=0;j<5;j++){
+        float v=-101+j*3.4f+br*.32f,u=34+j*2.4f;
+        L(u-4,v,u+5,v-3,0x8b797b,1.4f,.87f);
+        L(u-3,v-1,u+3,v-4,0xffebca,1,.95f);
+    }
+    L(54,-74+br*.4f,69,-71+br*.4f,scDark,3);
+    L(55,-76+br*.4f,69,-72+br*.4f,scGlow,1.4f);
     // 卡车头灯般的黄金瞳
     C(62, -68 + br * 0.4f, 5.2f, 0x2A1A10); C(62, -68 + br * 0.4f, 4.2f, eyeC); C(63.2f, -69.0f + br * 0.4f, 1.8f, 0xFFFBE8, 0.95f);
     C(50, -72 + br * 0.5f, 2.4f, eyeC, 0.8f);
@@ -2489,40 +2200,13 @@ static void drawRenSprite(cairo_t* cr, const Enemy& e, float x, float y, float a
 }
 
 static void drawZhangSprite(cairo_t* cr, const Enemy& e, float x, float y, float alpha, float flash) {
-    ell(cr, x, y + 0.5f, 10.0f, 3.4f, 0x05060A, 0.45f * alpha);
-    cairo_save(cr);
-    cairo_translate(cr, x, y);
-    cairo_scale(cr, 1.25f * (e.facing >= 0 ? 1.0f : -1.0f), 1.25f);
-    float bob = sinf(e.animT * 2.2f) * 0.6f; cairo_translate(cr, 0, bob);
-    auto mc = [&](uint32_t c) -> uint32_t { return flash > 0.01f ? mixColor(c, 0xFFFFFF, clampf(flash, 0, 1) * 0.85f) : c; };
-    auto al = [&](float a) { return clampf(alpha * a, 0, 1); };
-    auto R = [&](float rx, float ry, float rw, float rh, uint32_t c, float a = 1.0f) { rect(cr, rx, ry, rw, rh, mc(c), al(a)); };
-    auto L = [&](float x1, float y1, float x2, float y2, uint32_t c, float lw = 1.0f, float a = 1.0f) { line(cr, x1, y1, x2, y2, mc(c), lw, al(a)); };
-    auto T = [&](float x1, float y1, float x2, float y2, float x3, float y3, uint32_t c, float a = 1.0f) { tri(cr, x1, y1, x2, y2, x3, y3, mc(c), al(a)); };
-    auto P = [&](const float* p, int n, uint32_t c, float a = 1.0f) { poly(cr, p, n, mc(c), al(a)); };
-    // 灰色风衣
-    R(-5.6f, -13.0f, 4.0f, 11.0f, 0x23242E); R(-5.8f, -2.4f, 5.0f, 2.6f, 0x16161C);
-    R(1.6f, -13.0f, 4.0f, 11.0f, 0x1C1D26); R(1.6f, -2.4f, 5.2f, 2.6f, 0x16161C);
-    P((const float[]){ -7.8f, -26.0f, 7.8f, -26.0f, 9.6f, -5.0f, -9.6f, -5.0f }, 4, 0x63646E);
-    P((const float[]){ -7.8f, -26.0f, -1.0f, -26.0f, -2.0f, -7.0f, -9.0f, -6.0f }, 4, 0x54555F);
-    P((const float[]){ -7.8f, -26.0f, -2.2f, -26.0f, -3.4f, -20.0f, -6.0f, -22.0f }, 4, 0x83848E);
-    P((const float[]){ 7.8f, -26.0f, 2.2f, -26.0f, 3.4f, -20.0f, 6.0f, -22.0f }, 4, 0x83848E);
-    R(-1.0f, -25.0f, 1.8f, 18.0f, 0x3E3F48, 0.8f); R(-7.0f, -14.0f, 14.0f, 1.8f, 0x34353E); R(0.6f, -14.0f, 2.8f, 2.0f, 0x9A9AA4);
-    R(-6.4f, -23.2f, 4.0f, 1.0f, 0x8A8A94, 0.6f);
-    // 手臂
-    R(-9.6f, -24.8f, 2.8f, 9.0f, 0x565761); R(-9.4f, -16.2f, 2.6f, 3.2f, 0xD8B494);
-    R(6.8f, -24.8f, 3.0f, 9.4f, 0x63646E); R(7.0f, -16.2f, 2.8f, 3.2f, 0xD8B494);
-    // 细长直刀
-    L(9.4f, -14.0f, 24.0f, -30.0f, 0xD8DEE8, 2.0f, 0.95f); L(9.6f, -14.6f, 24.0f, -30.4f, 0xFFFFFF, 0.8f, 0.8f);
-    L(8.0f, -15.4f, 11.6f, -12.0f, 0x2A2420, 2.6f); R(8.0f, -17.0f, 4.4f, 1.4f, 0xB8A050);
-    // 头与左颊灼伤疤痕、背头
-    R(-4.2f, -32.0f, 8.4f, 9.4f, 0xD8B494); R(1.8f, -31.4f, 3.4f, 6.0f, 0xE2BE9E);
-    R(-4.6f, -37.6f, 9.2f, 5.2f, 0x16161C); R(-4.8f, -35.6f, 2.0f, 4.0f, 0x16161C); R(3.4f, -36.0f, 2.0f, 3.0f, 0x16161C);
-    R(-2.6f, -37.6f, 5.4f, 1.6f, 0x34343E, 0.8f); R(0.8f, -34.4f, 5.0f, 1.6f, 0x16161C);
-    R(2.4f, -32.6f, 1.6f, 1.8f, 0x12141A); R(2.6f, -34.6f, 2.8f, 1.0f, 0x20222A);
-    // 疤痕（颊侧暗红/焦痕）
-    R(-0.8f, -31.0f, 4.0f, 1.2f, 0xA04A3A, 0.9f); R(0.2f, -30.0f, 3.0f, 1.0f, 0xB85A44, 0.8f); R(1.0f, -29.2f, 1.4f, 2.2f, 0x8A3E34, 0.85f);
-    R(3.2f, -29.6f, 2.2f, 0.7f, 0x8A5A4A, 0.8f);
+    float dir=e.facing<0?-1:1;
+    pixel::actor(cr,SP_ZHANG,x,y,3,dir,e.animT,alpha);
+    cairo_save(cr);cairo_translate(cr,x,y);cairo_scale(cr,dir*3,3);
+    if(alpha<1)cairo_push_group(cr);
+    pixel::sword({cr},7,-6,7,-8,false,0xb2d2e3);
+    if(alpha<1){cairo_pop_group_to_source(cr);cairo_paint_with_alpha(cr,alpha);}
+    if(flash>.01f){col(cr,0xfffafa,alpha*flash);cairo_scale(cr,.5,.5);cairo_mask_surface(cr,pixel::pose(SP_ZHANG,0),-48,-58);}
     cairo_restore(cr);
 }
 
@@ -2586,7 +2270,7 @@ static void drawBlindBeastSprite(cairo_t* cr, const Enemy& e, float x, float y, 
 static void drawZhangMirrorSprite(cairo_t* cr, const Enemy& e, float x, float y, float alpha, float flash) {
     drawZhangSprite(cr, e, x, y, alpha, flash);
     // 镜瞳：淡金镜面瞳与几何解析线
-    float gx = x + (e.facing >= 0 ? 5.0f : -5.0f), gy = y - 40.0f;
+    float gx = x + (e.facing >= 0 ? 5.0f : -5.0f), gy = y - 31.0f;
     if (flash <= 0.2f) {
         glow_radial(cr, gx, gy, 13.0f, 0xFFD87A, 0.38f * alpha);
         for (int i = 0; i < 4; i++) { float a = e.animT * 0.8f + i * 1.57f; line(cr, gx, gy, gx + cosf(a) * 18.0f, gy + sinf(a) * 8.0f, 0xFFE8A8, 0.8f, 0.26f * alpha); }
@@ -2594,41 +2278,26 @@ static void drawZhangMirrorSprite(cairo_t* cr, const Enemy& e, float x, float y,
     }
 }
 static void drawLinliSprite(cairo_t* cr, const Enemy& e, float x, float y, float alpha, float flash) {
-    ell(cr, x, y + 2, 28, 8, 0x04060A, 0.5f * alpha);
-    cairo_save(cr); cairo_translate(cr, x, y); cairo_scale(cr, (e.phaseId == BOSS_LINLI_2 ? 1.7f : 1.45f) * (e.facing >= 0 ? 1.0f : -1.0f), e.phaseId == BOSS_LINLI_2 ? 1.7f : 1.45f);
-    float bob = sinf(e.animT * 2.4f) * 0.7f; cairo_translate(cr, 0, bob);
-    auto mc = [&](uint32_t c) -> uint32_t { return flash > 0.01f ? mixColor(c, 0xFFFFFF, clampf(flash, 0, 1) * 0.85f) : c; };
-    auto al = [&](float a) { return clampf(alpha * a, 0, 1); };
-    auto R = [&](float rx, float ry, float rw, float rh, uint32_t c, float a = 1.0f) { rect(cr, rx, ry, rw, rh, mc(c), al(a)); };
-    auto T = [&](float x1, float y1, float x2, float y2, float x3, float y3, uint32_t c, float a = 1.0f) { tri(cr, x1, y1, x2, y2, x3, y3, mc(c), al(a)); };
-    auto P = [&](const float* p, int n, uint32_t c, float a = 1.0f) { poly(cr, p, n, mc(c), al(a)); };
-    bool dragon = (e.phaseId == BOSS_LINLI_2);
-    uint32_t suit = flash > 0.1f ? 0xFFFFFF : (dragon ? 0x1A1824 : 0x12161C), skin = flash > 0.1f ? 0xFFFFFF : (dragon ? 0x5A4A78 : 0xD8B090), stripe = dragon ? 0xFFD070 : 0xE8C040;
-    // 微胖躯干与皮衣
-    ell(cr, 0, -19, 19, 17, suit, 0.98f * alpha);
-    P((const float[]){ -17, -28, -8, -34, 9, -34, 18, -26, 18, -6, 8, 0, -9, 0, -18, -7 }, 8, suit, 0.98f * alpha);
-    poly(cr, (const float[]){ -7, 0, -6, -29, 7, -29, 8, 0 }, 4, 0x0A0E14, 0.96f * alpha);
-    // 黑黄条纹羊绒衬衫
-    for (int k = 0; k < 5; k++) line(cr, -4.5f + k * 1.8f, -27 + k * 5.0f, 5.5f - k * 1.2f, -27 + k * 5.0f, stripe, 2.0f, 0.7f * alpha);
-    // 宽圆头与油亮背头
-    ell(cr, 0, -39, 10, 9, skin, 0.98f * alpha); rect(cr, -9, -47, 18, 5, 0x121216, 0.98f * alpha);
-    if (dragon) {
-        // 龙化黑鳞与紫金竖瞳
-        for (int i = 0; i < 7; i++) { float a = -2.5f + i * 0.6f; P((const float[]){ cosf(a) * 10, -41 + sinf(a) * 8, cosf(a) * 14, -41 + sinf(a) * 12, cosf(a + 0.22f) * 10, -41 + sinf(a + 0.22f) * 8 }, 3, 0x3A2A58, 0.96f * alpha); }
-        T(-8, -47, -14, -57, -3, -51, 0x4A3868, 0.95f * alpha); T(8, -47, 14, -57, 3, -51, 0x4A3868, 0.95f * alpha);
-        rect(cr, -8, -42, 6, 2.6f, 0xFFE8A8, 0.96f * alpha); rect(cr, 3, -42, 6, 2.6f, 0xFFE8A8, 0.96f * alpha);
-        rect(cr, -6, -42, 1.2f, 2.6f, 0x4A2A7A, 0.96f * alpha); rect(cr, 5, -42, 1.2f, 2.6f, 0x4A2A7A, 0.96f * alpha);
-        if (flash <= 0.01f) { glow_radial(cr, -5, -41, 8, 0xFFD070, 0.55f * alpha); glow_radial(cr, 6, -41, 8, 0xFFD070, 0.55f * alpha); }
-    } else {
-        rect(cr, -8, -40, 6, 2, 0x2A1C14, 0.9f * alpha); rect(cr, 3, -40, 6, 2, 0x2A1C14, 0.9f * alpha);
-        rect(cr, -7, -39, 4, 1.8f, 0x8AE8FF, 0.98f * alpha); rect(cr, 4, -39, 4, 1.8f, 0x8AE8FF, 0.98f * alpha);
-        if (flash <= 0.01f) { glow_radial(cr, -5, -38, 7, 0x8AE8FF, 0.48f * alpha); glow_radial(cr, 6, -38, 7, 0x8AE8FF, 0.48f * alpha); }
+    bool dragon=e.phaseId==BOSS_LINLI_2;
+    float sc=dragon?4:3.5f;
+    int dir=e.facing<0?-1:1;
+    cairo_save(cr);cairo_translate(cr,x,y);cairo_scale(cr,dir,1);
+    cairo_save(cr);cairo_scale(cr,sc,sc);
+    rect(cr,-8,-1,16,2,pixel::ink,alpha*.6f);
+    int f=int(e.animT*2)&1;
+    auto img=pixel::pose(SP_LIN,f);
+    pixel::blit(cr,img,-24,-29,48,32,alpha);
+    if(flash>.01f){col(cr,0xffffff,alpha*flash);cairo_save(cr);cairo_scale(cr,.5,.5);cairo_mask_surface(cr,img,-48,-58);cairo_restore(cr);}
+    if(dragon){
+        for(int d:{1,-1}){
+            int a=d<0?-8:5;
+            rect(cr,a,-20+f,3,5,pixel::ink,alpha);rect(cr,a+1,-19+f,1,3,0xffb338,alpha);
+            rect(cr,a-d,-16+f,3,2,0x9642bd,alpha);
+        }
+        rect(cr,-3,-11+f,9,2,0x39234f,alpha);
+        for(int u:{-1,4})rect(cr,u,-11+f,1,2,0xffdc58,alpha);
     }
-    // 粗壮手臂与 1.2m 深黑炼金直刀
-    R(-23, -27, 7.5f, 16, suit, 0.98f * alpha); R(18, -27, 7.5f, 16, suit, 0.98f * alpha);
-    ell(cr, -20, -10, 5, 5, skin, 0.95f * alpha); ell(cr, 21, -10, 5, 5, skin, 0.95f * alpha);
-    line(cr, 21, -12, 48, -43, 0x05070A, 4.4f, 0.98f * alpha);
-    line(cr, 22, -13, 48, -43, 0x8AE8FF, 1.4f, 0.62f * alpha);
+    cairo_restore(cr);
     // 因陀罗电浆缠绕
     if (!dragon) {
         for (int i = 0; i < 4; i++) { float yy = -19 + i * 7.0f; line(cr, 14 + i * 2, yy, 19 + sinf(e.animT * 8 + i) * 4, yy - 4, 0x8AE8FF, 1.2f, 0.55f * alpha); }
@@ -2639,6 +2308,60 @@ static void drawLinliSprite(cairo_t* cr, const Enemy& e, float x, float y, float
     }
     cairo_restore(cr);
 }
+// 霍燃的银尺同时作为攻击方向的提示。
+static void drawHuo(cairo_t* cr, float x, float y, float scale, int dir, float tilt, float alpha) {
+    cairo_save(cr); cairo_translate(cr,x,y); cairo_scale(cr,scale*dir,scale);
+    pixel::actor(cr,SP_HUO,0,0,3,1,g.time,alpha);
+    cairo_translate(cr,17,-14);cairo_rotate(cr,tilt);
+    rect(cr,-2,-36,5,48,0x7391AD,alpha); rect(cr,-2,-36,1,47,0xE9FFFF,alpha);
+    for (int i=1;i<12;i++) rect(cr,-1,9-i*4,i%3 ? 1 : 3,1,0xD2F7FF,alpha);
+    rect(cr,-3,-3,6,6,0xEAC6AE,alpha);
+    cairo_restore(cr);
+}
+static void drawHound(cairo_t* cr, float x, float y, int dir, float t, float alpha, bool king, float flash) {
+    cairo_save(cr); cairo_translate(cr,x,y); float k=king ? 2.55f : 0.92f;
+    cairo_scale(cr,k*dir,k);
+    uint32_t ink=mixColor(0x100F20,0xEED9FF,flash), edge=king ? 0xD64A57 : 0x7759AF;
+    ell(cr,0,0,22,4,0x060613,alpha*0.65f);
+    tri(cr,-10,-9,-28,-22,-16,-18,edge,alpha);
+    for(int i=0;i<4;i++) {
+        float a=(i<2 ? -11 : 9)+i%2*4;
+        line(cr,a,-11,a+4*sinf(t*10+i*3.1f),-1,ink,4,alpha);
+    }
+    rect(cr,-14,-17,27,11,ink,alpha);
+    tri(cr,-15,-16,9,-24,14,-10,ink,alpha);
+    for(int i=0;i<5;i++) tri(cr,7-i*5,-18+i,1-i*5,-25+i*2,1-i*5,-16+i,edge,0.85f*alpha);
+    tri(cr,8,-19,5,-31,17,-21,ink,alpha);
+    rect(cr,8,-23,12,13,ink,alpha); rect(cr,16,-17,9,6,ink,alpha);
+    rect(cr,14,-20,5,2,0xFFD663,alpha); rect(cr,19,-13,3,1,0xFCEACC,alpha);
+    // 犬颌和脊甲。王座的残魂有三道系在胸甲上的红色束带。
+    auto mark=[&](float u,float v,float w,float h,unsigned co){
+        rect(cr,u,v,w,h,mixColor(co,0xfff4ec,flash),alpha);
+    };
+    mark(-11,-16,17,4,0x372742);mark(-8,-15,13,1,0x5c4869);
+    mark(-13,-12,8,2,0x2e213f);mark(1,-14,7,5,0x4a3457);
+    for(int j=0;j<3;j++){
+        mark(-7+4*j,-16,1,5,0x151429);
+        mark(3+j*2,-19+j*2,1,6,edge);
+        mark(3+j*2,-19+j*2,1,1,0xffd2b6);
+        mark(16+j*2,-14,1,1+(j==0),0xffe2c1);
+    }
+    mark(10,-22,7,2,0x4c3959);mark(9,-23,4,1,0x86688a);
+    mark(12,-17,4,2,0x34273e);mark(16,-16,6,1,0x58405a);
+    mark(18,-17,5,1,0x836277);mark(23,-17,2,1,0x9798b9);
+    mark(15,-20,2,1,0xffffdc);mark(14,-21,5,1,edge);
+    if(king) {
+        for(int i=0;i<10;i++) {
+            float a=i*0.628f+t*0.46f, u=25*cosf(a), v=-16+15*sinf(a);
+            tri(cr,u,v,u+3,v-5,u+4,v+1,i%3 ? 0x70728E : edge,alpha);
+        }
+        glow_radial(cr,1,-14,10,0xFF203C,alpha*.62f);
+        circ_o(cr,1,-14,5+0.8f*sinf(t*6),0xFFBF73,1,alpha);
+        circ(cr,1,-14,2,0xFFEDCA,alpha);
+    }
+    cairo_restore(cr);
+}
+
 static void drawEnemyEntity(cairo_t* cr, const Enemy& e, float sx, float sy, float time) {
     (void)time;
     if (!e.alive && e.deathT > (e.boss ? 2.8f : 1.0f)) return;
@@ -2660,6 +2383,20 @@ static void drawEnemyEntity(cairo_t* cr, const Enemy& e, float sx, float sy, flo
     if (e.boss && e.spawnT > 0) alpha *= clampf(1.35f - e.spawnT * 0.45f, 0.25f, 1.0f);
     float flash = clampf(std::max(e.hitFlashT * 6.0f, e.flash * 1.6f), 0.0f, 0.85f);
     if (!e.alive) flash = std::min(1.0f, e.deathT * 2.0f); // 死亡泛白
+    if(e.phaseId==BOSS_HUO) {
+        drawHuo(cr,sx,sy,1,e.facing,e.act==1 ? 0 : e.act==0 ? 1.57f : 0.55f,alpha);
+        if(flash>0) glow_radial(cr,sx,sy-35,30,0xC4F8FF,flash);
+        return;
+    }
+    if(e.phaseId==BOSS_REMNANT || (e.type==ET_DEADPOOL && e.variant==3)) {
+        bool crouch = !e.boss && e.act==0;
+        cairo_save(cr);
+        cairo_translate(cr,sx,sy);
+        if (crouch) cairo_scale(cr,1.1f,0.62f);
+        drawHound(cr,0,0,e.facing,e.animT,alpha,e.boss,flash);
+        cairo_restore(cr);
+        return;
+    }
     switch (e.type) {
         case ET_WYVERN: drawWyvernSprite(cr, e, sx, sy, alpha, flash); break;
         case ET_REN: drawRenSprite(cr, e, sx, sy, alpha, flash); break;
@@ -2941,29 +2678,8 @@ static void drawZonesFloor(cairo_t* cr, float camX, float time) {
             float rx = z.radius, ry = z.radius * 0.44f;
             glow_ell(cr, sx, sy, rx * 1.05f, ry * 1.05f, fire ? 0xFF7A2A : 0x7DE3D8, (fire ? 0.30f : 0.20f) * fade);
             if (fire) glow_ell(cr, sx, sy, rx * 0.65f, ry * 0.65f, 0xFFE0A0, 0.22f * fade);
-            // 旋转风带
-            for (int k = 0; k < 3; k++) {
-                float rr = rx * (0.24f + k * 0.24f + 0.025f * sinf(time * 2.4f + k));
-                float spin = time * (fire ? 3.4f : 2.2f) * (k % 2 == 0 ? 1.0f : -1.0f) + k * 1.1f;
-                for (int a = 0; a < 3; a++) {
-                    float a0 = spin + a * 2.094f, a1 = a0 + 1.15f;
-                    uint32_t colA = fire ? ((k % 2) ? 0xFF9A3C : 0xFFD878) : ((k % 2) ? 0x8FF2E6 : 0xFFFFFF);
-                    ell_arc(cr, sx, sy, rr, rr * 0.44f, a0, a1, colA, fire ? 2.6f : 2.0f, (fire ? 0.75f : 0.62f) * fade);
-                }
-            }
-            // 中心
-            if (fire) {
-                glow_radial(cr, sx, sy - 8, rx * 0.52f, 0xFFC050, 0.55f * fade);
-                for (int k = 0; k < 6; k++) { float a = k * 1.047f + time * 1.8f; float fxp = sx + cosf(a) * rx * 0.55f, fyp = sy + sinf(a) * ry * 0.55f; flame_tongue(cr, fxp, fyp + 3, 7 + (k % 3) * 2, 20 + (k % 4) * 7 + 5 * sinf(time * 9 + k), 0xFF7A2A, 0xFFD060, k); }
-                for (int k = 0; k < 5; k++) { float a = k * 1.256f + time * 2.4f; float px = sx + cosf(a) * rx * 0.72f, py = sy + sinf(a) * ry * 0.72f - 6 - 12 * fabsf(sinf(time * 4 + k)); flame_tongue(cr, px, py + 8, 5, 16 + (k % 3) * 5, 0xFF8A2E, 0xFFE08A, k + 11); }
-                ell_arc(cr, sx, sy, rx * 0.96f, ry * 0.96f, 0, 6.283f, 0xFFD070, 2.0f, 0.35f * fade);
-            } else {
-                glow_radial(cr, sx, sy - 4, rx * 0.42f, 0xB8FFF4, 0.28f * fade);
-                for (int k = 0; k < 3; k++) ell_arc(cr, sx, sy, rx * 0.27f, ry * 0.27f, -time * 6 + k * 2.0f, -time * 6 + k * 2.0f + 1.5f, 0xFFFFFF, 1.8f, 0.55f * fade);
-                ell_arc(cr, sx, sy, rx * 0.96f, ry * 0.96f, 0, 6.283f, 0x7DE3D8, 1.6f, 0.35f * fade);
-            }
-            // 蓝色上升风羽
-            for (int k = 0; k < 5; k++) { float a = k * 1.256f + time * 1.3f; float yy = sy + sinf(a) * ry * 0.55f; float hh = 22 + 10 * sinf(time * 3 + k); line(cr, sx + cosf(a) * rx * 0.5f, yy, sx + cosf(a) * rx * 0.5f + (fire ? 0 : 4), yy - hh, fire ? 0xFFC060 : 0xC8FFF6, 1.4f, 0.35f * fade); }
+            ell_arc(cr,sx,sy,rx,ry,0,6.283f,fire?0xffaf60:pixel::cyan,1.8f,.61f*fade);
+            pixel::vortex(cr,sx,sy,rx,time,fade,fire);
         } else if (z.kind == ZK_FIRE) {
             float rx = z.radius, ry = z.radius * 0.42f;
             glow_ell(cr, sx, sy, rx * 1.05f, ry * 1.1f, 0xFF7A2A, 0.26f * fade);
@@ -3028,34 +2744,19 @@ static void drawZonesAir(cairo_t* cr, float camX, float time) {
 // ============================ 弹幕 ============================
 // 直线飞行的风刃/火光/数据刃（沿速度方向拉长的楔形刀片，不做圆弧）
 static void drawStraightBladeShot(cairo_t* cr, float sx, float sy, float ang, float len, float wide, uint32_t color, uint32_t hi, bool fire, bool wind, bool data, float p_spin, float time) {
-    cairo_save(cr); cairo_translate(cr, sx, sy); cairo_rotate(cr, ang);
-    // 柔和尾焰辉光（不是描边圆）
-    glow_radial(cr, -len * 0.15f, 0.0f, len * 1.25f, color, 0.35f);
-    // 拖尾速度线
-    for (int i = 0; i < 4; i++) {
-        float oy = (i - 1.5f) * wide * 0.42f;
-        line(cr, -len * (1.05f + 0.10f * (i % 2)), oy, -len * 0.18f, oy * 0.35f, i % 2 ? hi : color, (i == 1 ? 2.0f : 1.2f), 0.46f);
+    float beat=.33f+.07f*sinf(p_spin+time*23);
+    if(fire||wind){
+        float r=.68f*len;
+        pixel::sweep(cr,fire?pixel::Cinder:pixel::Gale,sx-(r-6)*cosf(ang),sy-(r-6)*sinf(ang),r,ang,1,beat,1.12f);
+        return;
     }
-    // 主刃体
-    poly(cr, (const float[]){ -len * 0.48f, 0.0f, -len * 0.06f, -wide, len * 0.58f, 0.0f, -len * 0.10f, wide }, 4, color, 0.94f);
-    poly(cr, (const float[]){ -len * 0.34f, 0.0f, -len * 0.04f, -wide * 0.46f, len * 0.42f, 0.0f, -len * 0.06f, wide * 0.46f }, 4, hi, 0.95f);
-    line(cr, -len * 0.30f, 0.0f, len * 0.62f, 0.0f, 0xFFFFFF, 1.8f, 0.92f);
-    if (fire) {
-        for (int i = 0; i < 4; i++) {
-            float tx = -len * (0.10f + i * 0.16f); float oy = (i % 2 ? 1.0f : -1.0f) * wide * 0.72f;
-            tri(cr, tx, oy, tx + len * 0.22f, oy * 0.30f, tx - len * 0.10f, oy * 1.55f, i % 2 ? 0xFFD060 : color, 0.66f);
-        }
-    } else if (wind) {
-        for (int i = 0; i < 3; i++) {
-            float oy = (i - 1) * wide * 0.55f;
-            line(cr, -len * 0.70f, oy, -len * 0.08f, oy * 0.30f, i == 1 ? 0xFFFFFF : hi, 1.2f, 0.55f);
-        }
-    } else if (data) {
-        for (int i = 0; i < 4; i++) {
-            float tx = -len * (0.35f + i * 0.20f); float oy = ((i % 2) ? 1.0f : -1.0f) * wide * 0.74f;
-            rect(cr, tx, oy - 1.3f, wide * 1.15f, 2.6f, i % 2 ? 0xFFFFFF : hi, 0.72f);
-            rect(cr, tx - len * 0.12f, oy * 0.4f - 0.9f, wide * 0.6f, 1.8f, color, 0.6f);
-        }
+    cairo_save(cr);cairo_translate(cr,sx,sy);cairo_rotate(cr,ang);
+    pixel::shard(cr,-len*.52f,0,len*.84f,0,wide*.72f,0x0f1c41);
+    pixel::shard(cr,-len*.49f,0,len*.75f,0,wide*.51f,color);
+    pixel::shard(cr,-len*.39f,0,len*.6f,0,wide*.23f,hi);
+    if(data)for(int i=-1;i<=1;i++){
+        float offset=-len*(.54f+fmodf(15*beat+i+2.f,1.5f)*.19f);
+        rect(cr,offset,i*5,6,2,i?hi:color,.93f);
     }
     cairo_restore(cr);
 }
@@ -3069,10 +2770,17 @@ static void drawProjectilePixel(cairo_t* cr, const Projectile& p, float camX, fl
         return;
     }
     float sx = p.x - camX, sy = p.y - 15.0f;
+    if(p.suspended){
+        for(int i=-1;i<=1;i+=2) {
+            pixel::shard(cr,sx-4*i,sy,8*i,13*i,3,0x69ebff,.88f);
+            rect(cr,sx+i*11,sy-6,2,12,0xc8fbff);
+        }
+    }
     float ang = atan2f(p.vy, p.vx); if (p.angle != 0.0f && p.angle != ang) ang = p.angle; else ang = atan2f(p.vy, p.vx);
     float alpha = 1.0f;
     switch (p.kind) {
         case PK_WIND_CRESCENT: {
+            if(p.sonarBlade) circ_o(cr,sx,sy,13+3*sinf(time*18),0xADF5FF,1.6f,0.85f);
             drawStraightBladeShot(cr, sx, sy, ang, 44.0f, 10.0f, 0x6FD8F4, 0xC8F8FF, false, true, false, p.spin, time);
             break;
         }
@@ -3085,12 +2793,14 @@ static void drawProjectilePixel(cairo_t* cr, const Projectile& p, float camX, fl
             break;
         }
         case PK_BASKETBALL: {
-            bool gold = p.color == 0xFFD36B || p.color == 0;
+            bool pure = g.stageIdx>=ALLEY && p.hero==H_LPY;
+            bool gold = !pure && (p.color == 0xFFD36B || p.color == 0);
             uint32_t main = (p.color == 0xC08AFF) ? 0x9A6AFF : 0xD8903C;
             uint32_t lineC = (p.color == 0xC08AFF) ? 0xFFD36B : 0x2A1A12;
-            glow_radial(cr, sx, sy, p.radius * 2.6f, (p.color == 0xC08AFF) ? 0xB88CFF : 0xFFD36B, 0.45f);
+            if(pure) { main=0x11192C; lineC=0x96E0F0; }
+            glow_radial(cr, sx, sy, p.radius * 2.6f, pure ? 0xA7FFFF : (p.color == 0xC08AFF) ? 0xB88CFF : 0xFFD36B, 0.45f);
             circ(cr, sx, sy, p.radius + 0.5f, 0x1A1410); circ(cr, sx, sy, p.radius - 1.2f, main);
-            circ(cr, sx - 2, sy - 2, p.radius * 0.45f, (p.color == 0xC08AFF) ? 0xC8A8FF : 0xFFB860, 0.75f);
+            circ(cr, sx - 2, sy - 2, p.radius * 0.45f, pure ? 0x3D576C : (p.color == 0xC08AFF) ? 0xC8A8FF : 0xFFB860, 0.75f);
             cairo_save(cr); cairo_translate(cr, sx, sy); cairo_rotate(cr, p.spin);
             col(cr, lineC, 0.9f); cairo_set_line_width(cr, 1.3f); cairo_move_to(cr, -(p.radius - 1), 0); cairo_line_to(cr, p.radius - 1, 0); cairo_move_to(cr, 0, -(p.radius - 1)); cairo_line_to(cr, 0, p.radius - 1); cairo_stroke(cr);
             cairo_arc(cr, -(p.radius + 3), 0, p.radius * 0.9f, -0.85f, 0.85f); cairo_stroke(cr); cairo_arc(cr, p.radius + 3, 0, p.radius * 0.9f, 3.14f - 0.85f, 3.14f + 0.85f); cairo_stroke(cr);
@@ -3196,62 +2906,7 @@ static void drawProjectilePixel(cairo_t* cr, const Projectile& p, float camX, fl
 // ============================ 游戏内特效实体 ============================
 // 直线刀光：沿技能方向挥出的楔形剑刃轨迹与速度线，彻底替代以角色为中心的圆弧/圆圈
 static void drawSlashArc(cairo_t* cr, float x, float y, float radius, float angle, float arc, int dir, float p, uint32_t color, bool fire, bool wind, float scale = 1.0f) {
-    float fade = powf(clampf(1.0f - p, 0.0f, 1.0f), 0.78f);
-    if (fade <= 0.01f) return;
-    float prog = easeOut(clampf(p, 0.0f, 1.0f));
-    float len = radius * (1.10f + 0.55f * prog) * scale;
-    float wide = radius * (0.17f + 0.10f * (1.0f - prog)) * scale;
-    uint32_t hi = lighter(color, 0.58f);
-    uint32_t deep = fire ? 0xFF4A16 : (wind ? 0x3FA8E8 : darker(color, 0.35f));
-    cairo_save(cr); cairo_translate(cr, x, y); cairo_rotate(cr, angle);
-    // 前冲速度线（刀势）
-    int streaks = 3 + (arc > 2.0f ? 2 : 0);
-    for (int i = 0; i < streaks; i++) {
-        float oy = (i - (streaks - 1) * 0.5f) * wide * 0.52f;
-        float x0 = -len * (0.55f + 0.10f * (i % 3));
-        float x1 = -len * (0.10f + 0.05f * (i % 2)) + len * 0.25f * prog;
-        line(cr, x0, oy, x1, oy * 0.35f, i % 2 ? color : hi, (i == 0 ? 2.0f : 1.2f) * scale, 0.34f * fade);
-    }
-    // 主刀光：拉长的楔形/菱形剑刃，沿瞄准方向直线斩出（不再以角色为圆心画弧）
-    float tipX = len * (0.42f + 0.30f * prog);
-    float tailX = -len * (0.28f + 0.16f * prog);
-    poly(cr, (const float[]){ tailX, 0.0f, -len * 0.02f, -wide * (1.25f - 0.35f * prog), tipX, 0.0f, -len * 0.04f, wide * (1.10f - 0.25f * prog) }, 4, deep, 0.42f * fade);
-    poly(cr, (const float[]){ tailX + len * 0.10f, 0.0f, -len * 0.01f, -wide * (0.86f - 0.25f * prog), tipX, 0.0f, -len * 0.02f, wide * (0.78f - 0.18f * prog) }, 4, color, 0.92f * fade);
-    poly(cr, (const float[]){ tailX + len * 0.20f, 0.0f, 0.0f, -wide * (0.46f - 0.14f * prog), tipX, 0.0f, 0.0f, wide * (0.42f - 0.12f * prog) }, 4, hi, 0.95f * fade);
-    // 刃芯白线 + 刀尖延长
-    line(cr, tailX + len * 0.16f, 0.0f, tipX + len * 0.14f * prog, 0.0f, 0xFFFFFF, (2.2f - 1.0f * prog) * scale, 0.95f * fade);
-    line(cr, tipX, 0.0f, tipX + len * 0.32f * prog, 0.0f, hi, 1.6f * scale, 0.55f * fade);
-    // 交叉副斩（arc 越大代表连段越重，追加一道斜向副刀光，形成 X/井字斩，而非扩大成圆）
-    if (arc > 2.0f) {
-        float a2 = (dir >= 0 ? -1.0f : 1.0f) * 0.42f;
-        float L2 = len * 0.72f, W2 = wide * 0.62f;
-        cairo_save(cr); cairo_rotate(cr, a2); cairo_translate(cr, len * 0.10f, 0.0f);
-        poly(cr, (const float[]){ -L2 * 0.35f, 0.0f, 0.0f, -W2, L2 * 0.45f, 0.0f, 0.0f, W2 }, 4, hi, 0.66f * fade);
-        poly(cr, (const float[]){ -L2 * 0.22f, 0.0f, 0.0f, -W2 * 0.42f, L2 * 0.32f, 0.0f, 0.0f, W2 * 0.42f }, 4, 0xFFFFFF, 0.85f * fade);
-        cairo_restore(cr);
-    }
-    // 火焰舌 / 风刃细线
-    if (fire) {
-        for (int i = 0; i < 5; i++) {
-            float tx = tailX + len * (0.18f + i * 0.14f); float oy = ((i % 2) ? 1.0f : -1.0f) * wide * (0.55f + 0.15f * (i % 3));
-            tri(cr, tx, oy, tx + len * 0.18f, oy * 0.45f, tx - len * 0.06f, oy * 1.55f, i % 2 ? 0xFFD060 : 0xFF7A24, 0.62f * fade);
-        }
-    }
-    if (wind) {
-        for (int i = 0; i < 4; i++) {
-            float oy = (i - 1.5f) * wide * 0.42f;
-            line(cr, tailX * 0.8f, oy, tipX * 0.96f, oy * 0.25f, i % 2 ? 0xFFFFFF : 0xB8F4FF, 1.1f * scale, 0.50f * fade);
-        }
-    }
-    // 刃尖碎光（短直线，不是圆环）
-    cairo_save(cr); cairo_translate(cr, tipX, 0.0f);
-    for (int i = 0; i < 5; i++) {
-        float sa = (i - 2) * 0.42f + (dir >= 0 ? 0.0f : 3.14159f);
-        float sl = len * (0.10f + 0.04f * (i % 3));
-        line(cr, 0, 0, cosf(sa) * sl, sinf(sa) * sl, i % 2 ? 0xFFFFFF : hi, 1.3f * scale, 0.78f * fade);
-    }
-    cairo_restore(cr);
-    cairo_restore(cr);
+    pixel::sweep(cr,fire?pixel::Cinder:wind?pixel::Gale:pixel::Steel,x,y,radius*scale,angle,dir,p,clampf(arc*.4f,.46f,1.1f));
 }
 static void drawFxEntityPixel(cairo_t* cr, const Fx& f, float camX, float time) {
     if (f.kind == FXK_NONE || f.kind == FXK_AFTERIMAGE) return;
@@ -3260,18 +2915,9 @@ static void drawFxEntityPixel(cairo_t* cr, const Fx& f, float camX, float time) 
     auto groundArc = [&](float cx, float cy, float rx, float lw, uint32_t c, float a) { ell_arc(cr, cx, cy, std::max(0.5f, rx), std::max(0.2f, rx * 0.42f), 0, 6.28318f, c, lw, a); };
     switch (f.kind) {
         case FXK_SLASH: case FXK_WIND_SLASH: case FXK_FIRE_SLASH: {
-            float cy = f.y - (f.z > 0 ? f.z * 0.55f : 8.0f) - 4.0f;
-            int dir = f.a >= 0 ? 1 : -1;
-            drawSlashArc(cr, sx, cy, f.radius, f.angle, f.arc > 0 ? f.arc : 2.0f, dir, p, f.color, f.kind == FXK_FIRE_SLASH, f.kind == FXK_WIND_SLASH);
-            if (f.kind != FXK_SLASH) {
-                // 第二重直线刀痕（不再绘制任何圆弧）
-                float fade = 1.0f - p;
-                float L2 = f.radius * (0.85f + 0.35f * easeOut(p));
-                float off = dir * f.radius * 0.16f;
-                cairo_save(cr); cairo_translate(cr, sx, cy); cairo_rotate(cr, f.angle);
-                line(cr, -L2 * 0.35f, off, L2 * 0.55f, off * 0.2f, f.kind == FXK_FIRE_SLASH ? 0xFFD060 : 0xE8FBFF, 2.0f, 0.55f * fade);
-                cairo_restore(cr);
-            }
+            auto blade=f.kind==FXK_FIRE_SLASH?pixel::Cinder:f.hero==H_CSJ?pixel::Claw:
+                f.hero==H_HZX?pixel::Tide:f.kind==FXK_WIND_SLASH?pixel::Gale:pixel::Steel;
+            pixel::sweep(cr,blade,sx,f.y-16,f.radius,f.angle,f.a<0?-1:1,p,clampf(f.arc*.4f,.5f,1.f));
             break;
         }
         case FXK_RING: {
@@ -3410,25 +3056,7 @@ static void drawFxEntityPixel(cairo_t* cr, const Fx& f, float camX, float time) 
             break;
         }
         case FXK_IMPACT: {
-            // 命中爆闪：放射星芒 + 白热核心 + 双层冲击环 + 飞散碎光
-            float fade = powf(clampf(1.0f - p, 0.0f, 1.0f), 0.55f);
-            float R = f.radius * (0.42f + 0.95f * easeOut(p));
-            float cy = f.y - 7.0f;
-            glow_radial(cr, sx, cy, R * 1.75f, f.color, 0.55f * fade);
-            glow_radial(cr, sx, cy, R * 0.7f, 0xFFFFFF, 0.50f * fade);
-            cairo_save(cr); cairo_translate(cr, sx, cy); cairo_rotate(cr, f.a + p * 0.35f);
-            for (int i = 0; i < 12; i++) {
-                float a = i * 0.5236f; float len = R * ((i % 2 == 0) ? 1.45f : 0.78f); float hw = R * 0.085f;
-                uint32_t rc = (i % 2 == 0) ? 0xFFFFFF : lighter(f.color, 0.45f);
-                tri(cr, cosf(a - 0.22f) * hw, sinf(a - 0.22f) * hw, cosf(a + 0.22f) * hw, sinf(a + 0.22f) * hw, cosf(a) * len, sinf(a) * len, rc, 0.82f * fade);
-            }
-            circ(cr, 0, 0, std::max(1.2f, R * 0.22f * (1.0f - p)), 0xFFFFFF, 0.95f * fade);
-            cairo_restore(cr);
-            // 命中反馈只保留星芒与飞散碎光，不再绘制扩散圆圈
-            for (int i = 0; i < 6; i++) {
-                float a = f.a + i * 1.047f; float r0 = R * (0.62f + 0.40f * easeOut(p)), r1 = r0 + R * 0.38f;
-                line(cr, sx + cosf(a) * r0, cy + sinf(a) * r0 * 0.8f, sx + cosf(a) * r1, cy + sinf(a) * r1 * 0.8f, (i % 2) ? 0xFFFFFF : lighter(f.color, 0.5f), 1.6f, 0.72f * fade);
-            }
+            pixel::fracture(cr,sx,f.y-14,p,clampf(f.radius/40.f,.47f,1.35f),f.angle,f.color);
             break;
         }
         case FXK_SIGIL: {
@@ -3539,7 +3167,7 @@ static void drawVignettePixels(cairo_t* cr, float strength = 0.5f) {
 static void drawPlayerPixel(cairo_t* cr) {
     float sx = g.playerX - g.camX, sy = g.playerY;
     int id = g.active; HeroState& h = cur_hero();
-    float sc = 1.38f; // 战斗内角色放大显示，确保五官与服饰细节清晰可见
+    float sc = 1.38f; // 原画一格对应战斗层一个像素
     if (id == H_LHX) sc = 1.50f; else if (id == H_CSJ) sc = 1.28f; else if (id == H_LYZ) sc = 1.32f; else if (id == H_LPY) sc = 1.44f;
     // 青铜冲撞光效 / 光环
     if (g.bronzeT > 0.0f) {
@@ -3585,25 +3213,6 @@ static void drawPlayerPixel(cairo_t* cr) {
             }
         }
     }
-    // 普攻瞬间的武器余痕（直线，无圆圈）
-    if (h.atkCd > HEROES[id].atkInterval - 0.14f && !g.dodging) {
-        float k = clampf((h.atkCd - (HEROES[id].atkInterval - 0.14f)) / 0.14f, 0.0f, 1.0f);
-        float dir = (float)g.playerFacing;
-        line(cr, sx + dir * 8.0f, sy - 21.0f, sx + dir * (38.0f + 18.0f * (1.0f - k)), sy - 28.0f - 5.0f * (1.0f - k), trC2, 3.2f, 0.55f * k);
-        line(cr, sx + dir * 8.0f, sy - 21.0f, sx + dir * (32.0f + 14.0f * (1.0f - k)), sy - 25.0f, 0xFFFFFF, 1.5f, 0.64f * k);
-    }
-    // 技能起手能量拖线（直线放射，不用圆环）
-    float castTrail = std::max(g.pressFx[1], std::max(g.pressFx[2], g.pressFx[3]));
-    if (castTrail > 0.02f) {
-        float u = 1.0f - castTrail;
-        for (int i = 0; i < 8; i++) {
-            float a = ((float)i - 3.5f) * 0.38f + (float)id * 0.37f;
-            float r0 = 18.0f + 26.0f * u, r1 = r0 + 22.0f + (float)(i % 3) * 9.0f;
-            line(cr, sx + cosf(a) * r0, sy - 18.0f + sinf(a) * r0 * 0.58f, sx + cosf(a) * r1, sy - 18.0f + sinf(a) * r1 * 0.58f,
-                 (i & 1) ? trC2 : 0xFFFFFF, (i % 3 == 0) ? 2.6f : 1.5f, 0.55f * castTrail);
-        }
-    }
-
     float alpha = g.dodging ? 0.58f : 1.0f;
     drawHeroSprite(cr, id, sx, sy, g.playerFacing, g.playerMoving ? g.playerAnimT * 1.15f : (float)g.time + id * 1.7f, g.playerMoving, sc, alpha, false, 0, clampf(h.hitFlash * 3.2f, 0.0f, 1.0f));
     // 护盾 / 青铜壁垒
@@ -3663,26 +3272,26 @@ static void drawLiuGuardFloor(cairo_t* cr, float camX, float time) {
     float sx = g.liuX - camX, sy = g.liuY, R = g.liuGuardR;
     float fade = clampf(g.liuSummonT / 0.5f, 0.0f, 1.0f);
     float hpF = g.liuMaxHp > 0.0f ? clampf(g.liuHp / g.liuMaxHp, 0.0f, 1.0f) : 0.0f;
-    glow_ell(cr, sx, sy, R * 0.95f, R * 0.42f, 0xD99755, 0.16f * fade);
-    ell_arc(cr, sx, sy, R, R * 0.44f, 0, 6.28318f, 0xD99755, 2.6f, 0.74f * fade);
-    ell_arc(cr, sx, sy, R * 0.86f, R * 0.38f, 0, 6.28318f, 0xFFE3A6, 1.4f, 0.56f * fade);
+    glow_ell(cr, sx, sy, R * 0.95f, R * 0.95f, 0xD99755, 0.16f * fade);
+    ell_arc(cr, sx, sy, R, R, 0, 6.28318f, 0xD99755, 2.6f, 0.74f * fade);
+    ell_arc(cr, sx, sy, R * 0.86f, R * 0.86f, 0, 6.28318f, 0xFFE3A6, 1.4f, 0.56f * fade);
     for (int k = 0; k < 4; k++) {
         float a0 = time * (k % 2 ? -0.9f : 0.9f) + k * 1.5708f;
-        ell_arc(cr, sx, sy, R * 1.03f, R * 0.45f, a0, a0 + 0.72f, k % 2 ? 0xFFE3A6 : 0xFFFFFF, 3.0f, 0.82f * fade);
+        ell_arc(cr, sx, sy, R * 1.03f, R * 1.03f, a0, a0 + 0.72f, k % 2 ? 0xFFE3A6 : 0xFFFFFF, 3.0f, 0.82f * fade);
     }
     for (int i = 0; i < 16; i++) {
         float a = i * 0.3927f + time * 0.25f;
         bool lit = ((float)i / 16.0f) <= hpF;
-        float rx = R * 0.93f, ry = R * 0.41f;
+        float rx = R * 0.93f, ry = R * 0.93f;
         float px = sx + cosf(a) * rx, py = sy + sinf(a) * ry;
         rect(cr, px - 1.8f, py - 1.8f, 3.6f, 3.6f, lit ? 0xFFE3A6 : 0x4A3A2A, (lit ? 0.9f : 0.55f) * fade);
-        float px2 = sx + cosf(a) * R, py2 = sy + sinf(a) * R * 0.44f;
+        float px2 = sx + cosf(a) * R, py2 = sy + sinf(a) * R;
         line(cr, px, py, px2, py2, lit ? 0xFFD38A : 0x5A4634, 1.4f, 0.62f * fade);
     }
     if (hpF < 0.5f) {
         for (int k = 0; k < 4; k++) {
             float a = k * 1.57f + 0.4f; float rr = R * (0.52f + 0.16f * k);
-            line(cr, sx + cosf(a) * rr, sy + sinf(a) * rr * 0.44f, sx + cosf(a + 0.3f) * (rr + 14.0f), sy + sinf(a + 0.3f) * (rr + 14.0f) * 0.44f, 0x2A1A10, 2.0f, 0.7f * fade);
+            line(cr, sx + cosf(a) * rr, sy + sinf(a) * rr, sx + cosf(a + 0.3f) * (rr + 14.0f), sy + sinf(a + 0.3f) * (rr + 14.0f), 0x2A1A10, 2.0f, 0.7f * fade);
         }
     }
 }
@@ -3763,57 +3372,57 @@ static void drawRedQteWorld(cairo_t* cr, float camX, float time) {
 }
 
 // 连携换人演出（世界层）：第一人先冲步挥出起手弧斩，第二人从同一落点接上自己的招式
-static void drawComboHandoffWorld(cairo_t* cr, float camX, float time) {
-    if (g.comboHandoffT <= 0.0f) return;
-    int from = g.comboHandoffFrom, to = g.comboHandoffTo;
-    if (from < 0 || from >= HERO_COUNT || to < 0 || to >= HERO_COUNT) return;
-    float dur = std::max(0.08f, g.comboHandoffDur);
-    float u = clampf(1.0f - g.comboHandoffT / dur, 0.0f, 1.0f);
-    int dir = g.comboHandoffDir >= 0 ? 1 : -1;
-    float x0 = g.comboHandoffX - camX, y0 = g.comboHandoffY;
-    float xm = x0 + dir * 22.0f, xe = x0 + dir * 42.0f;
-    int cFrom = HEROES[from].color, cFrom2 = HEROES[from].color2;
-    int cTo = HEROES[to].color, cTo2 = HEROES[to].color2;
-    bool windFrom = (from == H_QYD || from == H_HZX);
-    bool windTo = (to == H_QYD || to == H_HZX);
-    bool fireTo = (to == H_WMQ || to == H_LYZ);
-    if (u < 0.5f) {
-        float p = u / 0.5f; float e = easeOut(p);
-        float sx = lerpf(x0, xm, e), sy = y0 - sinf(p * 3.14159f) * 6.0f;
-        for (int i = 0; i < 6; i++) {
-            float yy = y0 - 10.0f - i * 7.0f;
-            line(cr, sx - dir * (16.0f + i * 6.0f), yy, sx - dir * (46.0f + i * 11.0f), yy, i % 2 ? cFrom2 : cFrom, (i % 3 == 0) ? 2.0f : 1.2f, 0.35f + 0.25f * p);
+// 两人共用原有的 0.30 秒。交棒点两侧同时保留完整轮廓，落地后立即恢复操控。
+static void drawComboHandoffWorld(cairo_t* c,float camX){
+    int a=g.comboHandoffFrom,b=g.comboHandoffTo;
+    if(a<0||b<0||a>=HERO_COUNT||b>=HERO_COUNT)return;
+    if(g.comboHandoffT<=0 && (g.relayLanding<=0 || b!=g.active))return;
+    int dir=g.comboHandoffDir<0?-1:1;
+    unsigned ca=pixel::dye[a].scarf,cb=pixel::dye[b].scarf;
+    auto pose=[&](int id,int frame,float x,float y,float opacity){
+        cairo_save(c);cairo_translate(c,roundf(x),roundf(y));cairo_scale(c,2*dir,2);
+        pixel::blit(c,pixel::pose(id,frame),-pixel::footX,-pixel::footY,
+                    pixel::spriteW,pixel::spriteH,opacity);
+        cairo_restore(c);
+    };
+    if(g.comboHandoffT<=0){
+        float k=1-g.relayLanding/.22f;
+        float x=combo_landing_x()-camX,y=g.comboHandoffY;
+        for(int d:{-1,1})for(int j=0;j<4;j++){
+            float dx=d*(11+k*(16+j*7));
+            rect(c,x+dx-3,y-2-sinf(k*3.14f)*(4+j*2),7,3,j%2?cb:pixel::paper,1-k);
         }
-        for (int i = 3; i >= 1; i--) drawHeroSprite(cr, from, sx - dir * i * 7.0f, sy, dir, time * 2.6f, true, 1.36f, 0.16f + 0.05f * (3 - i), true, (uint32_t)cFrom, 0.0f);
-        drawHeroSprite(cr, from, sx, sy, dir, time * 2.6f, true, 1.40f, 1.0f, false, 0, 0.12f);
-        drawSlashArc(cr, sx + dir * 8.0f, sy - 20.0f, 46.0f + 10.0f * e, dir > 0 ? 0.0f : 3.14159f, 1.85f, dir, clampf(p, 0.0f, 0.95f), (uint32_t)cFrom, false, windFrom, 1.0f);
-        draw_text(cr, u8"起手", sx, y0 - 68.0f, 11.5f, (uint32_t)cFrom2, 0.95f, 700, 1, -1, -1, true, 0.72f);
-    } else {
-        float p = (u - 0.5f) / 0.5f; float e = easeOut(p);
-        float sx = lerpf(xm, xe, e), sy = y0 - sinf(p * 3.14159f) * 5.0f;
-        drawHeroSprite(cr, from, xm, y0, dir, time * 2.6f, true, 1.36f, 0.34f * (1.0f - p * 0.5f), true, (uint32_t)cFrom, 0.0f);
-        for (int i = 3; i >= 1; i--) drawHeroSprite(cr, to, sx - dir * i * 6.0f, sy, dir, time * 2.8f, true, 1.36f, 0.22f + 0.05f * (3 - i), true, (uint32_t)cTo, 0.0f);
-        drawHeroSprite(cr, to, sx, sy, dir, time * 2.8f, true, 1.40f, 1.0f, false, 0, 0.10f);
-        drawSlashArc(cr, sx + dir * 8.0f, sy - 20.0f, 48.0f + 12.0f * e, dir > 0 ? 0.0f : 3.14159f, 1.95f, dir, clampf(p, 0.0f, 0.95f), (uint32_t)cTo, fireTo, windTo, 1.0f);
-        for (int k = 0; k < 3; k++) {
-            float cx = lerpf(xm + dir * 10.0f, xe, fmodf(p * 1.5f + k * 0.33f, 1.0f));
-            tri(cr, cx, y0 - 34.0f, cx + dir * 10.0f, y0 - 40.0f, cx + dir * 10.0f, y0 - 28.0f, k == 1 ? 0xFFFFFF : cTo2, 0.62f);
-        }
-        draw_text(cr, u8"接力", sx, y0 - 68.0f, 11.5f, (uint32_t)cTo2, 0.95f, 700, 1, -1, -1, true, 0.72f);
+        for(int i=0;i<3;i++)rect(c,g.playerX-camX-6+i*2,g.playerY-51-7*k+i*2,12-i*4,2,cb,1-k);
+        return;
     }
-    // 中点交接闪击：双色斜线 + 楔形碎光（无圆圈）
-    float mid = 1.0f - fabsf(u - 0.5f) / 0.22f;
-    if (mid > 0.0f) {
-        float al = clampf(mid, 0.0f, 1.0f);
-        line(cr, xm - dir * 16.0f, y0 - 54.0f, xm + dir * 20.0f, y0 - 4.0f, (uint32_t)cFrom, 5.0f, 0.65f * al);
-        line(cr, xm + dir * 16.0f, y0 - 54.0f, xm - dir * 20.0f, y0 - 4.0f, (uint32_t)cTo, 5.0f, 0.65f * al);
-        line(cr, xm - dir * 14.0f, y0 - 54.0f, xm + dir * 22.0f, y0 - 4.0f, 0xFFFFFF, 1.8f, 0.9f * al);
-        for (int k = 0; k < 4; k++) {
-            float a = k * 1.5708f + 0.4f;
-            tri(cr, xm + cosf(a) * 8.0f, y0 - 28.0f + sinf(a) * 8.0f, xm + cosf(a) * 26.0f, y0 - 28.0f + sinf(a) * 16.0f, xm + cosf(a + 0.4f) * 12.0f, y0 - 28.0f + sinf(a + 0.4f) * 9.0f, k % 2 ? 0xFFFFFF : (k < 2 ? cFrom2 : cTo2), 0.8f * al);
-        }
+    float u=clampf(1-g.comboHandoffT/g.comboHandoffDur,0,1);
+    float x0=g.comboHandoffX-camX,y=g.comboHandoffY,end=combo_landing_x()-camX;
+    float p=clampf(u/.45f,0,1),q=clampf((u-.36f)/.64f,0,1);
+    float retreat=clampf((u-.5f)/.38f,0,1);
+    float cross=end-dir*29;
+    float ax=lerpf(x0,cross,easeOut(p))-dir*retreat*36,ay=y-5*sinf(p*3.14159f)-retreat*6;
+    // 第一人挥出武器后向后撤步，留给搭档一条从上方切入的路线。
+    if(retreat<1){
+        for(int i=0;i<4;i++)rect(c,ax-dir*(18+i*6),ay-12-i*4,10,2,ca,.75f*(1-retreat));
+        pose(a,retreat>0?12:8+std::min(3,int(p*4)),ax,ay,1-retreat);
     }
+    if(q<=0)return;
+    bool vault=b==H_LPY||b==H_WMQ||b==H_LYZ;
+    float arc=vault?37:21;
+    float bx=end-dir*(1-q)*26,by=y-(1-q)*44-arc*sinf(q*3.14159f);
+    if(b==H_FZX){
+        bx=end;
+        for(int j=0;j<5;j++)rect(c,bx-17,y-8-j*11,34,2,cb,1-q);
+    }
+    glow_ell(c,end,y,19,6,cb,q*.5f);
+    for(int i=1;i<=4;i++)rect(c,bx-dir*i*5,by-26-i*4,6,4,i%2?cb:0xffffff,.83f);
+    if(q>.39f){
+        float k=(q-.39f)/.61f;
+        drawSlashArc(c,bx,by-16,33+14*k,dir<0?3.14159f:0,2,dir,k,cb,vault,!vault,1);
+    }
+    pose(b,q<.4f?2:q<.61f?9:q<.87f?10:11,bx,by,1);
 }
+
 
 // ============================ 元气骑士式俯视方格战场 ============================
 // 战斗层完全替换旧横版布景：480×360 逻辑画面中铺开 16×12 个 24px 方格（384×288，标准 4:3）。
@@ -4022,14 +3631,14 @@ static void drawTopDownArenaAmbient(cairo_t* cr, int scene, float time) {
             break;
         }
         default: {
-            if (scene == SC_DRAGON_BRIDGE || scene == SC_IRON_ALLEY) {
+            if (scene == SC_DRAGON_BRIDGE) {
                 for (int i = 0; i < 34; i++) { float x = fmodf(i * 53.7f - time * 110.0f + 3000.0f, 540.0f) - 20.0f, y = fmodf(i * 37.1f + time * 330.0f + 3000.0f, 400.0f) - 20.0f; line(cr, x, y, x - 5.0f, y + 15.0f, 0xB8D4F0, 1.0f, 0.14f + (i % 3) * 0.04f); }
             } else if (scene == SC_TOWER_LIGHT_25) {
                 for (int i = 0; i < 8; i++) { float a = 0.16f + 0.12f * (0.5f + 0.5f * sinf(time * 1.7f + i * 1.2f)); uint32_t lc = i % 2 ? 0xFF3A5A : 0xA85AFF; line(cr, 80 + (i * 23) % 140, 86 + (i * 13) % 116, 392 - (i * 19) % 140, 94 + ((i * 37) + 44) % 112, lc, 1.1f, a * 0.7f); }
             } else if (scene == SC_TOWER_LIGHT_28 || scene == SC_TOWER_LIGHT_32) {
                 glow_radial(cr, 240, 180, 190, 0xFFFFFF, 0.10f + 0.03f * sinf(time * 1.2f));
                 for (int i = 0; i < 14; i++) { float x = 40 + fmodf(i * 77.0f + time * 12.0f, 400.0f), y = 70 + (i * 37) % 240; rect(cr, x, y, 1.5f, 1.5f, i % 3 ? 0xFFFFFF : 0x9FE8FF, 0.20f + 0.15f * sinf(time * 2.0f + i)); }
-            } else if (scene == SC_TOWER_DARK_11 || scene == SC_TOWER_DARK_22 || scene == SC_TOWER_DARK_34 || scene == SC_MANOR_CELLAR) {
+            } else if (scene == SC_TOWER_DARK_11 || scene == SC_TOWER_DARK_34 || scene == SC_MANOR_CELLAR) {
                 for (int i = 0; i < 4; i++) { float x = 62 + i * 118, y = 74 + (i % 2) * 14; glow_radial(cr, x, y, 34, scene == SC_MANOR_CELLAR ? 0xFFC060 : 0xFF3A2A, 0.14f + 0.10f * powf(std::max(0.0f, sinf(time * 2.0f + i * 1.5f)), 3.0f)); }
                 for (int i = 0; i < 18; i++) { float x = 40 + fmodf(i * 59.0f + time * 6.0f, 400.0f), y = 80 + fmodf(i * 41.0f + time * 4.0f, 240.0f); rect(cr, x, y, 1.5f, 1.5f, scene == SC_MANOR_CELLAR ? 0xFFE0A0 : 0xFF9A8A, 0.10f + 0.10f * sinf(time * 1.8f + i)); }
             } else if (scene == SC_MANOR_CAVE) {
@@ -4046,6 +3655,174 @@ static void drawTopDownArenaAmbient(cairo_t* cr, int scene, float time) {
         }
     }
     cairo_restore(cr);
+}
+
+static void pineCluster(cairo_t* cr,float x,float y,float h,uint32_t color) {
+    rect(cr,x-2,y-h*.65f,4,h*.65f,color);
+    for(int i=0;i<5;i++){
+        float r=(.062f+i*.036f)*h,top=y-h+.135f*i*h;
+        tri(cr,x,top,x-r,top+.36f*h,x+r,top+.36f*h,color);
+    }
+}
+static void bg_east_pine(cairo_t* cr) {
+    vbands(cr,0,0,528,360,0x08132D,0xAF513C,35);
+    glow_radial(cr,378,180,164,0xFF792C,.9f);
+    for(int k=0;k<3;k++)for(int i=0;i<24;i++)
+        pineCluster(cr,i*24-7*k,204+k*28,60+k*22+(i*47+k*11)%79,k==0?0x48283C:k==1?0x251D33:0x0B1324);
+    for(int i=0;i<18;i++){
+        float x=304+i*8, y=169+(i*17)%34;
+        tri(cr,x,y,x+6,y-(i*37)%66,x+15,y,0xFF7135,.83f);
+        glow_radial(cr,x,y,25,0xFF9A32,.55f);
+    }
+    for(int i=0;i<7;i++) pineCluster(cr,i*84,276,146+i*41%126,0x080F19);
+    rect(cr,0,247,528,113,0x0A1220);
+    for(int i=0;i<110;i++)rect(cr,i*71%540,246+i*13%59,6+i%16,1,0xF58A47,.16f);
+}
+static void bg_spillway(cairo_t* cr) {
+    vbands(cr,0,0,528,221,0x0E1E37,0x7F9FA1,34);
+    for(int i=0;i<22;i++){
+        int h=26+i*59%100, x=i*25;
+        rect(cr,x,187-h,23,h,0x24364D,.71f);
+        for(int j=0;j<h/9;j++)rect(cr,x+3+6*(j%3),189-h+j*9,3,2,0xFFDB9B,.55f);
+    }
+    rect(cr,0,116,528,17,0x111F31);
+    for(int x=0;x<530;x+=16)rect(cr,x,106,2,12,0x182840);
+    rect(cr,0,106,528,2,0x182840);
+    for(int x:{32,225,460}) {
+        rect(cr,x,128,26,101,0x1A2939); rect(cr,x-12,131,50,10,0x111F30);
+        tri(cr,x,102,x+20,102,x+88,222,0xFFFACC,.22f);
+        glow_radial(cr,x+10,102,35,0xFFFAB4,.48f);
+        rect(cr,x,100,20,4,0xFFFFCE);
+    }
+    vbands(cr,0,192,528,168,0x49697C,0x0D1926,24);
+    for(int i=0;i<240;i++) rect(cr,i*79%528,195+i*47%157,7+i%38,1,i%6?0x93CADC:0xFFD49A,.28f);
+    for(int i=0;i<8;i++)ell(cr,i*88,166+i%3*9,112,28,0xADCACC,.11f);
+    for(int x:{12,435}) { rect(cr,x,215,90,46,0x243445); rect(cr,x,215,90,5,0x57707D); }
+}
+static void bg_room207(cairo_t* cr) {
+    vbands(cr,0,0,528,360,0x171622,0x654839,28);
+    for(int i=0;i<450;i++)rect(cr,i*67%528,i*37%250,2+i%9,2+i%4,0xB49575,.09f);
+    rect(cr,0,24,528,9,0x151824);rect(cr,0,24,528,2,0x594641);
+    rect(cr,0,233,528,127,0x1C1820);
+    rect(cr,35,55,109,178,0x160F17);
+    rect(cr,39,60,100,173,0x382825);rect_o(cr,43,65,92,164,0x755648);
+    rect(cr,69,86,40,19,0xC99D61);
+    draw_text(cr,"207",78,88,12,0x22191A,1,800);
+    rect(cr,116,148,17,3,0xA78D66);
+    line(cr,258,0,258,59,0x0E0C15,2);
+    tri(cr,258,50,237,72,279,72,0x10111D);
+    glow_radial(cr,258,74,127,0xFFB853,.53f);rect(cr,242,71,32,4,0xFFF1BC);
+    for(int i=0;i<6;i++) rect(cr,298+29*i,165,3,59,0x191723);
+    rect(cr,294,159,162,8,0x211F29);rect(cr,292,173,170,27,0x7D7367);
+    rect(cr,302,167,42,10,0xB4A894); rect(cr,352,169,96,32,0x34475A);
+    rect(cr,450,84,3,136,0x71818E);rect(cr,419,84,41,3,0xA7A795);
+    rect(cr,415,91,19,29,0xB1C4BB,.6f);rect(cr,417,103,15,14,0xB1E3E2,.7f);
+    line(cr,424,120,424,148,0xC0CACA,1);line(cr,424,148,395,174,0xC0CACA,1);
+    rect(cr,154,180,135,12,0x301924);rect(cr,159,180,8,53,0x251724);rect(cr,277,180,8,53,0x251724);
+    rect(cr,174,127,87,52,0x0D1321);rect(cr,178,131,79,43,0x132838);
+    for(int i=0;i<14;i++)rect(cr,181+i*5,150-i*23%13,2,i*23%13+10,0x72E4DF,.64f);
+    glow_radial(cr,218,151,68,0x66DDE6,.27f);
+}
+
+// 在静态场地缓存里绘制建筑轮廓，动态预警单独绘制。
+static void story_architecture(cairo_t* cr,int scene) {
+    float l=g.arenaL-g.camX,r=g.arenaR-g.camX,t=g.arenaT,b=g.arenaB,cy=(b+t)/2;
+    if(scene>=SC_TOWER_LIGHT_25 && scene<=SC_TOWER_LIGHT_32) {
+        for(int i=0;i<12;i++){
+            float x=40*i;
+            vbands(cr,x,0,39,t-3,0x2E4B71,0xB9E7FA,14);
+            tri(cr,x+1,0,x+38,t-5,x+14,t-5,0xEBFBFF,.36f);
+            line(cr,x+4,0,x+4,t-4,0xFFFFFF,1,.63f);
+            rect(cr,x+2,t-7,34,3,0xF4FFFF);
+            rect(cr,x+16,t-2,7,2,i%2 ? 0xFF4666 : 0x19489C);
+        }
+        for(int side:{-1,1}) {
+            float x=side<0 ? l-12 : r+12;
+            for(float y=t;y<b-8;y+=24){
+                rect(cr,x-7,y,14,22,0x45617F);rect(cr,x-5,y+1,10,19,0xB4ECFA);
+                tri(cr,x-4,y+2,x-4,y+16,x+5,y+3,0xFFFFFF,.73f);
+            }
+        }
+        if(scene!=SC_TOWER_LIGHT_25)for(int k=0;k<3;k++) {
+            float radius=32+k*29;
+            circ_o(cr,240,cy,radius,0x49718F,1.3f,.35f);
+            for(int j=0;j<12;j++) {
+                float a=j*.523599f;
+                line(cr,240+cosf(a)*(radius-6),cy+sinf(a)*(radius-6),240+cosf(a)*radius,cy+sinf(a)*radius,0x446DA5,2,.44f);
+            }
+        }
+    } else if((scene>=SC_TOWER_DARK_11 && scene<=SC_TOWER_DARK_34) || scene==SC_MANOR_CELLAR) {
+        int light=scene==SC_TOWER_DARK_22 ? 0x8FFF9E : scene==SC_TOWER_DARK_11 ? 0xFF402D : 0xFFAD5F;
+        for(int i=0;i<4;i++) {
+            float y=t-14-i*14;
+            rect(cr,0,y,480,11,0x090D15);rect(cr,0,y+1,480,7,0x424047);rect(cr,0,y+2,480,1,0x907162);
+            for(int j=0;j<6;j++)rect(cr,17+j*84+i*8,y-1,5,12,0x191821);
+        }
+        for(int i=0;i<5;i++){
+            float x=36+i*102;
+            rect(cr,x-16,t-36,32,33,0x0E1018);rect_o(cr,x-16,t-36,32,33,0x6F6062);
+            for(int k=0;k<6;k++) rect(cr,x-12,t-31+4*k,24,2,0x413B41);
+            rect(cr,x-8,t-5,16,2,light);glow_radial(cr,x,t-3,47,light,.44f);
+        }
+        for(float x:{l+3,r-8}) for(float y=t+4;y<b-6;y+=13)line(cr,x,y+4,x+5,y,light,3,.52f);
+        if(scene==SC_TOWER_DARK_34)for(int i=0;i<150;i++) rect(cr,l+i*67%(int)(r-l),t+i*71%(int)(b-t),i%4+1,2,0x06070B,.48f);
+    } else if(scene==SC_SPILLWAY || scene==SC_IRON_ALLEY || scene==SC_KARST_MARKET) {
+        bool river=scene==SC_SPILLWAY;
+        if(river) {
+            vbands(cr,0,0,480,t,0x172537,0x57849A,16);
+            for(int i=0;i<20;i++)rect(cr,i*25,t-i*37%49-16,22,i*37%49+16,0x263C50);
+            rect(cr,0,t-21,480,10,0x0F1B26);
+            for(int x:{45,155,310,423}) {rect(cr,x,t-20,9,20,0x0C1926); glow_radial(cr,x,t-22,21,0xFFCB7F,.58f);}
+        } else {
+            for(int i=0;i<8;i++) {
+                int x=i*61;
+                rect(cr,x,t-44,58,42,0x171D29);
+                rect(cr,x+5,t-42,48,26,0x7D6953);
+                for(int j=0;j<4;j++)rect(cr,x+6+j*12,t-41,10,24,0xFFCE80,.43f+(i%2)*.27f);
+                rect(cr,x,t-17,58,12,i%2 ? 0x762F3D : 0x236064);
+                for(int j=0;j<5;j++)rect(cr,x+1+j*12,t-17,6,12,0xFFD4A5,.47f);
+                glow_radial(cr,x+26,t-12,36,0xFFBE7A,.27f);
+            }
+        }
+        for(int i=0;i<136;i++) {
+            float y=t+3+i*29%(int)(b-t-6);
+            rect(cr,l+i*59%(int)(r-l-16),y,3+i%12,1,i%3 ? 0xCBEEFF : 0xFFCA7C,.14f);
+        }
+    } else if(scene==SC_GLACIER_GATE || scene==SC_MANOR_CAVE) {
+        bool ice=scene==SC_GLACIER_GATE;
+        for(int i=0;i<50;i++){
+            int x=i*10-8, h=16+i*41%45;
+            tri(cr,x,0,x+23,0,x+6,h,ice ? 0x83BFE8 : 0x0A121E);
+            tri(cr,x,0,x+8,0,x+6,h,ice ? 0xDAFBFF : 0x27415A,.89f);
+        }
+        rect(cr,176,0,128,t,0x102035);
+        for(int side:{-1,1}){
+            float x=side<0 ? 181 : 243;
+            vbands(cr,x,0,56,t,0x395679,0x18293A,15);
+            line(cr,240+side*58,0,240+side*8,t-10,0x8DCEE2,2,.51f);
+            rect(cr,240+side*4,0,2,t,0xC9FAFF);
+            glow_radial(cr,240+side*5,t-10,47,0x76D0FF,.49f);
+        }
+        if(ice)for(int j=0;j<10;j++) {
+            float x=l+8+j*37,y=(j%2 ? b : t);
+            for(int k=0;k<5;k++){
+                float dx=((k+j*5)*29%36)-14,dy=(j%2?-1:1)*(6+(j*k)%11);
+                line(cr,x,y,x+dx,y+dy,0x214063,2,.6f);
+                line(cr,x+2,y,x+dx+2,y+dy,0xC7F6FF,1,.66f);
+                x+=dx; y+=dy;
+            }
+        }
+    } else if(scene==SC_EAST_PINE || scene==SC_PINE_HELIPAD) {
+        bool fire=scene==SC_EAST_PINE;
+        vbands(cr,0,0,480,t,0x131A31,fire?0xDC5425:0x6684AB);
+        for(int i=0;i<29;i++)pineCluster(cr,17*i,t,22+i*41%52,0x101526);
+        for(int i=0;i<10;i++)glow_radial(cr,25+i*48,t-4,20,fire?0xFF771B:0x94D7FF,.5f);
+        if(!fire) {
+            circ_o(cr,240,cy,80,0xF8F2C2,4,.37f);
+            for(int i:{-1,1})rect(cr,235+i*24,cy-36,10,72,0xF0E9CC,.5f);
+            rect(cr,221,cy-5,38,10,0xF0E9CC,.5f);
+        }
+    }
 }
 
 static void drawTopDownArena(cairo_t* cr, int scene, float time) {
@@ -4857,13 +4634,13 @@ static void ensure_arena_bg(int scene) {
     if (g_arenaBg && g_arenaBgScene == scene && g_arenaBgCols == g.arenaCols && g_arenaBgRows == g.arenaRows) return;
     if (g_arenaBg) { cairo_surface_destroy(g_arenaBg); g_arenaBg = nullptr; }
     g_arenaBgScene = scene; g_arenaBgCols = g.arenaCols; g_arenaBgRows = g.arenaRows;
-    g_arenaBg = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 960, 720);
+    g_arenaBg = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, (int)VIEW_W, (int)VIEW_H);
     cairo_t* c = cairo_create(g_arenaBg);
     cairo_set_operator(c, CAIRO_OPERATOR_SOURCE); cairo_set_source_rgba(c, 0, 0, 0, 1); cairo_paint(c);
     cairo_set_operator(c, CAIRO_OPERATOR_OVER);
-    cairo_scale(c, 2.0, 2.0);
     cairo_set_antialias(c, CAIRO_ANTIALIAS_NONE);
     drawTopDownArena(c, scene, 0.0f);
+    story_architecture(c,scene);
     cairo_destroy(c);
 }
 
@@ -5034,37 +4811,15 @@ static void drawArenaProp(cairo_t* cr, const ArenaProp& pr, const ArenaPalette& 
     rect_o(cr, x, y, w, h, 0xFFF0D0, 1.0f, 0.12f);
 }
 
-static void drawArenaPropsAndPickups(cairo_t* cr, float time) {
-    ArenaPalette P = arena_palette(g.sceneId);
-    // 出口/撤离点（先画地面光效，再画门框）
-    if (g.beatClearPending && g.exitGateActive) {
-        float ex = g.exitGateX - g.camX, ey = g.exitGateY;
-        uint32_t gc = g.exitGateOpen ? 0x7DFFB4 : 0xFFB050;
-        float pul = 0.7f + 0.3f * sinf(time * 5.0f);
-        glow_ell(cr, ex, ey, 38.0f, 18.0f, gc, 0.26f * pul);
-        rect(cr, ex - 18, ey - 22, 36, 44, 0x07100E, 0.82f);
-        rect_o(cr, ex - 18, ey - 22, 36, 44, gc, 2.6f, 0.90f);
-        for (int k = 0; k < 3; k++) {
-            float yy = ey - 14 + k * 12;
-            if (g.exitGateOpen) {
-                line(cr, ex - 8 + 2 * sinf(time * 6.0f + k), yy, ex + 8, yy + 5, 0xE8FFF4, 2.0f, 0.78f * pul);
-                line(cr, ex + 8, yy + 5, ex - 8, yy + 10, 0xE8FFF4, 2.0f, 0.78f * pul);
-            } else {
-                rect(cr, ex - 5, yy, 10, 9, 0x2A1C12, 0.9f);
-                rect_o(cr, ex - 5, yy, 10, 9, 0xFFB050, 1.4f, 0.8f);
-            }
-        }
-        for (int k = 0; k < 5; k++) {
-            float p = fmodf(time * 0.9f + k * 0.2f, 1.0f);
-            rect(cr, ex - 14 + k * 6.0f, ey + 24 - p * 28.0f, 2.0f, 7.0f, gc, 0.45f * (1.0f - p));
-        }
-        draw_text(cr, g.exitGateOpen ? u8"撤离点" : u8"闸门锁定", ex, ey - 35.0f, 9.0f, gc, 0.95f, 700, 1, -1, -1, true, 0.85f);
-    }
+#include "pixel_world.h"
+static void drawArenaPropsAndPickups(cairo_t* cr,float time){
+    ArenaPalette P=arena_palette(g.sceneId);
+    pixel::waypoints(cr,time);
     // 场景障碍/掩体
-    for (const auto& pr : g.props) drawArenaProp(cr, pr, P, time);
+    for(const auto& pr:g.props) if(pr.x<g.arenaR && pr.x+pr.w>g.camX-90 && pr.x<g.camX+570)drawArenaProp(cr,pr,P,time);
     // 回血补给
     for (const auto& pk : g.pickups) {
-        if (pk.taken) continue;
+        if(pk.taken||pk.x>g.arenaR)continue;
         float px = pk.x - g.camX, py = pk.y - 10.0f + sinf(time * 3.0f + pk.x) * 1.4f;
         uint32_t c1 = pk.kind == 0 ? 0x5AD8FF : (pk.kind == 1 ? 0xFF9A5A : 0x9AE8A8);
         uint32_t c2 = pk.kind == 0 ? 0xE8FBFF : (pk.kind == 1 ? 0xFFE0A0 : 0xE8FFF0);
@@ -5102,17 +4857,261 @@ static void drawArenaPropsAndPickups(cairo_t* cr, float time) {
     }
 }
 
+static void drawInterludeFloor(cairo_t* cr) {
+    float t=g.sceneT;
+    if (g.sceneId==SC_THRONE) abyssClock(cr,240,206,118,t,0.32f);
+    if (g.sceneId==SC_RESONANCE) {
+        for (int i=0;i<18;i++) for (int side : {-1,1}) {
+            float x=36+i*24, y=206+side*100;
+            line(cr,x,y,x+10,y+side*5,0xFB955B,3,0.67f);
+            if(i%3==0) line(cr,x,y,x+70,y+side*115,0xAC94AE,2,0.4f);
+        }
+    }
+    for (const auto& e : g.enemies) {
+        if (!e.alive || e.act<0) continue;
+        if(e.type == ET_DEADPOOL && e.variant == 3 && e.act == 0) {
+            line(cr,e.x-g.camX,e.y,e.aimX-g.camX,e.aimY,0xFF927A,1,0.6f);
+            circ_o(cr,e.aimX-g.camX,e.aimY,29,0xFF8069,1.5f,0.88f);
+        }
+        if(e.phaseId==BOSS_HUO) {
+            bool vertical=e.act==1;
+            float a=std::min(1.0f,e.actT/e.windupT);
+            float x=e.aimX-g.camX,y=e.aimY;
+            float l=g.arenaL-g.camX,r=g.arenaR-g.camX;
+            if(vertical) rect(cr,x-17,g.arenaT,34,g.arenaB-g.arenaT,0xFF694A,0.14f+a*0.18f);
+            else rect(cr,l,y-17,r-l,34,0xFF694A,0.14f+a*0.18f);
+            for(float v : {-17.f,17.f,17.f*(1-a),-17.f*(1-a)}) {
+                if(vertical) line(cr,x+v,g.arenaT,x+v,g.arenaB,0xFFB276,1.4f,0.86f);
+                else line(cr,l,y+v,r,y+v,0xFFB276,1.4f,0.86f);
+            }
+        } else if(e.phaseId==BOSS_REMNANT) {
+            auto dial=[&](float x,float y) {
+                x-=g.camX;
+                circ(cr,x,y,39,0xEA1832,0.22f);
+                abyssClock(cr,x,y,39,e.actT*4,0.92f);
+                circ_o(cr,x,y,39*(1-e.actT/e.windupT),0xFF6170,2,0.96f);
+            };
+            dial(e.aimX,e.aimY);
+            if(e.patIdx>1) dial(e.rewindX,e.rewindY);
+        }
+    }
+}
+// 利用原来的击破淡出时间完成接力，不暂停输入，也不增加结算等待。
+static void drawLastPass(cairo_t* cr,const Enemy& e) {
+    float t=e.deathT;
+    if(t>1.35f) return;
+    bool king=e.phaseId==BOSS_REMNANT;
+    float x=e.x-g.camX,y=e.y-(king ? 36 : 24), side=x>240 ? -1.f : 1.f;
+    float f=clampf(t/0.58f,0,1), fade=clampf((1.35f-t)*2,0,1);
+    float bx=x+side*176*(1-f), by=y-(king ? 10 : 32)*sinf(f*3.14159f);
+    if(king) {
+        abyssClock(cr,x,y,70,-t*2,fade*0.66f);
+        drawHeroSprite(cr,H_LHX,x+side*89,y+40,side<0?1:-1,0,false,1.45f,fade,false,0xFFD08C,0.25f);
+        if (t<0.58f) {
+            line(cr,x,y,x+side*67,y+7,0xFC2545,5,1);
+            tri(cr,x+side*78,y+9,x+side*60,y+1,x+side*59,y+12,0xFF9A76,1);
+        }
+    } else {
+        float d=std::max(0.f,t-0.58f)*45;
+        line(cr,x-d,y-24-d,x-d,y,0xC9E8FF,4,fade);
+        line(cr,x+d,y,x+2*d,y+20+d,0xC9E8FF,4,fade);
+    }
+    drawHeroSprite(cr,H_LPY,x+side*176,y+38,side<0?1:-1,1,true,1.4f,fade,false,0,0);
+    if (t<0.58f) {
+        line(cr,bx+side*34,by,bx,by,0xFFCA55,3,0.92f);
+        circ(cr,bx,by,8,0x131123);
+        circ_o(cr,bx,by,8,0xFFDC72,2,1);
+        line(cr,bx-7,by-3,bx+7,by+3,0xFFBC56,1,1);
+    } else {
+        float d=(t-0.58f)*115;
+        if(!king){
+            drawHeroSprite(cr,H_LJZ,x+side*(38-d),y+22,side<0?1:-1,1,true,1.35f,fade,true,0xBBEFFF,0);
+            line(cr,x-68,y+15,x+68,y-15,0xCFFAFF,3,fade);
+            line(cr,x-53,y-34,x+53,y+10,0xFAFDFF,2,fade);
+        }
+        for(int i=0;i<25;i++) {
+            float a=i*2.4f,u=x+d*cosf(a),v=y+d*sinf(a);
+            tri(cr,u,v,u+6*cosf(a),v+6*sinf(a),u+3,v-3,i%3 ? 0xFFF0AA : 0xFF495C,fade);
+        }
+    }
+}
+static void draw_story_floor(cairo_t* cr) {
+    const auto& c=g.story;
+    float px=g.playerX-g.camX,py=g.playerY,t=g.sceneT;
+    if(g.sceneId==SC_IRON_ALLEY || g.sceneId==SC_SPILLWAY) {
+        for(int i=0;i<49;i++) {
+            float x=480-fmodf(i*71+t*58,480),y=fmodf(i*37+t*190,360);
+            if(c.pureT>0 && hypotf(x-px,y-py+18)<61)continue;
+            line(cr,x,y,x-3,y+10,0xCCEFFF,1,.36f);
+        }
+    }
+    if(g.sceneId==SC_EAST_PINE)for(int i=0;i<54;i++){
+        float x=fmodf(73*i+t*31,480), y=360-fmodf(47*i+t*(31+i%38),360);
+        rect(cr,x,y,1.3f,3,0xFFA039,.68f);
+    }
+    if(g.sceneId==SC_TOWER_LIGHT_32)for(int i=0;i<12;i++) {
+        float a=t*.46f+i*.523599f;
+        float x=240+cosf(a)*88,y=206+sinf(a)*88;
+        line(cr,x-7*sinf(a),y+7*cosf(a),x+7*sinf(a),y-7*cosf(a),0xFFFFFF,4,.89f);
+    }
+    if(c.sweepT>0) {
+        StoryThreat kind=story_threat();
+        float k=1-c.sweepT/STORY_WARN,x=c.sweepX-g.camX,y=c.sweepY;
+        if(kind==ST_HEAT || kind==ST_FOG) {
+            float r=kind==ST_HEAT ? 35 : 63;
+            int co=kind==ST_HEAT ? 0xFF7936 : 0x94F59D;
+            circ(cr,x,y,r,co,.11f+.17f*k);
+            circ_o(cr,x,y,r,co,1.5f,.9f);
+            for(int i=0;i<7;i++) {
+                float a=i*.8976f+k;
+                ell_arc(cr,x,y,r*(1-k),r*(1-k),a,a+.64f,co,2,1);
+                if(kind==ST_FOG)ell(cr,x+cosf(a)*r*.58f,y+sinf(a)*r*.58f,27,14,co,.12f);
+            }
+        } else {
+            float x1,y1,x2,y2; story_line(x1,y1,x2,y2); x1-=g.camX; x2-=g.camX;
+            int co=kind==ST_GRID ? 0x613AEC : kind==ST_LIGHT ? 0xDB144D : 0xFF9D31;
+            cairo_save(cr);cairo_rectangle(cr,x1,g.arenaT,x2-x1,g.arenaB-g.arenaT);cairo_clip(cr);
+            line(cr,x1,y1,x2,y2,co,24,.09f+.13f*k);
+            line(cr,x1,y1,x2,y2,co,1+2*k,.89f);
+            for(float side:{-1.f,1.f}) {
+                float d=side*(1-k)*21;
+                line(cr,x1,y1+d,x2,y2+d,co,1,.85f);
+            }
+            for(int j=0;j<15;j++){
+                float f=fmodf(j+k*2,15)/15;
+                rect(cr,x1+(x2-x1)*f,y1+(y2-y1)*f-1,6,2,0xFFFFFF,.88f);
+            }
+            cairo_restore(cr);
+        }
+    }
+    if(c.pureT>0) {
+        circ(cr,px,py,60,0x9AFAFF,.112f);
+        circ_o(cr,px,py,60,0x5DC9E4,2,.72f);
+        for(int i=0;i<5;i++) {
+            float a=i*1.256637f+t*2.1f;
+            ell_arc(cr,px,py,60,60,a,a+1.02f,0xE2FFFF,1.8f,i<c.deflections?.97f:.23f);
+            if(i<c.deflections) circ(cr,px+60*cosf(a),py+60*sinf(a),2.5f,0xFFFFFF);
+        }
+    }
+    for(auto& e:g.enemies) if(e.alive && e.boss) {
+        float x=e.x-g.camX,y=e.y;
+        if(e.phaseId==BOSS_LINLI_2)for(int i=0;i<e.feeders;i++) {
+            float x0=221+i*19,y0=g.arenaT;
+            int co=e.exposed ? 0x46FFB7 : 0x7DDFFF;
+            line(cr,x0,y0,x,y,0x0F2248,4,.86f);line(cr,x0,y0,x,y,co,1.5f,.9f);
+            float u=fmodf(t*1.3f+.3f*i,1);
+            circ(cr,x0+(x-x0)*u,y0+(y-y0)*u,2.8f,0xFFFFFF);
+            rect(cr,x0-6,y0-12,12,15,0x14243A);
+            rect(cr,x0-4,y0-8,8,9,co);
+            if(!e.exposed) rect(cr,x0-7,y0-7,14,6,0x92A8C2);
+        }
+        if(g.overclockT>0 && g.stageIdx>=MANOR && e.act>=0 && e.actStep==0 &&
+           (e.act==13 || e.act==14 || e.act==16 || e.act==17 || e.act==19)) {
+            for(int i=0;i<4;i++) {
+                float a=i*1.5708f+.2f;
+                ell_arc(cr,e.aimX-g.camX,e.aimY,20,20,a,a+.89f,0xFFDD66,2,1);
+            }
+        }
+    }
+}
+static void draw_story_effects(cairo_t* cr) {
+    const auto& c=g.story;
+    float px=g.playerX-g.camX,py=g.playerY,t=g.sceneT;
+    if(c.bladeT>0) {
+        cairo_save(cr); cairo_translate(cr,c.bladeX-g.camX,c.bladeY-18);
+        cairo_rotate(cr,atan2f(c.bladeFromY-g.playerY,c.bladeFromX-g.playerX)+(c.bladeReturning ? 3.14159f : 0));
+        for(int i=-1;i<=1;i++) line(cr,-53,i*3,-6,i*2,0xA2EFFF,1,.55f);
+        line(cr,-11,0,18,0,0x387399,5);line(cr,-10,-1,19,-1,0xF2FFFF,2);
+        tri(cr,17,-2,24,-2,17,2,0xFFFFFF);
+        rect(cr,-19,-2,10,4,0x132B44);rect(cr,-20,-2,3,4,0xDFB16C);cairo_restore(cr);
+    }
+    if(c.pureT>0) {
+        ell_arc(cr,px,py,60,68,3.14f,6.28f,0xD6FFFF,1.4f,.72f);
+        for(int i=0;i<14;i++) {
+            float a=i*.4488f+t*2;
+            line(cr,px+60*cosf(a),py+60*sinf(a),px+66*cosf(a),py+66*sinf(a)-4,0xB3FFFF,1,.69f);
+        }
+    }
+    if(c.bloodT>0 && g.active==H_QYD) {
+        glow_radial(cr,px,py-33,20,0xFF9126,.66f);
+        line(cr,px-6,py-33,px+6,py-33,0xFFF284,2);
+        for(int i=0;i<3;i++)ell_arc(cr,px,py-12,28+i*5,14+i*5,t*6+i*2,t*6+i*2+1.6f,0xFFBA3C,1.5f,.85f);
+    }
+    for(const auto& e:g.enemies) if(e.boss && e.alive) {
+        float x=e.x-g.camX,y=e.y-42;
+        if(e.openingT>0) {
+            for(int sign:{-1,1}){
+                line(cr,x+sign*14,y-9,x+sign*6,y,0xFFE39B,3);
+                line(cr,x+sign*14,y+9,x+sign*6,y,0xFFE39B,3);
+            }
+            if(e.type==ET_BLIND_BEAST)for(int i=0;i<17;i++){
+                float a=i*2.4f+6*t;
+                rect(cr,x+cosf(a)*30,y+sinf(a)*11,4,3,0x0D0D12,.94f);
+            }
+        } else if(e.type==ET_ZHANG_MIRROR && e.mirrorCount>0) {
+            for(int i=0;i<std::min(3,e.mirrorCount);i++) {
+                float a=t*2+i*2.0944f,u=x+cosf(a)*34,v=y+sinf(a)*24;
+                tri(cr,u,v-10,u-7,v+5,u+5,v+7,0xF6D277);
+                tri(cr,u,v-10,u,v+2,u+5,v+7,0xFFFCEC);
+            }
+        }
+    }
+}
+
+static void drawCombatCues(cairo_t* cr) {
+    float px=g.playerX-g.camX;
+    if(g.active==H_CSJ) for(int i=0;i<g.haste;++i) {
+        float x=px-(18+i*6)*g.playerFacing;
+        line(cr,x,g.playerY-8,x-6*g.playerFacing,g.playerY-3,0x78FFBE,2,0.95f);
+    }
+    if(g.redQteFxKind==1 && g.redQteFxT>0.41f) {
+        glow_radial(cr,px,g.playerY-31,16,0xFFBD33,0.7f);
+        line(cr,px-15,g.playerY-31,px+15,g.playerY-31,0xFFEB92,1.4f,1);
+    }
+    for(const auto& z:g.zones) if(!z.dead && z.kind==ZK_WIND_EYE && z.age>=1.25f) {
+        for(int i=0;i<3;++i) {
+            float a=g.sceneT*5+i*2.094f;
+            ell_arc(cr,z.x-g.camX,z.y,z.radius*0.7f,z.radius*0.4f,a,a+1,0xFFE697,2,0.95f);
+        }
+    }
+    if(g.riposteT>0) {
+        float x=g.playerX-g.camX;
+        for(int s : {-1,1}) line(cr,x+s*7,g.playerY-55,x+s*16,g.playerY-61,0xFFD575,3,0.96f);
+    }
+    for(const auto& e:g.enemies) {
+        if(!e.alive && (e.phaseId==BOSS_HUO || e.phaseId==BOSS_REMNANT)) drawLastPass(cr,e);
+        if(!e.alive) continue;
+        float x=e.x-g.camX, y=e.y-21;
+        for(int i=0;i<e.timeCuts;i++) {
+            float u=x+(i-1)*7;
+            line(cr,u-6,y+10,u+6,y-10,0x122C47,4,0.8f);
+            line(cr,u-6,y+10,u+6,y-10,0xC2FAFF,2,1);
+        }
+    }
+    if(g.overclockT<=0 && g.sonarT<=0) return;
+    for(const auto& p:g.projs) {
+        float t=predicted_impact(p);
+        if(t<=0) continue;
+        float x=p.x-g.camX, y=p.y-15;
+        for(int i=1;i<7;i++) {
+            float u=t*i/7;
+            rect(cr,x+p.vx*u-1,y+p.vy*u-1,2,2,0x89F9FF,0.9f);
+        }
+        circ_o(cr,x+p.vx*t,y+p.vy*t,5,0x9FEBFF,1,0.75f);
+    }
+}
+
+#include "pixel_encounter.h"
 static void renderWorldPixels(cairo_t* cr) {
-    // 旧横版布景已从战斗画面中完全移除：静态房间缓存 + 每帧动态氛围
-    ensure_arena_bg(g.sceneId);
-    cairo_save(cr);
-    cairo_set_source_surface(cr, g_arenaBg, 0, 0);
-    cairo_paint(cr);
-    cairo_restore(cr);
-    drawTopDownArenaAmbient(cr, g.sceneId, (float)g.sceneT);
+    pixel::landscape(cr);
     drawArenaPropsAndPickups(cr, (float)g.time);
+    drawInterludeFloor(cr);
+    draw_story_floor(cr);
+    pixel::arenaCue(cr);
     drawZonesFloor(cr, g.camX, (float)g.time);
     drawLiuGuardFloor(cr, g.camX, (float)g.time);
+    auto behind=[](FxKind k){return k==FXK_PILLAR||k==FXK_BURST||k==FXK_SIGIL;};
+    for(const auto& f:g.fxs)if(f.delay<=0&&behind(f.kind))drawFxEntityPixel(cr,f,g.camX,(float)g.time);
     // 残影
     for (auto& gh : g.ghosts) {
         uint32_t tint = gh.mode == 1 ? (uint32_t)gh.color : HEROES[(int)clampf((float)gh.hero, 0.0f, (float)(HERO_COUNT - 1))].color;
@@ -5122,7 +5121,10 @@ static void renderWorldPixels(cairo_t* cr) {
     // 角色与敌人按 Y 排序
     struct Actor { float y; int idx; };
     std::vector<Actor> actors;
-    actors.push_back({ g.playerY, -1 });
+    bool inVortex=false;
+    for(const auto& z:g.zones)if(!z.dead&&z.fromPlayer&&(z.kind==ZK_WIND_EYE||z.kind==ZK_FIRESTORM)&&
+        dist2(z.x,z.y,g.playerX,g.playerY)<z.radius+18)inVortex=true;
+    if(!inVortex)actors.push_back({g.playerY,-1});
     for (int i = 0; i < (int)g.enemies.size(); i++) {
         Enemy& e = g.enemies[i];
         if (!e.alive && e.deathT > (e.boss ? 2.8f : 1.0f)) continue;
@@ -5130,22 +5132,30 @@ static void renderWorldPixels(cairo_t* cr) {
     }
     std::stable_sort(actors.begin(), actors.end(), [](const Actor& a, const Actor& b) { return a.y < b.y; });
     for (auto& ac : actors) {
-        if (ac.idx < 0) { if (g.comboHandoffT <= 0.0f) drawPlayerPixel(cr); }
+        if (ac.idx < 0) { if (g.comboHandoffT <= 0.0f && g.relayLanding<=0) drawPlayerPixel(cr); }
         else { Enemy& e = g.enemies[ac.idx]; drawEnemyEntity(cr, e, e.x - g.camX, e.y, (float)g.time); }
     }
-    drawComboHandoffWorld(cr, g.camX, (float)g.time);
     drawLiuGuardBody(cr, g.camX, (float)g.time);
     drawRedQteWorld(cr, g.camX, (float)g.time);
     drawZonesAir(cr, g.camX, (float)g.time);
-    for (auto& p : g.projs) drawProjectilePixel(cr, p, g.camX, (float)g.time);
-    for (auto& f : g.fxs) if (f.delay <= 0.0f) drawFxEntityPixel(cr, f, g.camX, (float)g.time);
+    for (auto& p : g.projs) if(p.fromPlayer)drawProjectilePixel(cr, p, g.camX, (float)g.time);
+    for (auto& f : g.fxs) if (f.delay <= 0.0f&&!behind(f.kind)) drawFxEntityPixel(cr, f, g.camX, (float)g.time);
     for (auto& p : g.parts) if (p.kind < 3) drawParticlePixel(cr, p, g.camX);
     for (auto& p : g.parts) if (p.kind >= 3) drawParticlePixel(cr, p, g.camX);
+    drawCombatCues(cr);
+    draw_story_effects(cr);
+    pixel::cast(cr);
+    if(inVortex&&g.comboHandoffT<=0&&g.relayLanding<=0)drawPlayerPixel(cr);
+    pixel::hitCue(cr);
+    for(auto& p:g.projs)if(!p.fromPlayer)drawProjectilePixel(cr,p,g.camX,(float)g.time);
+    // 落地时绘制在连携残留的火柱和刀芒之上，避免新角色被完全挡住。
+    if(g.relayLanding>0 && g.comboHandoffT<=0)drawPlayerPixel(cr);
+    drawComboHandoffWorld(cr,g.camX);
     drawWorldTextsPixel(cr, g.camX);
     // 时间零视觉：冷蓝、钟面环、静止光尘
     if (g.timeZeroT > 0.0f) {
         float a = clampf(g.timeZeroT / 0.6f, 0.0f, 1.0f);
-        rect(cr, 0, 0, 480, 360, 0x6A9AD8, 0.13f * a);
+        rect(cr, -80, 0, 640, 360, 0x6A9AD8, 0.13f * a);
         glow_radial(cr, 240, 180, 300, 0x8FC8FF, 0.12f * a);
         for (int i = 0; i < 3; i++) {
             float rx = 110 + i * 60 + 6 * sinf((float)g.time * 1.3f + i); float ry = rx * 0.46f;
@@ -5154,7 +5164,7 @@ static void renderWorldPixels(cairo_t* cr) {
         }
         ell_arc(cr, 240, 180, 190, 88, 0, 6.28318f, 0xE8F6FF, 1.0f, 0.25f * a);
         for (int i = 0; i < 26; i++) { float px = fmodf(i * 71.3f + sinf((float)g.time * 0.4f + i) * 40.0f, 480.0f), py = fmodf(i * 43.7f + cosf((float)g.time * 0.3f + i * 1.7f) * 30.0f, 360.0f); rect(cr, px, py, 1.4f, 1.4f, 0xD8F0FF, 0.35f + 0.3f * sinf((float)g.time * 2 + i)); }
-        drawVignettePixels(cr, 0.45f);
+
     }
     // 濒死红边
     float sharedFrac = g.sharedMaxHp > 0.01f ? (g.sharedHp / g.sharedMaxHp) : 1.0f;
@@ -5164,9 +5174,9 @@ static void renderWorldPixels(cairo_t* cr) {
         cairo_pattern_add_color_stop_rgba(pat, 0, 0.8, 0.08, 0.08, 0);
         cairo_pattern_add_color_stop_rgba(pat, 0.6, 0.8, 0.08, 0.08, 0.06f * pul);
         cairo_pattern_add_color_stop_rgba(pat, 1, 0.8, 0.05, 0.05, 0.46f * pul);
-        cairo_set_source(cr, pat); cairo_rectangle(cr, 0, 0, 480, 360); cairo_fill(cr); cairo_pattern_destroy(pat);
+        cairo_set_source(cr, pat); cairo_rectangle(cr, -80, 0, 640, 360); cairo_fill(cr); cairo_pattern_destroy(pat);
     }
-    drawVignettePixels(cr, 0.46f);
+    pixel::shade(cr,-80,296,640,64,0,.44f);
 }
 
 // ============================ 对话阵容布局 ============================
@@ -5176,130 +5186,87 @@ static int compute_cast_layout(const std::vector<int>& cast, std::vector<CastPos
     out.clear();
     bool liuLying = g.liuFallen && cast_has(cast, H_LHX);
     std::vector<int> list;
-    for (int c : cast) if (c >= 0 && c < HERO_COUNT) { if (c == H_LHX && liuLying) continue; list.push_back(c); }
-    int n = (int)list.size();
-    float centerX = liuLying ? 284.0f : 240.0f;
-    float span = liuLying ? 300.0f : 392.0f;
-    float gap = n <= 1 ? 0.0f : std::min(span / (float)(n - 1), 96.0f);
-    float scale, baseY;
-    if (n <= 1) { scale = 2.25f; baseY = 300.0f; }
-    else if (n == 2) { scale = 2.05f; baseY = 298.0f; gap = std::min(gap, 168.0f); }
-    else if (n == 3) { scale = 1.92f; baseY = 297.0f; }
-    else if (n <= 5) { scale = 1.78f; baseY = 295.0f; gap = std::min(gap, 88.0f); }
-    else if (n == 6) { scale = 1.68f; baseY = 287.0f; gap = std::min(gap, 68.0f); }
-    else { scale = 1.56f; baseY = 286.0f; gap = std::min(gap, 56.0f); }
-    float startX = centerX - gap * (n - 1) * 0.5f;
-    for (int i = 0; i < n; i++) {
-        CastPos cp; cp.hero = list[i]; cp.x = startX + gap * i; cp.y = baseY + ((i % 2) ? 3.0f : 0.0f) + (n >= 6 ? sinf((float)i * 1.7f) * 2.0f : 0.0f);
-        cp.scale = scale; cp.lying = false; out.push_back(cp);
+    for(int c:cast){
+        if(c<0||c>=SP_COUNT||c==SP_NARR||(c==H_LHX&&liuLying))continue;
+        if(c==SP_HUO&&g.beatIdx==2)continue;
+        if(c==SP_REN&&g.sceneId==SC_THRONE)continue;
+        if(std::find(list.begin(),list.end(),c)==list.end())list.push_back(c);
     }
-    if (liuLying) { CastPos cp; cp.hero = H_LHX; cp.x = 98.0f; cp.y = 300.0f; cp.scale = 1.9f; cp.lying = true; out.push_back(cp); }
+    int n=int(list.size());
+    float gap=n<=1?0:std::min(128.f,(liuLying?310.f:400.f)/(n-1));
+    float scale=n<=3?4.f:n<=6?3.f:2.f;
+    float start=(liuLying?284:240)-(n-1)*gap*.5f;
+    for(int i=0;i<n;i++)out.push_back({list[i],start+i*gap,220.f+4*(i%2),scale,false});
+    if(liuLying)out.push_back({H_LHX,73,223,3.f,true});
     return (int)out.size();
 }
 static void drawLyingLiu(cairo_t* cr, float x, float y, float scale, float alpha) {
-    cairo_save(cr); cairo_translate(cr, x, y); cairo_scale(cr, scale, scale);
-    ell(cr, 0, 2, 34, 8, 0x05060A, 0.42f * alpha);
-    // 横卧的青铜回响：Carhartt 夹克与少白头
-    // 双腿向左
-    rect(cr, -32, -10, 24, 7, 0x252832, alpha); rect(cr, -35, -8, 6, 6, 0xECECF0, alpha); rect(cr, -24, -9, 3, 7, 0x3E3024, alpha * 0.8f);
-    rect(cr, -30, -14, 22, 6, 0x3E3024, alpha * 0.8f);
-    // 躯干
-    rect(cr, -10, -20, 26, 17, 0x5A4634, alpha); rect(cr, -10, -20, 26, 4, 0x7A6248, alpha);
-    rect(cr, -2, -19, 10, 6, 0x3E3024, alpha); rect(cr, 0, -18, 4, 3, 0xD8B878, alpha);
-    rect(cr, 6, -14, 12, 4, 0x493826, alpha);
-    // 头（右侧）
-    rect(cr, 13, -20, 12, 11, 0xE8BA92, alpha);
-    for (int i = 0; i < 6; i++) tri(cr, 14 + i * 2.0f, -20, 17 + i * 2.0f, -20, 15 + i * 2.0f + (i % 2 ? 1.5f : -0.8f), -25 - (i % 2) * 1.5f, 0xE8ECF4, alpha);
-    rect(cr, 22, -17, 4, 3, 0x101015, alpha * 0.85f); rect(cr, 16, -17, 4, 3, 0x101015, alpha * 0.85f); rect(cr, 20, -17, 1, 2, 0x101015, alpha * 0.85f);
-    rect(cr, 22, -13, 3, 1, darker(0xE8BA92, 0.3f), alpha);
-    // 手臂垂下
-    rect(cr, -6, -8, 14, 5, 0x493826, alpha); rect(cr, 8, -6, 5, 5, 0xE8BA92, alpha);
-    // 青铜碎片
-    for (int i = 0; i < 9; i++) { float sx2 = -38 + i * 9.5f + sinf(i * 2.1f) * 4; float sy2 = -24 - (i % 3) * 3.0f; tri(cr, sx2, sy2, sx2 + 5, sy2 + 2, sx2 + 2, sy2 - 3, 0xD9A05A, alpha * 0.8f); }
+    cairo_save(cr);cairo_translate(cr,x-8*scale,y-6*scale);cairo_rotate(cr,1.5707963);
+    pixel::actor(cr,H_LHX,0,0,scale,1,0,alpha);
     cairo_restore(cr);
 }
+#include "pixel_stage.h"
 static void renderDialoguePixels(cairo_t* cr) {
     float off = -24.0f + sinf(g.sceneT * 0.28f) * 3.5f;
-    paintBg(cr, g.sceneId, off);
+    pixel::blit(cr,g_bg[g.sceneId],off,-58,BGW,344);
     drawSceneAtmosphere(cr, g.sceneId, g.sceneT, off, false);
     if (g.dlgId < 0 || g.dlgId >= (int)DIALOGUES.size()) return;
     const auto& cast = DIALOGUES[g.dlgId].cast;
     const auto& lines = DIALOGUES[g.dlgId].lines;
     int speaker = (g.dlgLine >= 0 && g.dlgLine < (int)lines.size()) ? lines[g.dlgLine].speaker : SP_NARR;
-    // Boss / 张子牧 背景立绘
-    if (cast_has(cast, SP_REN)) {
-        Enemy tmp; tmp.type = ET_REN; tmp.facing = -1; tmp.animT = (float)g.time; tmp.alive = true;
-        tmp.phaseId = g.dlgId == DLG_TIME_INTRO || g.dlgId == DLG_LJZ_RISES ? BOSS_REN_3 : BOSS_REN_2;
-        drawRenSprite(cr, tmp, 388, 302, 0.42f, 0.0f);
-        rect(cr, 0, 0, 480, 360, 0x080512, 0.18f);
-    }
-    if (cast_has(cast, SP_ZHANG)) {
-        Enemy tmp; tmp.type = ET_ZHANG; tmp.facing = -1; tmp.animT = (float)g.time; tmp.alive = true;
-        drawZhangSprite(cr, tmp, 392, 106, 1.0f, 0.0f);
-        // 铁桥栏杆前景阴影
-        rect(cr, 340, 104, 80, 3, 0x2A221E, 0.85f);
-    }
-    if (cast_has(cast, SP_MIAO)) {
-        // 苗恒溪：高挑黑色风衣剪影
-        float bob = sinf((float)g.time * 1.2f) * 0.8f;
-        cairo_save(cr); cairo_translate(cr, 418, 116 + bob);
-        line(cr, 0, 0, 0, 54, 0x7A9AC0, 2.0f, 0.20f);
-        poly(cr, (const float[]){ -14, 96, -10, 34, -3, 22, 8, 22, 15, 34, 20, 96 }, 6, 0x070C16, 0.96f);
-        poly(cr, (const float[]){ -4, 96, -2, 28, 7, 28, 9, 96 }, 4, 0x0C121E, 0.98f);
-        rect(cr, -3, 28, 8, 12, 0xE4C2AC, 0.95f); rect(cr, -5, 14, 12, 16, 0xE8C8B2, 0.95f);
-        poly(cr, (const float[]){ -8, 10, 10, 8, 14, 30, 12, 56, 8, 42, 7, 22, -5, 22, -7, 48, -11, 58, -9, 24 }, 10, 0x0A0C14, 0.98f);
-        glow_radial(cr, 9, 56, 14, 0x9FD8FF, 0.30f);
-        line(cr, 16, 40, 26, 90, 0x3A2A1A, 3.0f, 0.85f); // 黑漆刀鞘
+    if (g.sceneId >= SC_HIGHWAY && g.sceneId <= SC_THRONE) upwardRain(cr, g.sceneT);
+    if (g.sceneId == SC_THRONE && g.beatIdx==0) abyssClock(cr,240,129,101,g.sceneT,0.78f);
+    // 合照随对白褪色，归途才重新出现。八人和终章的队列相同。
+    bool lostPhoto = g.stageIdx==INTERLUDE && g.beatIdx==0 && g.dlgLine>=1 && g.dlgLine<=4;
+    bool foundPhoto = g.sceneId==SC_MORNING && g.beatIdx==0 && g.dlgLine>=2;
+    if (lostPhoto || foundPhoto) {
+        const int friends[] = {H_CSJ,H_HZX,H_LPY,H_LHX,H_WMQ,H_QYD,H_LJZ,H_FZX};
+        cairo_save(cr); cairo_translate(cr,240,94); cairo_rotate(cr,-0.055);
+        rect(cr,-108,-45,225,104,0x030610,0.68f);
+        rect(cr,-112,-49,224,104,0xF0E6CF);
+        rect(cr,-106,-43,212,84,0x374859);
+        glow_radial(cr,2,-10,88,0xFCAC6A,0.45f);
+        for(int i=0;i<8;i++) {
+            float x=-87.5f+i*25;
+            float a=1;
+            if (friends[i]==H_LHX && lostPhoto) {
+                a=g.dlgLine==1 ? 1 : g.dlgLine==2 ? clampf(1-g.beatT*1.8f,0,1) : 0;
+                rect(cr,x-8,5,16,24,0x1A1C2C);
+                rect(cr,x-10,19,20,3,0xA27A56);
+            }
+            pixel::actor(cr,friends[i],x,25,1.5f,i<4?1:-1,0,a);
+        }
         cairo_restore(cr);
-        rect(cr, 0, 0, 480, 360, 0x080C16, 0.10f);
     }
-    if (cast_has(cast, SP_LIN)) {
-        // 林力：宽厚皮衣与蓝白雷瞳
-        float bob = sinf((float)g.time * 1.0f) * 0.8f;
-        cairo_save(cr); cairo_translate(cr, 392, 138 + bob);
-        poly(cr, (const float[]){ -34, 100, -26, 44, -12, 28, 16, 28, 32, 44, 40, 100 }, 6, 0x101218, 0.96f);
-        poly(cr, (const float[]){ -8, 100, -5, 34, 10, 34, 13, 100 }, 4, 0x0A0E14, 0.96f);
-        ell(cr, 2, 18, 15, 13, 0xD8B090, 0.98f); rect(cr, -13, 8, 30, 10, 0x16161A, 0.98f);
-        rect(cr, -8, 18, 6, 2.5f, 0x8AE8FF, 0.96f); rect(cr, 6, 18, 6, 2.5f, 0x8AE8FF, 0.96f);
-        glow_radial(cr, -5, 19, 14, 0x8AE8FF, 0.5f); glow_radial(cr, 9, 19, 14, 0x8AE8FF, 0.5f);
-        rect(cr, -2, 30, 8, 2, 0x5A3028, 0.8f);
-        // 1.2m 深黑炼金直刀
-        line(cr, 22, 58, 76, 30, 0x05070A, 6.0f, 0.96f); line(cr, 24, 57, 76, 30, 0x8AE8FF, 1.2f, 0.55f);
-        glow_radial(cr, 62, 38, 28, 0x5AB8FF, 0.26f);
+    if (g.sceneId==SC_INVERTED && g.stageIdx==INTERLUDE+1 && g.beatIdx==2) {
+        float f=fabsf(fmodf(g.sceneT,3.0f)-1.5f)/1.5f;
+        drawHeroSprite(cr,H_LHX,240,147,1,0,false,1.85f,0.9f,false,0,0.34f);
+        float x=240+142*f;
+        line(cr,x,114,x+75,85,0xFF3552,3,1);
+        tri(cr,x-8,117,x+10,103,x+14,114,0xFF9056,1);
+        glow_radial(cr,x,114,23,0xFF302A,0.7f);
+        abyssClock(cr,240,109,53,-3*f,0.65f);
+    }
+    if (g.sceneId == SC_MORNING && g.beatIdx==1) {
+        for (int i=0; i<4; ++i) {
+            float x=174+44*i;
+            if (i<3) abyssClock(cr,x,93,18,-g.sceneT,0.95f);
+            else {
+                circ(cr,x,93,18,0x131526); circ_o(cr,x,93,18,0x768099,2,1);
+                line(cr,x-10,80,x+3,94,0x8593AB,1);
+                line(cr,x+3,94,x-4,110,0x8593AB,1);
+                line(cr,x+3,94,x+16,88,0x8593AB,1);
+            }
+        }
+    }
+    if(cast_has(cast,SP_REN)&&g.sceneId==SC_THRONE){
+        cairo_save(cr);cairo_translate(cr,250,147);cairo_scale(cr,2,2);
+        drawHound(cr,0,0,-1,g.sceneT,.92f,true,0);cairo_restore(cr);
+    }
+    if(g.dlgLine>=0 && g.dlgLine<int(lines.size())){
+        cairo_save(cr);cairo_translate(cr,0,-12);
+        drawDialogueCast(cr,cast,lines,speaker);
         cairo_restore(cr);
-        rect(cr, 0, 0, 480, 360, 0x060810, 0.12f);
-    }
-    std::vector<CastPos> pos; compute_cast_layout(cast, pos);
-    // 发言者脚下光晕
-    for (auto& cp : pos) {
-        if (cp.hero == speaker && !cp.lying) {
-            glow_ell(cr, cp.x, cp.y, 30, 9, HEROES[cp.hero].color, 0.35f);
-            ell_arc(cr, cp.x, cp.y, 28, 8, 0, 6.28318f, HEROES[cp.hero].color2, 1.6f, 0.55f);
-        }
-    }
-    std::vector<CastPos> sorted = pos;
-    std::stable_sort(sorted.begin(), sorted.end(), [](const CastPos& a, const CastPos& b) { return a.y < b.y; });
-    for (auto& cp : sorted) {
-        if (cp.lying) {
-            drawLyingLiu(cr, cp.x, cp.y, cp.scale, 0.95f);
-            continue;
-        }
-        bool cur = cp.hero == speaker;
-        float alpha = cur ? 1.0f : 0.86f;
-        if (!cur) {
-            // 未发言者略微压暗（覆盖一层半透明深蓝）
-        }
-        // 呼吸 / 轻微摇摆
-        float bob = sinf((float)g.time * 1.6f + cp.hero * 1.3f) * 0.6f;
-        drawHeroSprite(cr, cp.hero, cp.x, cp.y + bob, (cp.hero % 2 == 0) ? 1 : 1, (float)g.time + cp.hero * 1.9f, false, cp.scale, alpha, false, 0, 0);
-        if (!cur) {
-            // 以透明深色覆盖该角色区域制造景深（简单用暗色矩形淡入 alpha 低）
-            cairo_save(cr); cairo_rectangle(cr, cp.x - 22 * cp.scale, cp.y - 42 * cp.scale, 46 * cp.scale, 44 * cp.scale);
-            col(cr, 0x050812, 0.16f); cairo_fill(cr); cairo_restore(cr);
-        } else {
-            // 发言者高亮
-            glow_radial(cr, cp.x, cp.y - 28 * cp.scale, 26 * cp.scale, HEROES[cp.hero].color, 0.12f);
-        }
     }
     // 前景粒子（雨、叶、余烬）
     for (auto& p : g.parts) if (p.kind >= 3) drawParticlePixel(cr, p, 0.0f);
@@ -5500,7 +5467,7 @@ static void fx_leiyin_draw(cairo_t* cr, float t, float D, float k) {
             float da = ep(k, 0.5f, 0.58f) * (1.0f - ep(k, 0.64f, 0.8f));
             Enemy tmp; tmp.type = ET_WYVERN; tmp.facing = 1; tmp.animT = t * 2.0f; tmp.alive = true; tmp.hp = 1; tmp.maxHp = 2; tmp.phaseId = BOSS_WYVERN;
             float pushX = 370 + ep(k, 0.5f, 0.8f) * 30.0f;
-            drawWyvernSprite(cr, tmp, pushX, 300, da * 0.85f, ep(k, 0.5f, 0.66f) * 0.8f);
+            drawWyvernSprite(cr,tmp, pushX, 300, da * 0.85f, ep(k, 0.5f, 0.66f) * 0.8f);
             // 碎裂光点
             for (int i = 0; i < 34; i++) {
                 float a = i * 2.1f, ph = fmodf(t * (0.8f + (i % 5) * 0.12f) + i * 0.17f, 1.0f);
@@ -5954,7 +5921,7 @@ static void fx_zhang_slash_draw(cairo_t* cr, float t, float D, float k) {
         // A/B：铁桥上的张子牧与下方曲以达
         float split = ep(k, 0.44f, 0.5f);
         float za = 1.0f - ep(k, 0.44f, 0.5f) * 0.25f;
-        drawZhangSprite(cr, zhang, 372, 106, za, 0);
+        drawZhangSprite(cr,zhang, 372, 106, za, 0);
         // 张子牧的嘲讽轮廓与桥上阴影
         rect(cr, 366, 108, 18, 3, 0x120C0A, 0.5f);
         float qStart = 168, qEnd = 250;
@@ -6006,9 +5973,9 @@ static void fx_zhang_slash_draw(cairo_t* cr, float t, float D, float k) {
         if (sp > 0.01f) {
             float za = (1.0f - ep(k, 0.64f, 0.8f)) * 0.95f;
             cairo_save(cr); cairo_rectangle(cr, 0, 0, 480, 150); cairo_clip(cr);
-            drawZhangSprite(cr, zhang, 368 - 5 * sp, 106 - 3 * sp, za, 0.08f); cairo_restore(cr);
+            drawZhangSprite(cr,zhang, 368 - 5 * sp, 106 - 3 * sp, za, 0.08f); cairo_restore(cr);
             cairo_save(cr); cairo_rectangle(cr, 0, 150, 480, 210); cairo_clip(cr);
-            drawZhangSprite(cr, zhang, 368 + 7 * sp, 106 + 5 * sp, za * (1 - 0.3f * sp), 0.05f); cairo_restore(cr);
+            drawZhangSprite(cr,zhang, 368 + 7 * sp, 106 + 5 * sp, za * (1 - 0.3f * sp), 0.05f); cairo_restore(cr);
             // 切口红光
             line(cr, 346 - 5 * sp, 150, 392 + 7 * sp, 150, 0xFF5A5A, 2.2f, 0.55f * (1 - ep(k, 0.54f, 0.68f)));
         }
@@ -6037,7 +6004,7 @@ static void fx_zhang_slash_draw(cairo_t* cr, float t, float D, float k) {
         float back = ep(k, 0.64f, 0.84f);
         // 张子牧化作灰烬
         float za = 1.0f - ep(k, 0.64f, 0.8f);
-        if (za > 0.02f) drawZhangSprite(cr, zhang, 372, 106, za * 0.85f, 1.0f - za);
+        if (za > 0.02f) drawZhangSprite(cr,zhang, 372, 106, za * 0.85f, 1.0f - za);
         for (int i = 0; i < 34; i++) {
             float ph = fmodf(t * (0.24f + (i % 5) * 0.05f) + i * 0.157f, 1.0f);
             float px = 340 + sinf(i * 2.1f + i * 0.05f) * 40 + ph * 26 * ((i % 2) ? 1 : -1), py = 112 + ph * 150 + (i % 5) * 5;
@@ -6090,7 +6057,7 @@ static void fx_gungnir_draw(cairo_t* cr, float t, float D, float k) {
     // 任禹翰
     Enemy ren; ren.type = ET_REN; ren.facing = -1; ren.animT = t * (k < .44f ? 0.8f : 1.8f); ren.phaseId = BOSS_REN_2; ren.alive = true; ren.hp = 1; ren.maxHp = 2;
     float renJit = (k >= .5f && k < .7f) ? 1.5f : 1.0f;
-    drawRenSprite(cr, ren, 386 + sinf(t * 29.0f) * renJit, 306, 0.95f, 0.0f);
+    drawRenSprite(cr,ren, 386 + sinf(t * 29.0f) * renJit, 306, 0.95f, 0.0f);
     // 队伍剪影
     int mates[4] = { H_QYD, H_CSJ, H_LJZ, H_LPY };
     float mxs[4] = { 46, 72, 98, 124 };
@@ -6299,7 +6266,7 @@ static void fx_time_zero_draw(cairo_t* cr, float t, float D, float k) {
         Enemy ren; ren.type = ET_REN; ren.facing = -1; ren.animT = t * 1.1f; ren.phaseId = BOSS_REN_3; ren.alive = true; ren.hp = 1; ren.maxHp = 2;
         float jit = (k >= 0.5f && k < 0.7f) ? 2.2f : 0.8f;
         float ra = k < 0.8f ? 0.92f : 0.92f;
-        drawRenSprite(cr, ren, 386 + sinf(t * 37.0f) * jit, 306, ra, 0.0f);
+        drawRenSprite(cr,ren, 386 + sinf(t * 37.0f) * jit, 306, ra, 0.0f);
         if (k >= 0.5f && k < 0.7f) {
             float attack = ep(k, 0.5f, 0.68f);
             // 审判般的赤黑斩痕在龙王身上交错
@@ -6317,7 +6284,7 @@ static void fx_time_zero_draw(cairo_t* cr, float t, float D, float k) {
         if (k >= 0.8f) { rect(cr, 0, 0, 480, 360, 0x06040F, 0.28f * ep(k, 0.8f, 0.9f)); }
     }
     // 时间零冷色覆盖
-    rect(cr, 0, 0, 480, 360, 0x6A9AD8, 0.16f * blue);
+    rect(cr, -80, 0, 640, 360, 0x6A9AD8, 0.16f * blue);
     glow_radial(cr, 240, 180, 250, 0x8FC8FF, 0.10f * blue);
     drawClockDial(cr, 238, 178, 154, t, 0.55f * clockA, cracks);
     // 冻结的悬浮碎屑与光尘
@@ -6480,7 +6447,7 @@ static void fx_erase_draw(cairo_t* cr, float t, float D, float k) {
     if (eraseRen < 0.995f) {
         Enemy ren; ren.type = ET_REN; ren.facing = -1; ren.animT = t * 0.9f; ren.phaseId = BOSS_REN_4; ren.alive = true; ren.hp = 1; ren.maxHp = 2;
         float ra = 0.95f * (1.0f - eraseRen);
-        drawRenSprite(cr, ren, 382, 306, ra, mono * 0.25f);
+        drawRenSprite(cr,ren, 382, 306, ra, mono * 0.25f);
         if (k < 0.16f) {
             float gather = ep(k, 0.0f, 0.12f);
             for (int i = 0; i < 26; i++) { float a = i * 2.39996f + t * 1.6f; float rr = 50 + (i % 6) * 15 + 8 * sinf(t * 2 + i); float px = 382 + cosf(a) * rr, py = 260 + sinf(a) * rr * 0.6f; line(cr, px, py, px + cosf(a + 1.2f) * 8, py + sinf(a + 1.2f) * 5, i % 2 ? 0x8A4AD8 : 0x3A2050, 1.5f, 0.55f * gather); }
@@ -6682,43 +6649,21 @@ static void stroke_rrect(cairo_t* cr, float x, float y, float w, float h, float 
     rrect_path(cr, x, y, w, h, r); col(cr, c, a); cairo_set_line_width(cr, lw); cairo_stroke(cr);
 }
 static void ui_panel(cairo_t* cr, float x, float y, float w, float h, float alpha = 0.93f, uint32_t accent = 0xD8A860, float r = 10.0f) {
-    // 阴影
-    fill_rrect(cr, x + 4, y + 6, w, h, r, 0x000000, 0.35f * alpha);
-    rrect_path(cr, x, y, w, h, r);
-    cairo_save(cr); cairo_clip(cr);
-    cairo_pattern_t* pat = cairo_pattern_create_linear(0, y, 0, y + h);
-    cairo_pattern_add_color_stop_rgba(pat, 0, cr8(0x16), cr8(0x22), cr8(0x38), 0.95f * alpha);
-    cairo_pattern_add_color_stop_rgba(pat, 0.35, cr8(0x0C), cr8(0x13), cr8(0x24), 0.95f * alpha);
-    cairo_pattern_add_color_stop_rgba(pat, 1, cr8(0x06), cr8(0x09), cr8(0x13), 0.96f * alpha);
-    cairo_set_source(cr, pat); cairo_rectangle(cr, x, y, w, h); cairo_fill(cr); cairo_pattern_destroy(pat);
-    // 顶部高光
-    rect(cr, x, y, w, 1.4f, 0xFFFFFF, 0.10f * alpha);
-    rect(cr, x, y + 1.4f, w, 1.0f, accent, 0.10f * alpha);
-    // 细扫描纹
-    for (int i = 0; i < 3; i++) rect(cr, x, y + 8 + i * 5, w, 0.8f, 0xFFFFFF, 0.018f * alpha);
-    cairo_restore(cr);
-    // 描边
-    stroke_rrect(cr, x - 1, y - 1, w + 2, h + 2, r + 1, 0x000000, 3.0f, 0.62f * alpha);
-    stroke_rrect(cr, x, y, w, h, r, accent, 1.4f, 0.62f * alpha);
-    stroke_rrect(cr, x + 4, y + 4, w - 8, h - 8, std::max(2.0f, r - 3), accent, 0.8f, 0.20f * alpha);
-    // 四角像素装饰
-    float cx[4] = { x + 3, x + w - 3, x + 3, x + w - 3 }, cy[4] = { y + 3, y + 3, y + h - 3, y + h - 3 };
-    for (int i = 0; i < 4; i++) { rect(cr, cx[i] - 2.5f, cy[i] - 2.5f, 5, 5, accent, 0.78f * alpha); rect(cr, cx[i] - 1.0f, cy[i] - 1.0f, 2, 2, 0xFFFFFF, 0.65f * alpha); }
+    pixel::slash(cr,x,y+4,w,h,0,0x040717,alpha*.76f);
+    pixel::slash(cr,x,y,w,h,0,mixColor(pixel::black,accent,.57f),alpha);
+    pixel::slash(cr,x+3,y+3,w-6,h-6,0,pixel::black,alpha);
+    rect(cr,x+5,y,std::min(48.f,w*.3f),3,accent,alpha);
+    rect(cr,x+w-18,y+h-3,13,3,accent,.8f*alpha);
 }
 static void ui_bar(cairo_t* cr, float x, float y, float w, float h, float frac, uint32_t c1, uint32_t c2, uint32_t bg = 0x060910, bool shine = true) {
-    frac = clampf(frac, 0.0f, 1.0f);
-    fill_rrect(cr, x, y, w, h, h * 0.35f, bg, 0.95f);
-    if (frac > 0.002f) {
-        cairo_save(cr); rrect_path(cr, x + 1, y + 1, std::max(2.0f, (w - 2) * frac), h - 2, (h - 2) * 0.35f); cairo_clip(cr);
-        cairo_pattern_t* pat = cairo_pattern_create_linear(x, 0, x + w, 0);
-        cairo_pattern_add_color_stop_rgba(pat, 0, cr8((c1 >> 16) & 255), cr8((c1 >> 8) & 255), cr8(c1 & 255), 1.0);
-        cairo_pattern_add_color_stop_rgba(pat, 1, cr8((c2 >> 16) & 255), cr8((c2 >> 8) & 255), cr8(c2 & 255), 1.0);
-        cairo_set_source(cr, pat); cairo_rectangle(cr, x, y, w, h); cairo_fill(cr); cairo_pattern_destroy(pat);
-        if (shine) rect(cr, x, y + 1, w * frac, std::max(1.0f, h * 0.24f), 0xFFFFFF, 0.28f);
-        cairo_restore(cr);
-    }
-    stroke_rrect(cr, x, y, w, h, h * 0.35f, 0x000000, 1.6f, 0.7f);
-    stroke_rrect(cr, x, y, w, h, h * 0.35f, 0x9AAAC0, 0.8f, 0.35f);
+    int fill=int(roundf((w-2)*clampf(frac,0,1)));
+    rect(cr,x-2,y-2,w+4,h+4,0x06091a,.91f);
+    rect(cr,x,y,w,h,bg);
+    if(fill<=0)return;
+    float band=h<=6?1:3;
+    rect(cr,x+1,y,fill,h,c1);
+    rect(cr,x+1,y+h-band,fill,band,c2);
+    if(shine)rect(cr,x+1,y,fill,band,0xffffff,.49f);
 }
 static void push_hit(float x, float y, float w, float h, HitAction action, int arg = 0) {
     if (action == HA_NONE) return;
@@ -6786,277 +6731,11 @@ static void draw_hero_info_block(cairo_t* cr, float x, float y, float w, int her
     }
 }
 // ============================ 战斗 HUD / 虚拟按键 ============================
-static void draw_controls(cairo_t* cr, double time) {
-    if (!g.save.screenButtons || g.rosterOpen || g.comboSelecting || g.comboAnimating) return;
-    // 动态摇杆：位于屏幕左侧空白区，按下即以落点为中心出现
-    float jx = g.joyHeld ? g.joyOriginX : 150.0f;
-    float jy = g.joyHeld ? g.joyOriginY : 590.0f;
-    float ja = g.joyHeld ? 1.0f : 0.42f;
-    float pulse = g.joyHeld ? 1.0f : (0.72f + 0.28f * sinf((float)time * 2.4f));
-    circ(cr, jx, jy, 78, 0x060A14, 0.30f * ja);
-    circ_o(cr, jx, jy, 78, 0xBFE4FF, 2.6f, 0.52f * ja * pulse);
-    circ_o(cr, jx, jy, 58, 0xC8D4E8, 1.4f, 0.25f * ja);
-    for (int i = 0; i < 4; i++) {
-        float a = i * 1.5708f;
-        tri(cr, jx + cosf(a) * 74, jy + sinf(a) * 74, jx + cosf(a + 0.18f) * 62, jy + sinf(a + 0.18f) * 62,
-            jx + cosf(a - 0.18f) * 62, jy + sinf(a - 0.18f) * 62, 0xC8D4E8, 0.42f * ja);
-    }
-    float kx = jx + clampf(g.joyX, -1, 1) * 52.0f, ky = jy + clampf(g.joyY, -1, 1) * 52.0f;
-    if (g.joyHeld) glow_radial(cr, kx, ky, 46, 0x7DE3D8, 0.30f);
-    circ(cr, kx, ky, 32, 0x1A2E48, 0.88f); circ_o(cr, kx, ky, 32, 0xBFE4FF, 2.8f, 0.92f);
-    circ(cr, kx, ky, 11, 0xBFE4FF, 0.62f);
-    if (!g.joyHeld) draw_text(cr, u8"左侧按住拖动移动", jx, jy + 86, 12.0f, 0xB8C8DC, 0.74f, 500, 1);
-
-    // ===== 右下战斗按钮区：圆形普攻 + 左上方 2/3 圆弧技能列（由弱到强，自下而上） =====
-    float ax = 1158.0f, ay = 612.0f;
-    // 圆弧装饰导轨
-    cairo_save(cr); cairo_translate(cr, ax, ay);
-    col(cr, 0xFFD890, 0.22f); cairo_set_line_width(cr, 2.6f);
-    cairo_set_dash(cr, (const double[]){ 9.0, 7.0 }, 2, (double)((float)time * 16.0f));
-    cairo_arc(cr, 0, 0, 134.0f, 3.14159f * 0.88f, 3.14159f * 1.58f); cairo_stroke(cr);
-    cairo_set_dash(cr, nullptr, 0, 0); cairo_restore(cr);
-
-    int id = g.active; const HeroDef& hd = HEROES[id]; const HeroState& hs = g.heroes[id];
-    struct Btn { float x, y, r; int slot; };
-    Btn sb[3] = { {1024, 628, 32}, {1062, 519, 32}, {1165, 478, 34} };
-    for (int j = 0; j < 3; j++) {
-        float cx = sb[j].x, cy = sb[j].y, r = sb[j].r;
-        bool ready = hs.cd[j] <= 0.0f && g.sharedHp > 0.0f && !g.comboSelecting && !g.comboAnimating;
-        float pf = clampf(g.pressFx[1 + j], 0.0f, 1.0f);
-        float rr = r * (1.0f + 0.10f * pf);
-        float pul = 0.5f + 0.5f * sinf((float)time * 4.0f + j);
-        circ(cr, cx, cy, rr, 0x070C16, 0.88f);
-        if (ready) { glow_radial(cr, cx, cy, rr + 14, hd.color, 0.24f + 0.10f * pul + 0.22f * pf); circ_o(cr, cx, cy, rr, hd.color, 2.8f, 0.95f); }
-        else circ_o(cr, cx, cy, rr, 0x3A465A, 2.0f, 0.88f);
-        circ_o(cr, cx, cy, rr - 4.5f, 0xFFFFFF, 0.9f, ready ? 0.16f : 0.05f);
-        if (pf > 0.01f) circ_o(cr, cx, cy, rr + 7.0f + (1.0f - pf) * 12.0f, 0xFFFFFF, 2.4f, 0.8f * pf);
-        // 强度序号角标（1→3 从下到上）
-        fill_rrect(cr, cx - rr + 1, cy - rr - 2, 18, 16, 4, 0x080C16, 0.9f); stroke_rrect(cr, cx - rr + 1, cy - rr - 2, 18, 16, 4, hd.color, 1.0f, 0.75f);
-        char tier[4]; snprintf(tier, sizeof(tier), "%d", j + 1);
-        draw_text(cr, tier, cx - rr + 10, cy - rr - 1, 9.5f, 0xFFE2A0, 0.95f, 700, 1);
-        if (hs.cd[j] > 0.0f) {
-            char cb[16]; if (hs.cd[j] >= 10.0f) snprintf(cb, sizeof(cb), "%d", (int)ceilf(hs.cd[j])); else snprintf(cb, sizeof(cb), "%.1f", hs.cd[j]);
-            draw_text(cr, cb, cx, cy - 12, 18.0f, 0xF0F4FA, 0.96f, 700, 1);
-            const char* key = (j == 0) ? "U" : (j == 1 ? "I" : "O");
-            draw_text(cr, key, cx, cy + 5, 10.0f, 0x8A9AB0, 0.9f, 600, 1);
-        } else {
-            const std::string& nm = hd.skills[j].name;
-            std::string shortN;
-            if (j == 1) shortN = u8"连携";
-            else if (nm[0] >= 'A' && nm[0] <= 'Z') shortN = u8"抹除"; else shortN = utf8_prefix(nm, 2);
-            draw_text(cr, shortN, cx, cy - 11, (j == 1 ? 15.0f : 14.0f), 0xFFF4E2, 1.0f, 700, 1, -1, -1, true, 0.65f);
-            const char* key = (j == 0) ? "U" : (j == 1 ? "I" : "O");
-            draw_text(cr, key, cx, cy + 7, 10.0f, hd.color2, 0.95f, 700, 1);
-        }
-        draw_ui_hit_circle(cx, cy, r + 10.0f, HA_SKILL, j);
-    }
-    // 普攻：右下角大圆按钮
-    {
-        float cx = ax, cy = ay, r = 52;
-        bool ready = g.sharedHp > 0.0f;
-        float pf = clampf(g.pressFx[0], 0.0f, 1.0f);
-        float rr = r * (1.0f + 0.08f * pf);
-        circ(cr, cx, cy, rr, 0x080D18, 0.90f); glow_radial(cr, cx, cy, rr + 18, 0xFFD890, ready ? 0.22f + 0.25f * pf : 0.05f);
-        circ_o(cr, cx, cy, rr, ready ? 0xFFD890 : 0x445068, 3.2f, 0.96f); circ_o(cr, cx, cy, rr - 6, 0xFFFFFF, 0.9f, 0.13f);
-        if (pf > 0.01f) circ_o(cr, cx, cy, rr + 8.0f + (1.0f - pf) * 14.0f, 0xFFF4D0, 3.0f, 0.85f * pf);
-        // 交叉弧刃图标
-        cairo_save(cr); cairo_translate(cr, cx, cy - 8);
-        col(cr, 0xFFE8C0, 0.92f); cairo_set_line_width(cr, 5.0f);
-        cairo_arc(cr, -14, 2, 24, -0.95f, 0.65f); cairo_stroke(cr);
-        cairo_arc(cr, 14, 2, 24, 2.49f, 4.09f); cairo_stroke(cr);
-        col(cr, 0xFFFFFF, 0.9f); cairo_set_line_width(cr, 2.0f);
-        cairo_arc(cr, -14, 2, 24, -0.82f, 0.52f); cairo_stroke(cr);
-        cairo_arc(cr, 14, 2, 24, 2.62f, 3.96f); cairo_stroke(cr);
-        cairo_restore(cr);
-        draw_text(cr, u8"普攻", cx, cy + 18, 18.0f, 0xFFF4E2, 0.99f, 800, 1, -1, -1, true, 0.65f);
-        if (hs.atkCd > 0.0f) { col(cr, 0x000000, 0.24f); cairo_arc(cr, cx, cy, rr - 2, -1.5708f, -1.5708f + 6.28318f * clampf(hs.atkCd / std::max(0.05f, HEROES[id].atkInterval), 0, 1)); cairo_line_to(cr, cx, cy); cairo_fill(cr); }
-        draw_ui_hit_circle(cx, cy, r + 12.0f, HA_BASIC);
-    }
-    // 闪避（普攻左侧）
-    {
-        float cx = 916, cy = 632, r = 33;
-        bool qte = g.redQteActive;
-        bool ready = g.dodgeCd <= 0.0f || qte;
-        float pf = clampf(g.pressFx[4], 0.0f, 1.0f);
-        float qp = 0.55f + 0.45f * sinf((float)time * 32.0f);
-        float rr = r * (1.0f + 0.10f * pf + (qte ? 0.10f * qp : 0.0f));
-        circ(cr, cx, cy, rr, qte ? 0x2A0808 : 0x070C16, 0.90f);
-        if (ready) glow_radial(cr, cx, cy, rr + (qte ? 18.0f : 10.0f), qte ? 0xFF3A3A : 0x9FD8FF, qte ? 0.55f + 0.25f * qp : 0.22f + 0.2f * pf);
-        circ_o(cr, cx, cy, rr, qte ? 0xFF5A5A : (ready ? 0x9FD8FF : 0x3A465A), qte ? 3.6f : 2.4f, 0.96f);
-        if (qte) circ_o(cr, cx, cy, rr + 7.0f, 0xFFD0D0, 2.0f, 0.65f * qp);
-        if (pf > 0.01f) circ_o(cr, cx, cy, rr + 7.0f + (1.0f - pf) * 12.0f, 0xDFF6FF, 2.2f, 0.85f * pf);
-        if (g.dodgeCd > 0.0f) { char cb[16]; snprintf(cb, sizeof(cb), "%.1f", g.dodgeCd); draw_text(cr, cb, cx, cy - 10, 15.0f, 0xE0E8F4, 0.96f, 700, 1); }
-        else { draw_text(cr, u8"闪避", cx, cy - 14, 14.5f, 0xE8F6FF, 0.99f, 700, 1); draw_text(cr, u8"空格", cx, cy + 3, 9.5f, 0x9FD8FF, 0.86f, 500, 1); }
-        draw_ui_hit_circle(cx, cy, r + 9.0f, HA_DODGE);
-    }
-    // 刘浩翔独立支援技能（仅剧情在场时出现；不切换当前角色）
-    if (can_summon_liu()) {
-        float cx = 908, cy = 526, r = 40;
-        bool ready = g.liuSummonCd <= 0.0f && g.sharedHp > 0.0f;
-        bool active = g.liuSummonT > 0.0f;
-        float pf = clampf(g.pressFx[6], 0.0f, 1.0f);
-        float rr = r * (1.0f + 0.09f * pf);
-        float pul = 0.5f + 0.5f * sinf((float)time * 3.6f);
-        circ(cr, cx, cy, rr, 0x0B1420, 0.90f);
-        if (ready || active) glow_radial(cr, cx, cy, rr + 14, 0xD99755, 0.24f + 0.10f * pul + 0.2f * pf);
-        circ_o(cr, cx, cy, rr, active ? 0xFFE3A6 : (ready ? 0xD99755 : 0x3A465A), 2.8f, 0.95f);
-        circ_o(cr, cx, cy, rr - 5, 0xFFFFFF, 0.9f, (ready || active) ? 0.15f : 0.05f);
-        if (!ready && g.liuSummonCd > 0.0f) {
-            char cb[16]; snprintf(cb, sizeof(cb), "%d", (int)ceilf(g.liuSummonCd));
-            draw_text(cr, cb, cx, cy - 13, 19.0f, 0xF0F4FA, 0.96f, 700, 1);
-            draw_text(cr, u8"冷却", cx, cy + 6, 9.5f, 0x8A9AB0, 0.9f, 500, 1);
-        } else if (active) {
-            char tm[16]; snprintf(tm, sizeof(tm), "%.0f", ceilf(g.liuSummonT));
-            draw_text(cr, u8"守护", cx, cy - 16, 12.5f, 0xFFE3A6, 1.0f, 700, 1);
-            draw_text(cr, tm, cx, cy + 1, 15.0f, 0xFFF4E2, 0.98f, 700, 1);
-        } else {
-            draw_text(cr, u8"刘浩翔", cx, cy - 17, 14.5f, 0xFFE3A6, 1.0f, 800, 1, -1, -1, true, 0.6f);
-            draw_text(cr, u8"青铜守护", cx, cy + 2, 10.5f, 0xFFD38A, 0.95f, 600, 1);
-        }
-        if (pf > 0.01f) circ_o(cr, cx, cy, rr + 7.0f + (1.0f - pf) * 12.0f, 0xFFE3A6, 2.4f, 0.85f * pf);
-        fill_rrect(cr, cx + rr - 16, cy - rr - 2, 17, 15, 4, 0x080C16, 0.9f); stroke_rrect(cr, cx + rr - 16, cy - rr - 2, 17, 15, 4, 0xD99755, 1.0f, 0.75f);
-        draw_text(cr, "L", cx + rr - 7.5f, cy - rr - 1, 9.5f, 0xFFE2A0, 0.95f, 700, 1);
-        draw_ui_hit_circle(cx, cy, r + 10.0f, HA_SUMMON_LIU);
-    }
-}
-
-// ============================ 简洁换人弹窗（按需弹出） ============================
-static void draw_roster_popup(cairo_t* cr, double time) {
-    if (!g.rosterOpen) return;
-    rect(cr, 0, 0, DESIGN_W, DESIGN_H, 0x03060C, 0.76f);
-    push_hit(0, 0, DESIGN_W, DESIGN_H, HA_ROSTER_CLOSE); // 点击空白处关闭；卡片热区稍后覆盖
-    int n = g.rosterCount; if (n <= 0) return;
-    int cols = std::min(3, n);
-    int rows = (n + cols - 1) / cols;
-    float cardW = 292, cardH = 90, gapX = 22, gapY = 10;
-    float gridW = cols * cardW + (cols - 1) * gapX;
-    float panelW = gridW + 60;
-    float panelH = 84 + rows * cardH + (rows - 1) * gapY + 24;
-    float panelX = (DESIGN_W - panelW) * 0.5f, panelY = (DESIGN_H - panelH) * 0.5f;
-    ui_panel(cr, panelX, panelY, panelW, panelH, 0.97f, 0xD8A860, 12);
-    draw_text(cr, u8"选择出战角色", panelX + 30, panelY + 19, 28.0f, 0xFFF2DC, 1.0f, 800, 0, -1, -1, true, 0.65f);
-    draw_text(cr, u8"全队共用一条生命 · 点击卡片切换 · Esc 返回", panelX + panelW - 30, panelY + 33, 12.0f, 0x9AAAC0, 0.9f, 500, 2);
-    rect(cr, panelX + 30, panelY + 62, panelW - 60, 1.2f, 0x4A5A78, 0.55f);
-    float gx = panelX + 30, gy = panelY + 78;
-    for (int slot = 0; slot < n; slot++) {
-        int id = g.roster[slot]; const HeroDef& hd = HEROES[id]; const HeroState& hs = g.heroes[id];
-        bool active = id == g.active;
-        bool usable = hero_usable(id);
-        float x = gx + (slot % cols) * (cardW + gapX);
-        float y = gy + (slot / cols) * (cardH + gapY);
-        fill_rrect(cr, x, y, cardW, cardH, 8, active ? 0x182844 : 0x0B1524, active ? 0.96f : 0.90f);
-        stroke_rrect(cr, x, y, cardW, cardH, 8, active ? hd.color : (usable ? 0x3E506C : 0x2A3444), active ? 2.2f : 1.2f, 0.9f);
-        if (active) { glow_radial(cr, x + 46, y + cardH * 0.5f, 120, hd.color, 0.10f); rect(cr, x + 2, y + 10, 3, cardH - 20, hd.color, 0.95f); }
-        // 键位序号
-        fill_rrect(cr, x + 12, y + 12, 30, 30, 6, 0x060B14, 0.95f);
-        stroke_rrect(cr, x + 12, y + 12, 30, 30, 6, active ? hd.color : 0x4A5A78, 1.2f, 0.8f);
-        char kb[8]; snprintf(kb, sizeof(kb), "%d", slot + 1);
-        draw_text(cr, kb, x + 27, y + 17, 14.0f, active ? 0xFFF0D0 : 0xBFD0E4, 0.95f, 700, 1);
-        // 名字与定位
-        draw_text(cr, hd.name, x + 52, y + 8, 20.0f, usable ? 0xFFF4E2 : 0x8A94A4, 1.0f, 700, 0, 132.0f, -1, true, 0.5f);
-        draw_text(cr, hd.role, x + 52, y + 34, 11.0f, usable ? hd.color2 : 0x6A7484, 0.95f, 500, 0, 150.0f, -1);
-        const char* stTxt = active ? u8"出战中" : u8"可出战";
-        draw_text(cr, stTxt, x + cardW - 14, y + 12, 11.0f, active ? 0xFFE2A0 : (usable ? 0x9FB6D2 : 0x7A8494), 0.95f, 600, 2);
-        // 生命条
-        float ratio = clampf(g.sharedHp / std::max(1.0f, g.sharedMaxHp), 0.0f, 1.0f);
-        uint32_t c1 = ratio > 0.5f ? 0x35D488 : (ratio > 0.25f ? 0xE8B24A : 0xFF5A5A);
-        uint32_t c2 = ratio > 0.5f ? 0x7DFFB4 : (ratio > 0.25f ? 0xFFD882 : 0xFF9A8A);
-        ui_bar(cr, x + 52, y + 56, cardW - 68, 8, ratio, c1, c2);
-        char hp[48]; snprintf(hp, sizeof(hp), u8"共享 %d / %d", (int)ceilf(std::max(0.0f, g.sharedHp)), (int)g.sharedMaxHp);
-        draw_text(cr, hp, x + cardW - 14, y + 69, 9.5f, 0xC8D4E6, 0.9f, 600, 2);
-        push_hit(x, y, cardW, cardH, HA_ROSTER_PICK, slot);
-    }
-    (void)time;
-}
-
-static void draw_play_hud(cairo_t* cr, double time) {
-    // 左上：当前目标
-    ui_panel(cr, 16, 12, 380, 58, 0.84f, 0xB88A50, 8);
-    draw_text(cr, u8"CURRENT · 当前目标", 30, 19, 10.5f, 0xD8B070, 0.95f, 600);
-    std::string obj = (g.curBeat && !g.curBeat->objective.empty()) ? g.curBeat->objective : u8"继续前进";
-    draw_text(cr, obj, 30, 33, 17.0f, 0xF4F6FA, 1.0f, 700, 0, 330.0f, -1, true, 0.55f);
-    draw_text(cr, u8"◆", 386, 37, 13.0f, 0xFFD890, 0.85f, 700, 2);
-    // 目标下方紧凑统计（无面板，保持画面干净）
-    int secs = (int)g.stageClock; char tb[32]; snprintf(tb, sizeof(tb), "%02d:%02d", secs / 60, secs % 60);
-    char stat[192]; snprintf(stat, sizeof(stat), u8"击破 %d   ·   连击 %d   ·   %s", (int)g.stageKills, g.comboCount, tb);
-    draw_text(cr, stat, 30, 77, 12.0f, 0xE8DCC8, 0.92f, 600, 0, -1, -1, true, 0.75f);
-
-    // 右上：当前角色（简洁卡片）+ 换人 + 暂停
-    int id = g.active; const HeroDef& hd = HEROES[id]; const HeroState& hs = g.heroes[id];
-    float hx = 941, hy = 12, hw = 204, hh = 58;
-    ui_panel(cr, hx, hy, hw, hh, 0.86f, hd.color, 8);
-    rect(cr, hx + 2, hy + 8, 3, hh - 16, hd.color, 0.95f);
-    bool alive = g.sharedHp > 0.0f;
-    draw_text(cr, hd.name, hx + 13, hy + 6, 17.0f, alive ? 0xFFF4E2 : 0x9AA4B2, 1.0f, 700, 0, 100.0f, -1, true, 0.55f);
-    for (int j = 0; j < 3; j++) {
-        float px = hx + hw - 14 - (2 - j) * 11.0f, py = hy + 13;
-        bool rdy = hs.cd[j] <= 0.0f && alive;
-        circ(cr, px, py, 3.4f, rdy ? hd.color2 : 0x2A364A, 0.95f);
-        circ_o(cr, px, py, 3.4f, rdy ? 0xFFF0D0 : 0x3C4A62, 0.8f, 0.75f);
-    }
-    float ratio = alive ? clampf(g.sharedHp / std::max(1.0f, g.sharedMaxHp), 0.0f, 1.0f) : 0.0f;
-    uint32_t c1 = ratio > 0.5f ? 0x35D488 : (ratio > 0.25f ? 0xE8B24A : 0xFF5A5A);
-    uint32_t c2 = ratio > 0.5f ? 0x7DFFB4 : (ratio > 0.25f ? 0xFFD882 : 0xFF9A8A);
-    ui_bar(cr, hx + 13, hy + 34, hw - 26, 8, ratio, c1, c2);
-    if (hs.shield > 0.01f) fill_rrect(cr, hx + 14, hy + 35, std::min(hw - 28.0f, hs.shield * 0.55f), 6, 2.2f, 0x7DE3D8, 0.85f);
-    char hp[48]; snprintf(hp, sizeof(hp), u8"共享 %d / %d", (int)ceilf(std::max(0.0f, g.sharedHp)), (int)g.sharedMaxHp);
-    draw_text(cr, hp, hx + hw - 13, hy + 44, 9.5f, alive ? 0xD8E0EC : 0x6A7484, 0.92f, 600, 2);
-    // 换人按钮
-    {
-        float sx = 1151, sy = 12, sw = 58, sh = 58;
-        float pf = clampf(g.pressFx[5], 0.0f, 1.0f);
-        fill_rrect(cr, sx, sy, sw, sh, 8, pf > 0.01f ? 0x1C3658 : 0x101E34, 0.94f);
-        stroke_rrect(cr, sx, sy, sw, sh, 8, 0xD8A860, 1.6f + pf, 0.86f);
-        if (pf > 0.01f) stroke_rrect(cr, sx - 4 - (1 - pf) * 6, sy - 4 - (1 - pf) * 6, sw + 8 + (1 - pf) * 12, sh + 8 + (1 - pf) * 12, 10, 0xFFE8C4, 2.0f, 0.7f * pf);
-        draw_text(cr, u8"换人", sx + sw * 0.5f, sy + 9, 14.0f, 0xFFE8C4, 1.0f, 700, 1, -1, -1, true, 0.55f);
-        draw_text(cr, "Q / Tab", sx + sw * 0.5f, sy + 33, 9.0f, 0xD8B070, 0.9f, 600, 1);
-        push_hit(sx, sy, sw, sh, HA_ROSTER_OPEN);
-    }
-    // 暂停按钮
-    {
-        float bx = 1215, by = 12, bs = 50;
-        fill_rrect(cr, bx, by, bs, bs, 8, 0x101A2C, 0.94f);
-        stroke_rrect(cr, bx, by, bs, bs, 8, 0xD8A860, 1.4f, 0.72f);
-        rect(cr, bx + 17, by + 15, 5.0f, 20, 0xFFE2A0, 0.92f);
-        rect(cr, bx + 28, by + 15, 5.0f, 20, 0xFFE2A0, 0.92f);
-        push_hit(bx, by, bs, bs, HA_PAUSE);
-    }
-    // 连击大数字（右侧空白处）
-    if (g.comboCount >= 2) {
-        float k = clampf(g.comboT / 2.4f, 0.0f, 1.0f);
-        float pulse = 1.0f + 0.10f * sinf((float)time * 16.0f) * clampf(g.comboT / 0.4f, 0, 1);
-        float pxs = (24.0f + std::min(14.0f, g.comboCount * 0.6f)) * pulse;
-        uint32_t cc = g.comboCount >= 20 ? 0xFF8A6A : (g.comboCount >= 10 ? 0xFFC65A : 0xFFE8A0);
-        draw_text_stroked(cr, std::string(u8"×") + std::to_string(g.comboCount), 1262, 84, pxs, cc, 0x0A0810, 4.0f, std::min(1.0f, k * 2.2f) * 0.95f, 800, 2);
-        draw_text_stroked(cr, u8"COMBO", 1262, 84 + pxs + 2, 12.0f, 0xFFE8C0, 0x0A0810, 3.0f, std::min(1.0f, k * 2.2f) * 0.88f, 700, 2);
-    }
-    // Boss 血条（居中）
-    const Enemy* boss = nullptr;
-    for (auto& e : g.enemies) if (e.boss && e.alive) { boss = &e; break; }
-    if (boss) {
-        float bx = 300, by = 84, bw = 680, bh = 56;
-        ui_panel(cr, bx, by, bw, bh, 0.84f, 0xFF8A6A, 9);
-        draw_text(cr, boss->name, 640, by + 6, 18.0f, 0xFFF2DC, 1.0f, 700, 1, -1, -1, true, 0.7f);
-        float frac = clampf(boss->hp / std::max(1.0f, boss->maxHp), 0.0f, 1.0f);
-        ui_bar(cr, 324, by + 32, 632, 15, frac, 0xFF4A4A, 0xFFC65A, 0x0C0810);
-        for (int i = 1; i < 8; i++) rect(cr, 324 + 632 * i / 8.0f, by + 33, 1.2f, 13, 0x000000, 0.38f);
-        int phase = 0, phases = 1;
-        if (g.bossPhaseId == BOSS_REN_1) { phase = 0; phases = 4; }
-        else if (g.bossPhaseId == BOSS_REN_2) { phase = 1; phases = 4; }
-        else if (g.bossPhaseId == BOSS_REN_3) { phase = 2; phases = 4; }
-        else if (g.bossPhaseId == BOSS_REN_4) { phase = 3; phases = 4; }
-        else if (g.bossPhaseId == BOSS_ZHANG_1) { phase = 0; phases = 2; }
-        else if (g.bossPhaseId == BOSS_ZHANG_2) { phase = 1; phases = 2; }
-        for (int i = 0; i < phases; i++) {
-            bool cur = i == phase; bool done = i < phase;
-            circ(cr, 314 + i * 13.0f, by + 14, 4.0f, done ? 0xFFC65A : (cur ? 0xFF6A5A : 0x2A3040), 0.95f);
-            circ_o(cr, 314 + i * 13.0f, by + 14, 4.0f, cur ? 0xFFE8C0 : 0x6A7488, 1.0f, 0.8f);
-        }
-        if (boss->stunT > 0.0f) draw_text(cr, u8"眩晕", bx + bw - 16, by + 7, 11.0f, 0xFFE27A, 0.95f, 600, 2);
-        else if (boss->markT > 0.0f) draw_text(cr, u8"声呐标记", bx + bw - 16, by + 7, 11.0f, 0x8FE6FF, 0.95f, 600, 2);
-    }
+#include "pixel_hud.h"
+static void draw_play_hud(cairo_t* cr,double time){
+    pixelStatus(cr,time);
     // 互动按钮（清场后的控制台 / 撤离点，支持触屏与 F 键）
-    if (g.interactPrompt) {
+    if (g.interactPrompt && g.interactPromptKind>0) {
         float bx = 530, by = 648, bw = 220, bh = 52;
         float pul = 0.75f + 0.25f * sinf((float)time * 6.0f);
         ui_panel(cr, bx, by, bw, bh, 0.90f, 0x7AD8FF, 10);
@@ -7069,47 +6748,7 @@ static void draw_play_hud(cairo_t* cr, double time) {
 }
 
 // 连携换人小面板：仅 0.3 秒展示「起手 → 接力」双人立绘与进度，不使用巨幅标题
-static void drawComboHandoffHud(cairo_t* cr, double time) {
-    if (g.comboHandoffT <= 0.0f) return;
-    int A = g.comboHandoffFrom, B = g.comboHandoffTo;
-    if (A < 0 || A >= HERO_COUNT || B < 0 || B >= HERO_COUNT) return;
-    float dur = std::max(0.08f, g.comboHandoffDur);
-    float u = clampf(1.0f - g.comboHandoffT / dur, 0.0f, 1.0f);
-    bool toPhase = u >= 0.45f;
-    float pw = 54.0f, ph = 61.0f;
-    float xA = 552.0f, xB = 674.0f, y = 596.0f;
-    fill_rrect(cr, 538, 588, 204, 90, 9, 0x070C16, 0.80f);
-    stroke_rrect(cr, 538, 588, 204, 90, 9, toPhase ? HEROES[B].color : HEROES[A].color, 1.8f, 0.85f);
-    // 左：起手者
-    float alphaA = toPhase ? 0.42f : 1.0f;
-    if (g_portrait[A]) {
-        cairo_save(cr); cairo_push_group(cr);
-        fill_rrect(cr, xA - 3, y - 3, pw + 6, ph + 6, 6, 0x05080F, 0.96f);
-        paint_surface_frame(cr, g_portrait[A], xA, y, pw, ph, 64.0f, 72.0f);
-        stroke_rrect(cr, xA - 3, y - 3, pw + 6, ph + 6, 6, HEROES[A].color, 2.0f, 0.95f);
-        cairo_pop_group_to_source(cr); cairo_paint_with_alpha(cr, alphaA); cairo_restore(cr);
-        draw_text(cr, utf8_prefix(HEROES[A].name, 3), xA + pw * 0.5f, y + 64.0f, 9.5f, HEROES[A].color2, 0.9f * alphaA, 600, 1);
-    }
-    // 右：接力者
-    float alphaB = toPhase ? 1.0f : 0.42f;
-    if (g_portrait[B]) {
-        cairo_save(cr); cairo_push_group(cr);
-        fill_rrect(cr, xB - 3, y - 3, pw + 6, ph + 6, 6, 0x05080F, 0.96f);
-        paint_surface_frame(cr, g_portrait[B], xB, y, pw, ph, 64.0f, 72.0f);
-        stroke_rrect(cr, xB - 3, y - 3, pw + 6, ph + 6, 6, HEROES[B].color, 2.0f, 0.95f);
-        cairo_pop_group_to_source(cr); cairo_paint_with_alpha(cr, alphaB); cairo_restore(cr);
-        draw_text(cr, utf8_prefix(HEROES[B].name, 3), xB + pw * 0.5f, y + 64.0f, 9.5f, HEROES[B].color2, 0.9f * alphaB, 600, 1);
-    }
-    // 中央换人箭头与进度
-    float ax = xA + pw + 6.0f, aw = xB - (xA + pw) - 12.0f;
-    rect(cr, ax, y + ph * 0.5f - 1.0f, aw, 2.0f, 0x2A3A52, 0.86f);
-    rect(cr, ax, y + ph * 0.5f - 2.0f, aw * clampf(u, 0.0f, 1.0f), 4.0f, toPhase ? HEROES[B].color : HEROES[A].color, 0.95f);
-    for (int k = 0; k < 3; k++) {
-        float cx = ax + fmodf(u * 2.0f + k * 0.3f, 1.0f) * aw;
-        tri(cr, cx, y + 18.0f, cx + 8.0f, y + 24.0f, cx, y + 30.0f, k == 1 ? 0xFFFFFF : (toPhase ? HEROES[B].color2 : HEROES[A].color2), 0.72f + 0.2f * sinf((float)time * 24.0f + k));
-    }
-    draw_text(cr, toPhase ? u8"接力" : u8"起手", 640.0f, 568.0f, 12.0f, toPhase ? HEROES[B].color2 : HEROES[A].color2, 0.95f, 700, 1);
-}
+
 
 // ============================ 红光 QTE / 完美闪避慢放 叠加层 ============================
 static void drawRedQteOverlay(cairo_t* cr, double time) {
@@ -7191,71 +6830,7 @@ static void drawSlowmoOverlay(cairo_t* cr, double time) {
 
 // ============================ 技能切入 / 专属连携演出 / 选择界面 / 开场教学 ============================
 // 技能释放爽感：全屏薄色滤镜、放射速度线、斜切刀光、上下黑边与技能名横幅
-static void draw_cast_fx_overlay(cairo_t* cr, double time) {
-    if (g.castFxT <= 0.0f) return;
-    int hero = g.castFxHero; if (hero < 0 || hero >= HERO_COUNT) return;
-    int slot = std::max(0, std::min(2, g.castFxSlot));
-    float dur = 0.42f + slot * 0.05f;
-    float u = 1.0f - clampf(g.castFxT / dur, 0.0f, 1.0f);
-    float fade = powf(clampf(1.0f - u, 0.0f, 1.0f), 0.72f);
-    if (fade < 0.01f) return;
-    int c1 = HEROES[hero].color, c2 = HEROES[hero].color2;
-    (void)time;
-    // 全屏角色色滤镜
-    rect(cr, 0, 0, DESIGN_W, DESIGN_H, (uint32_t)c1, 0.055f * fade);
-    // 四周压缩色带（上、下、左、右）
-    cairo_pattern_t* tp = cairo_pattern_create_linear(0, 0, 0, 150);
-    cairo_pattern_add_color_stop_rgba(tp, 0, cr8((c1 >> 16) & 255), cr8((c1 >> 8) & 255), cr8(c1 & 255), 0.34f * fade);
-    cairo_pattern_add_color_stop_rgba(tp, 1, 0, 0, 0, 0.0f);
-    cairo_set_source(cr, tp); cairo_rectangle(cr, 0, 0, DESIGN_W, 150); cairo_fill(cr); cairo_pattern_destroy(tp);
-    cairo_pattern_t* bp = cairo_pattern_create_linear(0, DESIGN_H, 0, DESIGN_H - 150);
-    cairo_pattern_add_color_stop_rgba(bp, 0, cr8((c2 >> 16) & 255), cr8((c2 >> 8) & 255), cr8(c2 & 255), 0.30f * fade);
-    cairo_pattern_add_color_stop_rgba(bp, 1, 0, 0, 0, 0.0f);
-    cairo_set_source(cr, bp); cairo_rectangle(cr, 0, DESIGN_H - 150, DESIGN_W, 150); cairo_fill(cr); cairo_pattern_destroy(bp);
-    // 角色位置放射速度线
-    float pxs = 160.0f + (g.playerX - g.camX) * 2.0f, pys = g.playerY * 2.0f - 46.0f;
-    cairo_save(cr); cairo_translate(cr, pxs, pys);
-    for (int i = 0; i < 16; i++) {
-        float a = i * 0.3927f + hero * 0.61f + u * 0.35f;
-        float r0 = 84.0f + 70.0f * u, r1 = 250.0f + (i % 3) * 70.0f + 80.0f * u;
-        float ca = cosf(a), sa = sinf(a);
-        line(cr, ca * r0, sa * r0 * 0.62f, ca * r1, sa * r1 * 0.62f, (i % 3 == 0) ? 0xFFFFFF : c2, (i % 4 == 0) ? 4.2f : 2.2f, 0.42f * fade);
-    }
-    cairo_restore(cr);
-    // 斜切大弧光：从右上扫到左下
-    float sweep = u * 1.35f;
-    float x1 = 1320.0f, y1 = -160.0f + sweep * 760.0f;
-    float x2 = x1 - 1420.0f, y2 = y1 + 640.0f;
-    line(cr, x1, y1, x2, y2, (uint32_t)c2, 16.0f, 0.28f * fade);
-    line(cr, x1, y1, x2, y2, (uint32_t)c1, 7.0f, 0.55f * fade);
-    line(cr, x1 - 4, y1 + 30, x2 - 4, y2 + 30, 0xFFFFFF, 2.4f, 0.88f * fade);
-    line(cr, x1 + 40, y1 - 60, x2 + 40, y2 - 60, 0xFFFFFF, 1.4f, 0.35f * fade);
-    // 终结技能 / 大招更重的电影黑边
-    float barIn = clampf(u / 0.18f, 0.0f, 1.0f) * (1.0f - clampf((u - 0.72f) / 0.28f, 0.0f, 1.0f));
-    float bar = (slot >= 2 ? 40.0f : 14.0f) * easeOut(barIn);
-    if (bar > 0.5f) {
-        rect(cr, 0, 0, DESIGN_W, bar, 0x05070C, 0.86f);
-        rect(cr, 0, DESIGN_H - bar, DESIGN_W, bar, 0x05070C, 0.86f);
-        rect(cr, 0, bar, DESIGN_W, 2.0f, (uint32_t)c2, 0.75f * fade);
-        rect(cr, 0, DESIGN_H - bar - 2.0f, DESIGN_W, 2.0f, (uint32_t)c1, 0.75f * fade);
-    }
-    // 左侧技能名横幅（斜切色带 + 技能名）
-    float slide = 1.0f - easeOut(clampf(u / 0.20f, 0.0f, 1.0f));
-    float outA = 1.0f - clampf((u - 0.72f) / 0.28f, 0.0f, 1.0f);
-    float ba = fade * outA * clampf(u / 0.06f, 0.0f, 1.0f);
-    if (ba > 0.01f) {
-        float bx = 58.0f - slide * 430.0f;
-        float by = 150.0f;
-        poly(cr, (const float[]){ bx - 24, by, bx + 430, by - 18, bx + 458, by + 92, bx + 4, by + 112 }, 4, 0x05070C, 0.72f * ba);
-        poly(cr, (const float[]){ bx - 24, by, bx - 8, by, bx + 16, by + 112, bx + 0, by + 112 }, 4, (uint32_t)c2, 0.95f * ba);
-        rect(cr, bx + 24, by + 2, 250.0f, 2.5f, (uint32_t)c1, 0.9f * ba);
-        draw_text(cr, std::string(u8"SKILL ") + (slot == 2 ? u8"· 终结" : (slot == 0 ? u8"· 技能" : u8"· 连携")), bx + 34, by + 8, 12.0f, (uint32_t)c2, 0.95f * ba, 700, 0);
-        draw_text_stroked(cr, HEROES[hero].skills[slot].name, bx + 32, by + 27, 34.0f + slot * 4.0f, 0xFFF8EC, 0x080A10, 4.2f, ba, 800, 0);
-        draw_text(cr, std::string(HEROES[hero].name) + u8" · 专属演出", bx + 34, by + 80, 13.0f, 0xD8E2F0, 0.9f * ba, 500, 0);
-    }
-}
 
-// 专属连携切入：双人立绘、斜切撞色、专属组合名、速度线与白闪，每次链接都单独演出
 static void draw_combo_cutin(cairo_t* cr, double time) {
     if (!g.comboAnimating) return;
     int A = g.comboAnimA, B = g.comboAnimB;
@@ -7312,13 +6887,13 @@ static void draw_combo_cutin(cairo_t* cr, double time) {
         fill_rrect(cr, ax - 8, ay - 8, pw + 16, ph + 16, 10, 0x05070D, 0.95f * a);
         stroke_rrect(cr, ax - 8, ay - 8, pw + 16, ph + 16, 10, (uint32_t)cA, 4.0f, 0.95f * a);
         stroke_rrect(cr, ax - 2, ay - 2, pw + 4, ph + 4, 6, (uint32_t)cA2, 1.4f, 0.7f * a);
-        paint_surface_frame(cr, g_portrait[A], ax, ay, pw, ph, 64.0f, 72.0f);
+        paint_surface_frame(cr, g_portrait[A], ax, ay, pw, ph, 72.0f, 72.0f);
     }
     if (g_portrait[B]) {
         fill_rrect(cr, bx - 8, by - 8, pw + 16, ph + 16, 10, 0x05070D, 0.95f * a);
         stroke_rrect(cr, bx - 8, by - 8, pw + 16, ph + 16, 10, (uint32_t)cB, 4.0f, 0.95f * a);
         stroke_rrect(cr, bx - 2, by - 2, pw + 4, ph + 4, 6, (uint32_t)cB2, 1.4f, 0.7f * a);
-        paint_surface_frame(cr, g_portrait[B], bx, by, pw, ph, 64.0f, 72.0f);
+        paint_surface_frame(cr, g_portrait[B], bx, by, pw, ph, 72.0f, 72.0f);
     }
     // 只保留角色名与定位的小铭牌，不再显示巨幅连携标题
     float nameY = 448.0f;
@@ -7390,7 +6965,7 @@ static void draw_combo_ui(cairo_t* cr, double time) {
         // 大头像
         float pw = 68.0f, ph = 76.0f, px = x + (cardW - pw) * 0.5f, py = y + 12.0f;
         fill_rrect(cr, px - 3, py - 3, pw + 6, ph + 6, 6, 0x05080F, 0.96f);
-        paint_surface_frame(cr, g_portrait[id], px, py, pw, ph, 64.0f, 72.0f);
+        paint_surface_frame(cr, g_portrait[id], px, py, pw, ph, 72.0f, 72.0f);
         stroke_rrect(cr, px - 3, py - 3, pw + 6, ph + 6, 6, hd.color, 2.0f, 0.95f);
         // 专属连携名
         const char* bond = combo_bond_name(lastHero, id);
@@ -7406,16 +6981,16 @@ static void draw_combo_ui(cairo_t* cr, double time) {
 static void draw_tutorial_overlay(cairo_t* cr, double time) {
     if (g.tutorialDone || g.stageIdx != 0) return;
     if (!g.curBeat || g.curBeat->kind != BEAT_WAVE || g.curBeat->waveId != W_TUTORIAL) return;
-    static const char* titles[5] = { u8"移动 · 躲避弹幕", u8"弧状普攻", u8"闪避穿过弹幕", u8"连携攻击", u8"共享生命条" };
+    static const char* titles[5] = { u8"移动", u8"普攻", u8"闪避", u8"连携", u8"共享生命" };
     static const char* bodies[5] = {
-        u8"在屏幕左侧按住并拖动（或 WASD / 方向键）移动。红色弹幕会扣除共享生命，先学会绕着弹幕走位！",
-        u8"点击右下角圆形「普攻」（J）。每位角色的攻速、范围与伤害不同，挥出的是一道弧光，而不是圆环。",
-        u8"点击「闪避」（空格）短暂无敌并冲刺。红光必杀蓄力时必须在 0.8 秒内闪避；成功会触发慢放并无条件释放角色技能。",
-        u8"按 I 或点击「连携」：瞬发切换固定专属搭档接力一次，不套娃；若搭档不在场则单人释放连携技。双方进入 15 秒冷却。",
-        u8"全队共用头顶这条血条，归零即失败。每个战斗节拍只恢复少量生命；技能冷却的真空期只能靠走位与闪避撑过去。"
+        u8"拖动左侧摇杆，或按 WASD 绕开弹幕。",
+        u8"点右下角的交叉双刀，或按 J 挥刀。",
+        u8"点「闪避」或按空格穿过弹幕。敌人亮起红光时也能这样躲开。",
+        u8"按 I 或点双环，与搭档接力出手。搭档离场时会改为单人施放。",
+        u8"左上角是全队共用的生命值。战场上带十字的补给可恢复生命。"
     };
     int st = std::max(0, std::min(4, g.tutorialStep));
-    float x = 404.0f, y = 82.0f, w = 480.0f, h = 98.0f;
+    float x = 397.0f, y = 87.0f, w = 490.0f, h = 101.0f;
     ui_panel(cr, x, y, w, h, 0.93f, 0xFFD890, 10);
     fill_rrect(cr, x + 14, y + 12, 48, 25, 6, 0x1B2C4A, 0.96f); stroke_rrect(cr, x + 14, y + 12, 48, 25, 6, 0xFFD890, 1.2f, 0.8f);
     char num[16]; snprintf(num, sizeof(num), "%d/5", st + 1);
@@ -7429,82 +7004,32 @@ static void draw_tutorial_overlay(cairo_t* cr, double time) {
 
 // ============================ 头顶名牌 ============================
 static void draw_world_tags(cairo_t* cr) {
-    if (g.state == GS_PLAY) {
-        float sx = 160.0f + (g.playerX - g.camX) * 2.0f;
-        float topY = (g.playerY - 54.0f) * 2.0f; // 缩小后角色头顶上方
-        // 全队共享血条（显示在当前操作角色头顶）
-        float hbW = 116.0f, hbH = 9.0f, hbX = sx - hbW * 0.5f, hbY = topY - 60.0f;
-        float hfrac = clampf(g.sharedHp / std::max(1.0f, g.sharedMaxHp), 0.0f, 1.0f);
-        uint32_t hc1 = hfrac > 0.5f ? 0x35D488 : (hfrac > 0.25f ? 0xE8B24A : 0xFF5A5A);
-        uint32_t hc2 = hfrac > 0.5f ? 0x7DFFB4 : (hfrac > 0.25f ? 0xFFD882 : 0xFF9A8A);
-        fill_rrect(cr, hbX - 2, hbY - 2, hbW + 4, hbH + 4, 4.5f, 0x05070C, 0.92f);
-        stroke_rrect(cr, hbX - 2, hbY - 2, hbW + 4, hbH + 4, 4.5f, 0xFFD890, 1.3f, 0.82f);
-        if (hfrac > 0.002f) { fill_rrect(cr, hbX, hbY, hbW * hfrac, hbH, 3.0f, hc1, 0.96f); fill_rrect(cr, hbX, hbY, hbW * hfrac, 3.0f, 2.0f, hc2, 0.55f); }
-        if (g.heroes[g.active].shield > 0.01f) fill_rrect(cr, hbX + 1, hbY + 1, std::min(hbW - 2, g.heroes[g.active].shield * 0.5f), hbH - 2, 2.5f, 0x7DE3D8, 0.88f);
-        char hbt[64]; snprintf(hbt, sizeof(hbt), u8"共享生命 %d / %d", (int)ceilf(std::max(0.0f, g.sharedHp)), (int)g.sharedMaxHp);
-        draw_text(cr, hbt, sx, hbY - 15.0f, 10.5f, 0xFFF2D8, 0.96f, 700, 1, -1, -1, true, 0.75f);
-        draw_name_tag(cr, sx, topY, HEROES[g.active].name, HEROES[g.active].color, HEROES[g.active].color2, 0.96f, false, 1.0f);
-        if (g.liuSummonT > 0.0f) {
-            float lx = 160.0f + (g.liuX - g.camX) * 2.0f, ly = (g.liuY - 78.0f) * 2.0f;
-            draw_name_tag(cr, lx, ly, u8"刘浩翔 · 青铜守护", 0xD99755, 0xFFE3A6, 0.93f, false, 0.9f);
+    for(const Enemy& e:g.enemies)if(e.alive){
+        float x=160+(e.x-g.camX)*2,y=e.y*2;
+        if(x<32||x>1248){
+            int d=x>640?1:-1;
+            x=d>0?1252:28;
+            tri(cr,x-9*d,y-12,x+9*d,y,x-9*d,y+12,0xff7963,.98f);
+        }else if(!e.boss&&e.hp<e.maxHp) {
+            ui_bar(cr,x-25,y+8,50,5,e.hp/std::max(1.f,e.maxHp),0xff806c,0xda352b);
         }
-        for (auto& e : g.enemies) {
-            if (!e.alive) continue;
-            if (e.boss) continue;
-            float ex = 160.0f + (e.x - g.camX) * 2.0f;
-            float hgt = (e.type == ET_HEAVY) ? 48.0f : ((e.type == ET_TURRET) ? 40.0f : 37.0f);
-            float ty = (e.y - hgt) * 2.0f;
-            bool elite = (e.type == ET_HEAVY || e.type == ET_SNIPER || e.type == ET_TURRET || e.type == ET_MERC);
-            if (e.hp < e.maxHp || elite || e.markT > 0.0f) {
-                float bw = elite ? 54.0f : 42.0f, bh = 5.0f;
-                float frac = clampf(e.hp / e.maxHp, 0, 1);
-                if (elite) draw_text(cr, e.name, ex, ty - 19, 10.5f, e.type == ET_TURRET ? 0xFFD48A : 0xD8E0EC, 0.9f, 500, 1, -1, -1, true, 0.65f);
-                fill_rrect(cr, ex - bw * 0.5f - 1, ty - 5, bw + 2, bh + 2, 2.5f, 0x05070C, 0.82f);
-                fill_rrect(cr, ex - bw * 0.5f, ty - 4, bw * frac, bh, 1.5f, e.type == ET_HEAVY ? 0xFF8A5A : (e.type == ET_TURRET ? 0xFFC050 : 0xE85A5A), 0.95f);
-                if (e.markT > 0.0f) {
-                    float py = ty - (elite ? 36.0f : 20.0f);
-                    circ_o(cr, ex, py, 7.0f, 0x8FE6FF, 1.6f, 0.85f); line(cr, ex - 11, py, ex - 4, py, 0x8FE6FF, 1.6f, 0.85f); line(cr, ex + 4, py, ex + 11, py, 0x8FE6FF, 1.6f, 0.85f); line(cr, ex, py - 11, ex, py - 4, 0x8FE6FF, 1.6f, 0.85f); line(cr, ex, py + 4, ex, py + 11, 0x8FE6FF, 1.6f, 0.85f);
-                }
-                if (e.stunT > 0.0f) draw_text(cr, u8"晕", ex + bw * 0.5f + 7, ty - 8, 10.0f, 0xFFE27A, 0.9f, 700, 0);
-            }
-        }
-    } else if (g.state == GS_DIALOGUE && g.dlgId >= 0 && g.dlgId < (int)DIALOGUES.size()) {
-        const auto& cast = DIALOGUES[g.dlgId].cast;
-        const auto& lines = DIALOGUES[g.dlgId].lines;
-        int speaker = (g.dlgLine >= 0 && g.dlgLine < (int)lines.size()) ? lines[g.dlgLine].speaker : -1;
-        std::vector<CastPos> pos; compute_cast_layout(cast, pos);
-        // 背景 Boss / 张子牧名牌
-        if (cast_has(cast, SP_REN)) {
-            bool speaking = speaker == SP_REN;
-            draw_name_tag(cr, 160.0f + 388 * 2.0f, 348.0f, u8"任禹翰", 0xFFD24A, 0xFF8A6A, speaking ? 1.0f : 0.82f, speaking, 1.05f);
-        }
-        if (cast_has(cast, SP_ZHANG)) {
-            bool speaking = speaker == SP_ZHANG;
-            draw_name_tag(cr, 160.0f + 372 * 2.0f, 110.0f, u8"张子牧", 0xFF7A7A, 0xFFB0A0, speaking ? 1.0f : 0.82f, speaking, 0.95f);
-        }
-        if (cast_has(cast, SP_MIAO)) {
-            bool speaking = speaker == SP_MIAO;
-            draw_name_tag(cr, 160.0f + 418 * 2.0f, 220.0f, u8"苗恒溪", 0x9FD8FF, 0xD8F0FF, speaking ? 1.0f : 0.80f, speaking, 0.85f);
-        }
-        if (cast_has(cast, SP_LIN)) {
-            bool speaking = speaker == SP_LIN;
-            draw_name_tag(cr, 160.0f + 392 * 2.0f, 252.0f, u8"林力", 0x6AB8FF, 0xD8F4FF, speaking ? 1.0f : 0.80f, speaking, 0.92f);
-        }
-        // 先画非发言者，最后画发言者（置顶）
-        for (int pass = 0; pass < 2; pass++) {
-            for (auto& cp : pos) {
-                bool isSp = cp.hero == speaker;
-                if ((pass == 0 && isSp) || (pass == 1 && !isSp)) continue;
-                float topY = cp.lying ? (cp.y - 40.0f) * 2.0f : (cp.y - 38.0f * cp.scale - 6.0f) * 2.0f;
-                draw_name_tag(cr, 160.0f + cp.x * 2.0f, topY, HEROES[cp.hero].name, HEROES[cp.hero].color, HEROES[cp.hero].color2, isSp ? 1.0f : 0.84f, isSp, isSp ? 1.08f : 0.94f);
+    }
+    if(g.route.passage||g.exitGateActive){
+        float x=g.exitGateActive?g.exitGateX:g.route.next;
+        if(g.exitGateActive&&!g.exitGateOpen)for(auto& p:g.props)if(p.kind==9)x=p.x;
+        float sx=160+(x-g.camX)*2;
+        if(sx>1180||sx<100){
+            float d=sx>640?1:-1;
+            float u=d>0?1212:68;
+            for(int i=0;i<2;i++){
+                line(cr,u,330,u+14*d,344,pixel::gold,4);line(cr,u,358,u+14*d,344,pixel::gold,4);
+                u+=d*16;
             }
         }
     }
 }
-
-// ============================ 对话框 ============================
 static void draw_dialogue_box(cairo_t* cr, double time) {
-    if (g.state != GS_DIALOGUE || g.dlgId < 0 || g.dlgId >= (int)DIALOGUES.size()) return;
+    if (g.dlgId < 0 || g.dlgId >= (int)DIALOGUES.size()) return;
     const auto& dlg = DIALOGUES[g.dlgId];
     if (dlg.lines.empty()) return;
     int li = std::max(0, std::min((int)dlg.lines.size() - 1, g.dlgLine));
@@ -7514,164 +7039,102 @@ static void draw_dialogue_box(cairo_t* cr, double time) {
     std::string text = g.dlgLineDone ? full : utf8_prefix(full, shown);
     uint32_t accent = 0xD8A860, accent2 = 0xFFE2A0;
     std::string nm = u8"旁白", role = u8"雨夜 · 叙述";
-    cairo_surface_t* portrait = g_spPortrait[2];
-    if (sp >= 0 && sp < HERO_COUNT) { accent = HEROES[sp].color; accent2 = HEROES[sp].color2; nm = HEROES[sp].name; role = HEROES[sp].role; portrait = g_portrait[sp]; }
-    else if (sp == SP_ZHANG) { accent = 0xFF6A6A; accent2 = 0xFFB0A0; nm = u8"张子牧"; role = u8"前工附庄园执事 · 叛徒"; portrait = g_spPortrait[0]; }
-    else if (sp == SP_REN) { accent = 0xFFD24A; accent2 = 0xFF8A6A; nm = u8"任禹翰"; role = u8"第五位龙王 · 大狗与哮之王"; portrait = g_spPortrait[1]; }
-    else if (sp == SP_MIAO) { accent = 0x9FD8FF; accent2 = 0xD8F0FF; nm = u8"苗恒溪"; role = u8"卡塞尔执行部 · 白鸮"; portrait = g_spPortrait[3]; }
-    else if (sp == SP_LIN) { accent = 0x6AB8FF; accent2 = 0xD8F4FF; nm = u8"林力"; role = u8"林氏集团董事长 · 三合会掌舵人"; portrait = g_spPortrait[4]; }
-    float bx = 28, by = 534, bw = 1224, bh = 170;
-    ui_panel(cr, bx, by, bw, bh, 0.95f, 0xB88A50, 10);
-    // 顶部主题色光条
-    rect(cr, bx + 12, by + 1, bw - 24, 2.6f, accent, 0.9f);
-    glow_ell(cr, bx + 90, by + 90, 150, 80, accent, 0.10f);
-    // 肖像
-    float px = bx + 16, py = by + 16, pw = 128, ph = 142;
-    fill_rrect(cr, px - 4, py - 4, pw + 8, ph + 8, 7, 0x05080F, 0.96f);
-    paint_surface_frame(cr, portrait, px, py, pw, ph, 64.0f, 72.0f);
-    stroke_rrect(cr, px - 4, py - 4, pw + 8, ph + 8, 7, accent, 1.8f, 0.85f);
-    stroke_rrect(cr, px - 8, py - 8, pw + 16, ph + 16, 9, accent2, 0.8f, 0.28f);
-    // 名字牌
-    float nw = 0, nh = 0; text_size(cr, nm, 22.0f, 800, -1, -1, 0, nw, nh);
-    float rw = 0, rh = 0; text_size(cr, role, 12.0f, 500, -1, -1, 0, rw, rh);
-    float plateW = std::min(bw - 190, nw + rw + 62);
-    float plateX = bx + 158, plateY = by - 18;
-    fill_rrect(cr, plateX, plateY, plateW, 42, 8, 0x0A1220, 0.97f);
-    stroke_rrect(cr, plateX, plateY, plateW, 42, 8, 0x000000, 3.0f, 0.65f);
-    stroke_rrect(cr, plateX, plateY, plateW, 42, 8, accent, 1.8f, 0.92f);
-    glow_ell(cr, plateX + 24, plateY + 21, 34, 18, accent, 0.22f);
-    rect(cr, plateX + 14, plateY + 17, 8, 8, accent, 1.0f); rect(cr, plateX + 16.5f, plateY + 19.5f, 3, 3, 0xFFFFFF, 0.7f);
-    draw_text(cr, nm, plateX + 30, plateY + 6, 22.0f, 0xFFF4E0, 1.0f, 800, 0, -1, -1, true, 0.65f);
-    draw_text(cr, role, plateX + 30 + nw + 12, plateY + 15, 12.0f, accent2, 0.95f, 500);
-    // 正文（打字机）
-    float tx = bx + 168, ty = by + 34, tw = bw - 190;
-    uint32_t tcol = (sp == SP_NARR) ? 0xD8E2F2 : (sp == SP_REN ? 0xFFE4D4 : (sp == SP_ZHANG ? 0xFFD8D4 : (sp == SP_LIN ? 0xE8F4FF : (sp == SP_MIAO ? 0xE4F0FF : 0xF2F4FA))));
-    if (sp == SP_NARR) draw_text(cr, text, tx, ty, 21.5f, tcol, 0.98f, 400, 0, tw, 34.0f, false);
-    else draw_text(cr, text, tx, ty, 22.0f, tcol, 0.99f, 500, 0, tw, 34.0f, false);
-    // 继续提示
-    float blink = 0.45f + 0.55f * fabsf(sinf((float)time * 3.6f));
-    if (g.dlgLineDone) {
-        draw_text(cr, u8"▼", bx + bw - 36, by + bh - 38 + sinf((float)time * 4.0f) * 2.0f, 17.0f, 0xFFE2A0, blink, 700, 1);
-        draw_text(cr, u8"点击 / Enter 继续", bx + bw - 24, by + bh - 22, 11.0f, 0x9AAAC0, 0.85f, 400, 2);
-    } else {
-        draw_text(cr, u8"点击 / Enter 显示全文", bx + bw - 24, by + bh - 22, 11.0f, 0x8A9AB0, 0.7f, 400, 2);
-    }
-    char pg[24]; snprintf(pg, sizeof(pg), "%02d / %02d", li + 1, (int)dlg.lines.size());
-    draw_text(cr, pg, bx + bw - 24, by + 14, 10.5f, 0x7A8AA0, 0.8f, 500, 2);
-    // 顶部左侧小标签
-    draw_text(cr, u8"DIALOGUE", bx + 26, by - 14, 10.0f, 0xD8B070, 0.95f, 600);
+    if (sp >= 0 && sp < HERO_COUNT) { accent = HEROES[sp].color; accent2 = HEROES[sp].color2; nm = HEROES[sp].name; role = HEROES[sp].role; }
+    else if (sp == SP_ZHANG) { accent = 0xFF6A6A; accent2 = 0xFFB0A0; nm = u8"张子牧"; role = u8"前工附庄园执事 · 叛徒"; }
+    else if (sp == SP_REN) { accent = 0xFFD24A; accent2 = 0xFF8A6A; nm = u8"任禹翰"; role = u8"第五位龙王 · 大狗与哮之王"; }
+    else if (sp == SP_MIAO) { accent = 0x9FD8FF; accent2 = 0xD8F0FF; nm = u8"苗恒溪"; role = u8"卡塞尔执行部 · 白鸮"; }
+    else if (sp == SP_HUO) { accent = 0xA1D7FC; accent2 = 0xD8F2FF; nm = u8"霍燃"; role = u8"深渊守门人 · 鸣啸"; }
+    else if (sp == SP_LIN) { accent = 0x6AB8FF; accent2 = 0xD8F4FF; nm = u8"林力"; role = u8"林氏集团董事长 · 三合会掌舵人"; }
+    const bool narr=sp==SP_NARR;
+    const float t=float(time);
+    pixel::shade(cr,0,416,1280,110,0,.72f);
+    rect(cr,0,521,1280,199,pixel::black,.96f);
+    rect(cr,0,519,1280,4,accent);
+    pixel::slash(cr,56,468,555,52,8,pixel::black,.95f);
+    pixel::portrait(cr,sp,62,476,90,accent);
+    draw_text(cr,nm,171,473,28,pixel::paper,1,800,0,-1,-1,true);
+    if(!narr)draw_text(cr,role,194+28*int(nm.size()/3),485,15,accent2,1,500,0,-1,-1,true);
+    float px=26,w=0,h=0;
+    while(px>13){text_size(cr,full,px,500,988,px*1.42f,0,w,h);if(h<=146)break;--px;}
+    draw_text(cr,text,171,545,px,0xf1f2ef,1,500,0,988,px*1.42f);
+    char pos[40];snprintf(pos,sizeof pos,"%02d  /  %02d",li+1,int(dlg.lines.size()));
+    draw_text(cr,pos,1201,487,15,accent2,1,600,2);
+    if(g.dlgLineDone)pixel::advance(cr,t,accent);
 }
 
-// ============================ 言灵演出叠加字幕 ============================
+
 static float capWindow(float k, float a, float b, float fade = 0.035f) {
     if (k < a || k > b) return 0.0f;
     float inA = clampf((k - a) / fade, 0, 1), outA = clampf((b - k) / fade, 0, 1);
     return std::min(inA, outA);
 }
-static void cap_title(cairo_t* cr, float k, float a, float b, const std::string& title, const std::string& sub, uint32_t color = 0xFFF2D8, uint32_t subColor = 0xF0C888) {
-    float al = capWindow(k, a, b, 0.05f); if (al <= 0.01f) return;
-    float rise = (1.0f - eo(clampf((k - a) / 0.18f, 0, 1))) * 14.0f;
-    glow_radial(cr, 640, 176, 280, 0x000000, 0.35f * al);
-    // 装饰线
-    float lw = 170.0f * eo(clampf((k - a) / 0.25f, 0, 1));
-    rect(cr, 640 - lw, 140 + rise, lw * 2, 1.4f, subColor, 0.55f * al);
-    rect(cr, 640 - 8, 136 + rise, 16, 9, subColor, 0.8f * al);
-    draw_text_stroked(cr, title, 640, 158 + rise, 54.0f, color, 0x070A12, 6.0f, al * 0.97f, 800, 1);
-    if (!sub.empty()) {
-        draw_text(cr, sub, 640, 232 + rise, 18.0f, subColor, al * 0.95f, 500, 1, -1, -1, true, 0.8f);
-        rect(cr, 640 - lw, 266 + rise, lw * 2, 1.0f, subColor, 0.35f * al);
-    }
-}
-static void cap_bottom(cairo_t* cr, float k, float a, float b, const std::string& text, const std::string& who = "", uint32_t accent = 0xFFD890) {
-    float al = capWindow(k, a, b, 0.04f); if (al <= 0.01f) return;
-    cairo_pattern_t* pat = cairo_pattern_create_linear(0, 604, 0, 720);
-    cairo_pattern_add_color_stop_rgba(pat, 0, 0, 0, 0, 0);
-    cairo_pattern_add_color_stop_rgba(pat, 0.4, 0.02, 0.03, 0.06, 0.70f * al);
-    cairo_pattern_add_color_stop_rgba(pat, 1, 0.02, 0.03, 0.06, 0.88f * al);
-    cairo_set_source(cr, pat); cairo_rectangle(cr, 0, 604, 1280, 116); cairo_fill(cr); cairo_pattern_destroy(pat);
-    float ty0 = 622;
-    if (!who.empty()) {
-        float ww = 0, wh = 0; text_size(cr, who, 14.0f, 700, -1, -1, 0, ww, wh);
-        fill_rrect(cr, 234, 620, ww + 26, 26, 5, 0x0A101C, 0.82f * al); stroke_rrect(cr, 234, 620, ww + 26, 26, 5, accent, 1.2f, 0.7f * al);
-        draw_text(cr, who, 247, 623, 14.0f, accent, al, 700);
-        ty0 = 656;
-    }
-    draw_text(cr, text, 640, ty0, 21.0f, 0xF4F6FA, al * 0.97f, 500, 1, 812.0f, 30.0f, true, 0.85f);
-    rect(cr, 234, 696, 812 * al, 1.2f, accent, 0.28f * al);
+static void cap_bottom(cairo_t* cr,float k,float a,float b,const std::string& text,const std::string& who="",uint32_t accent=0xffd890){
+    float alpha=capWindow(k,a,b);
+    if(alpha<=0)return;
+    pixel::shade(cr,0,508,1280,212,0,.94f*alpha);
+    pixel::kite(cr,80,611,6,accent,alpha);
+    draw_text(cr,who,97,594,19,accent,alpha,700,0,-1,-1,true);
+    draw_text(cr,text,96,627,23,pixel::paper,alpha,600,0,1080,30,true);
 }
 static void draw_fx_overlay(cairo_t* cr, double time) {
     if (g.state != GS_FX || g.fxId < 0) return;
     int id = g.fxId; float k = clampf(g.fxT / std::max(0.01f, g.fxDur), 0.0f, 1.0f);
-    // 左上角言灵标识
-    float uiA = 0.85f;
-    fill_rrect(cr, 22, 18, 156, 28, 6, 0x070B14, 0.55f * uiA);
-    stroke_rrect(cr, 22, 18, 156, 28, 6, 0xD8A860, 1.2f, 0.55f * uiA);
-    draw_text(cr, u8"言灵演出 · CINEMATIC", 100, 24, 11.0f, 0xFFE2A8, 0.9f, 600, 1);
+    if(id>=FX_COUNT)return;
+    static constexpr int cast[]={H_LYZ,H_LPY,H_LHX,H_HZX,H_QYD,H_LHX,H_LJZ,H_LJZ,H_QYD};
+    int lead=cast[id];
+    if(id==FX_WIND_FIRE&&k>.425f)lead=H_WMQ;
+    if(id==FX_ZHANG_SLASH&&k<.23f)lead=SP_ZHANG;
+    float a=capWindow(k,.045f,id==FX_WIND_FIRE?.6f:.38f,.075f);
+    if(id!=FX_DAWN&&a>0){
+        float x=-65-(1-a)*187;
+        uint32_t co=lead<HERO_COUNT?HEROES[lead].color:0xff936a;
+        pixel::slash(cr,x+10,95,227,297,52,pixel::black,a*.8f);
+        pixel::portrait(cr,lead,x,82,276,co,a);
+        pixel::slash(cr,x+245,66,3,302,50,co,a);
+    }
+
     switch (id) {
         case FX_LEIYIN:
-            cap_title(cr, k, 0.17f, 0.43f, u8"言灵 · 莱茵", u8"序列 112 · 以自身为容器，压缩方圆百米的元素");
             cap_bottom(cr, k, 0.02f, 0.19f, u8"以达。帮我——活下去。", u8"李昀泽", 0xFF9A6A);
             cap_bottom(cr, k, 0.47f, 0.74f, u8"“帮我活下去啊，以达。”", u8"李昀泽 · 最后的嘱托", 0xFFD890);
-            cap_bottom(cr, k, 0.80f, 0.985f, u8"莱茵 —— 炽白的光柱吞没了整个工附庄园。那个瘦削的少年如灰烬般散开，再也没有落下。", u8"工附庄园 · 雨夜", 0xFFB070);
             break;
         case FX_LASER_TRAP:
-            cap_title(cr, k, 0.40f, 0.55f, u8"言灵 · 审判", u8"低阶审判 · 压缩于炼金篮球表面", 0xFFE9B0, 0xFFD36B);
-            cap_bottom(cr, k, 0.02f, 0.19f, u8"防爆闸门落下，高压水银蒸汽与暗红激光网格同时启动——三秒。", u8"地下二层 · 炼金自毁机关", 0xFF6A5A);
             cap_bottom(cr, k, 0.20f, 0.38f, u8"交给我。", u8"李鹏宇", 0xFFD36B);
-            cap_bottom(cr, k, 0.68f, 0.94f, u8"断了。特种精钢连杆，像豆腐一样被切开。", u8"地下二层 · 脱困", 0xFFE2A0);
             break;
         case FX_BRONZE_GATE:
-            cap_title(cr, k, 0.16f, 0.58f, u8"青铜御座 · 四千斤", u8"言灵 · 青铜御座", 0xFFE9B8, 0xFFC878);
             cap_bottom(cr, k, 0.03f, 0.19f, u8"常规办法打不开？那就不用常规办法。让让，看胖爷的。", u8"刘浩翔", 0xFFD890);
             cap_bottom(cr, k, 0.60f, 0.96f, u8"开了。这破门，比胖爷的年夜饭还沉。", u8"刘浩翔", 0xFFD890);
             break;
         case FX_WIND_FIRE:
-            cap_title(cr, k, 0.45f, 0.80f, u8"风王之瞳 × 君焰", u8"风眼锁死 · 点燃它", 0xFFF2D0, 0xFFA850);
             cap_bottom(cr, k, 0.02f, 0.17f, u8"胖爷！撤！", u8"才盛杰", 0x7DFFB8);
             cap_bottom(cr, k, 0.20f, 0.42f, u8"明谦，风眼锁死了！点燃它！", u8"黄梓轩", 0x8FF2E6);
             cap_bottom(cr, k, 0.43f, 0.58f, u8"等的就是这句话——！", u8"王明谦", 0xFF9A5A);
-            cap_bottom(cr, k, 0.80f, 0.985f, u8"数千度的高温与狂暴风刃交织成炼狱，二十头重装死侍彻底碳化，化作漫天灰烬。", u8"地下三层 · 高炉车间", 0xFFB070);
             break;
         case FX_ZHANG_SLASH:
-            cap_title(cr, k, 0.15f, 0.38f, u8"双刀 · 蜘蛛切", u8"言灵 · 镰鼬", 0xD8ECFF, 0x8FC8FF);
             cap_bottom(cr, k, 0.02f, 0.20f, u8"只要你放过我，我把秘密全都告诉你……", u8"张子牧", 0xFF8A8A);
             cap_bottom(cr, k, 0.42f, 0.64f, u8"李昀泽死的时候，连一句遗言都没来得及说完。", u8"曲以达", 0x9FD8FF);
-            cap_bottom(cr, k, 0.68f, 0.985f, u8"蜘蛛切出鞘，又在百分之一秒内归鞘。空气里只闪过一道细如发丝的雪亮寒芒。", u8"地下三层 · 孤刀", 0xBFE4FF);
             break;
         case FX_GUNGNIR:
-            cap_title(cr, k, 0.13f, 0.42f, u8"昆古尼尔", u8"因果必中之枪 · 冈格尼尔", 0xFFE9B8, 0xFFD070);
             cap_bottom(cr, k, 0.24f, 0.42f, u8"想动我兄弟……先问问胖爷这身肉答不答应！", u8"刘浩翔", 0xFFD890);
-            cap_bottom(cr, k, 0.46f, 0.68f, u8"青铜御座，开到极致。他要用这身肉，替兄弟们再扛一次。", u8"地下三层 · 青铜挽歌", 0xFFC878);
             cap_bottom(cr, k, 0.84f, 0.985f, u8"“帮我……多吃两串烤腰子……”", u8"刘浩翔 · 最后的遗言", 0xFFE2C0);
             break;
         case FX_TIME_ZERO:
-            cap_title(cr, k, 0.11f, 0.33f, u8"时间零", u8"御神刀 · 村正 · 刀身布满蛛网般的裂纹", 0xE8F4FF, 0x9FD8FF);
-            cap_title(cr, k, 0.34f, 0.64f, u8"千刃 · 村正", u8"数万片寒刃，倒悬成一场赤黑的暴雨", 0xFFE8E0, 0xFF8A8A);
             cap_bottom(cr, k, 0.02f, 0.14f, u8"以达，明谦，带大家退后。接下来的事，交给我。", u8"李佳铮", 0xFFE2A8);
-            cap_bottom(cr, k, 0.66f, 0.81f, u8"千刃反噬——风衣瞬间被绞成漫天碎布，他被血雾掀飞出去。", u8"地下三层 · 千刃反噬", 0xFF7A8A);
             cap_bottom(cr, k, 0.84f, 0.985f, u8"别怕。有我在，你们一个都不会死。", u8"李佳铮", 0xFFE2A8);
             break;
         case FX_ERASE:
-            cap_title(cr, k, 0.14f, 0.44f, u8"Something for nothing.", u8"空白 · 抹除", 0xFFFFFF, 0xD8E0F0);
-            cap_bottom(cr, k, 0.03f, 0.16f, u8"那双眼底没有龙威，没有元素沸腾，只剩下超越人类与龙族的、深邃而悲悯的死寂。", u8"第八位龙王 · 任禹翰", 0xFFB0A0);
-            cap_bottom(cr, k, 0.46f, 0.68f, u8"没有龙尸，没有龙骨十字。第五位龙王彻底灰飞烟灭，仿佛从未存在过。", u8"空白", 0xE8EEF8);
             cap_bottom(cr, k, 0.72f, 0.985f, u8"四分之一。他平静地拉下袖口，没有告诉任何人。", u8"李佳铮", 0xFFE2A8);
             break;
         case FX_DAWN:
-            cap_title(cr, k, 0.10f, 0.36f, u8"天亮了。", u8"雨停之后，第一缕晨曦穿透了废墟", 0xFFF6E0, 0xFFD890);
-            cap_bottom(cr, k, 0.40f, 0.76f, u8"下了一整夜的暴雨彻底停了。淡金色的晨曦穿透雨雾，温柔而坚定地洒在他们身上。", u8"雨停之后 · 晨曦", 0xFFE8B0);
-            cap_title(cr, k, 0.82f, 1.02f, u8"工附晨曦", u8"这世上总有一场雨，需要有人用余生去等它停下来。", 0xFFFFFF, 0xFFE2A0);
             break;
         default: break;
     }
+    if(id==FX_DAWN && k>.72f)draw_text(cr,u8"工  附  晨  曦",640,128,45,pixel::paper,capWindow(k,.72f,1),800,1,-1,-1,true);
     // 跳过提示
     float sk = g.fxT > 0.6f ? 1.0f : 0.45f;
-    fill_rrect(cr, 1136, 18, 122, 28, 6, 0x070B14, 0.5f * sk); stroke_rrect(cr, 1136, 18, 122, 28, 6, 0xD8A860, 1.0f, 0.45f * sk);
-    draw_text(cr, u8"跳过 · Enter", 1197, 24, 11.5f, 0xFFE2A8, 0.85f * sk, 500, 1);
-    // 进度条
-    rect(cr, 0, 714, 1280, 6, 0x05070C, 0.8f);
-    rect(cr, 0, 714, 1280 * k, 6, 0xFFD890, 0.9f);
-    rect(cr, 0, 714, 1280 * k, 2, 0xFFFFFF, 0.35f);
+    pixel::slash(cr,1120,22,108,37,12,pixel::black,.7f*sk);
+    draw_text(cr,u8"跳过  ›",1181,28,16,pixel::paper,sk,600,1);
+    pixel::slash(cr,0,717,1280*k,3,6,pixel::gold);
     // 全屏点击跳过（最高优先级）
     push_hit(0, 0, 1280, 720, HA_CONTINUE);
     (void)time;
@@ -7679,40 +7142,18 @@ static void draw_fx_overlay(cairo_t* cr, double time) {
 
 // ============================ 全屏菜单 / 叠层 ============================
 static void fullscreen_backdrop(cairo_t* cr, int scene, double time, float overlayA = 0.66f, uint32_t tint = 0x050810, bool animateAtmos = true) {
-    if (scene < 0 || scene >= SC_COUNT || !g_bg[scene]) { rect(cr, 0, 0, 1280, 720, 0x060A14); return; }
-    cairo_save(cr);
-    cairo_translate(cr, 0, 0); cairo_scale(cr, DESIGN_W / BGW, DESIGN_H / BGH);
-    cairo_set_source_surface(cr, g_bg[scene], 0, 0);
-    cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_NEAREST);
-    cairo_rectangle(cr, 0, 0, BGW, BGH); cairo_fill(cr);
-    cairo_restore(cr);
-    if (animateAtmos) {
-        if (scene == SC_PROLOGUE) {
-            float f = 0.22f + 0.08f * sinf((float)time * 6.5f);
-            glow_ell(cr, 640, 250, 230, 80, 0xFF8A3C, f * 0.5f);
-            for (int i = 0; i < 46; i++) {
-                float seed = (float)i * 37.71f; float x = fmodf(seed * 1.31f - (float)time * 86.0f + 3000.0f, 1420.0f) - 60.0f;
-                float y = fmodf(seed * 2.17f + (float)time * 520.0f + 3000.0f, 840.0f) - 50.0f;
-                line(cr, x, y, x - 7, y + 28, (i % 4 == 0) ? 0xD8ECFF : 0x9CC4F0, 1.5f, 0.22f);
-            }
-            for (int i = 0; i < 24; i++) { float x = fmodf(i * 113.0f + sinf((float)time * 0.6f + i) * 40.0f, 1280.0f); float y = 720.0f - fmodf((float)time * (26 + i % 5 * 9) + i * 51.0f, 700.0f); rect(cr, x, y, 2.4f, 2.4f, i % 2 ? 0xFFB050 : 0xFF7A3A, 0.55f); }
-        }
-    }
-    rect(cr, 0, 0, 1280, 720, tint, overlayA);
-    // 暗角（预渲染缓存，避免每帧计算大面积径向渐变）
-    draw_cached_vignette(cr, true);
+    pixel::scene(cr,scene);
+    rect(cr,0,0,1280,720,tint,overlayA*.84f);
+    pixel::shade(cr,0,0,1280,720,0,.46f);
+    if(animateAtmos)pixel::air(cr,time,false);
 }
 static bool ui_menu_button(cairo_t* cr, float x, float y, float w, float h, const std::string& label, const std::string& sub, bool selected, HitAction action, int arg, const std::string& keyHint = "", uint32_t accent = 0xFFD890, bool enabled = true, float time = 0.0f) {
-    bool hov = false;
-    if (selected) {
-        glow_radial(cr, x + w * 0.5f, y + h * 0.5f, w * 0.62f, accent, 0.18f * (0.8f + 0.2f * sinf(time * 3.5f)));
-        fill_rrect(cr, x, y, w, h, 8, 0x1B2C4A, 0.95f);
-        stroke_rrect(cr, x, y, w, h, 8, accent, 2.2f, 0.95f);
-        rect(cr, x + 1, y + 10, 4, h - 20, accent, 0.95f);
-        tri(cr, x + w - 26, y + h * 0.5f - 7, x + w - 26, y + h * 0.5f + 7, x + w - 14, y + h * 0.5f, accent, 0.95f);
-    } else {
-        fill_rrect(cr, x, y, w, h, 8, 0x0A1220, enabled ? 0.86f : 0.6f);
-        stroke_rrect(cr, x, y, w, h, 8, enabled ? 0x384A66 : 0x222C3C, 1.4f, 0.85f);
+    bool hov=false;
+    ui_panel(cr,x,y,w,h,enabled?.9f:.52f,selected?accent:0x62778a);
+    if(selected){
+        pixel::slash(cr,x+1,y+1,w-15,h-2,12,accent,.16f);
+        pixel::slash(cr,x+1,y,5,h,12,accent);
+        pixel::kite(cr,x+w-24,y+h*.5f,5,accent);
     }
     if (!keyHint.empty()) {
         fill_rrect(cr, x + 16, y + h * 0.5f - 13, 26, 26, 5, 0x060A12, 0.85f); stroke_rrect(cr, x + 16, y + h * 0.5f - 13, 26, 26, 5, selected ? accent : 0x44546E, 1.0f, 0.7f);
@@ -7750,13 +7191,31 @@ static void draw_pause_overlay(cairo_t* cr, double time) {
     int id = g.active;
     draw_text(cr, HEROES[id].name, 342, 401, 23.0f, 0xFFF0D8, 1.0f, 700);
     draw_text(cr, HEROES[id].role, 470, 411, 13.0f, HEROES[id].color, 0.95f, 500);
-    draw_hero_info_block(cr, 342, 439, 596, id, true);
+    const Enemy* opponent=nullptr;
+    for(auto& e:g.enemies)if(e.boss&&e.alive){opponent=&e;break;}
+    draw_hero_info_block(cr,342,439,596,id,!opponent);
+    if(opponent){
+        rect(cr,338,597,604,49,0x0b1829);
+        rect(cr,338,597,4,49,pixel::gold);
+        draw_text(cr,boss_cue(*opponent).tip,352,601,15,0xffe8b6,1,500,0,580,19,false);
+    }
     char eqb[128]; snprintf(eqb, sizeof(eqb), u8"饰品加成：伤害 +%.0f%%  生命 +%.0f%%  移速 +%.0f%%", (equip_atk_mul() - 1.0f) * 100.0f, (equip_hp_mul() - 1.0f) * 100.0f, (equip_speed_mul() - 1.0f) * 100.0f);
     draw_text(cr, eqb, 640, 655, 11.0f, 0x9FD8C8, 0.86f, 500, 1);
 }
+static void drawAccessoryIcon(cairo_t*, int, float, float, float, float);
 static void draw_clear_overlay(cairo_t* cr, double time) {
-    // 不再弹出结算面板：过渡黑场由 render_design 末尾统一绘制，随后自动进入下一段剧情
-    (void)cr; (void)time;
+    float et = g.titleT * 0.001f;
+    rect(cr, 0, 0, DESIGN_W, DESIGN_H, 0x03060C, clampf((et - 0.04f) / 0.38f, 0.0f, 1.0f));
+    if (g.newKeepsake < 0 || et < 0.4f) return;
+    const auto& a = ACCESSORIES[g.newKeepsake];
+    glow_radial(cr, 640, 300, 300, a.color, 0.12f);
+    draw_text(cr, u8"工 附 纪 念 物", 640, 156, 16, a.color, 1, 600, 1);
+    drawAccessoryIcon(cr, a.id, 640, 268, 67, (float)time);
+    draw_text(cr, a.name, 640, 350, 32, 0xFFF1D8, 1, 700, 1);
+    draw_text(cr, a.desc, 640, 407, 17, 0xC3CDDF, 1, 400, 1);
+    draw_text(cr, a.effect, 640, 466, 19, a.color, 1, 600, 1);
+    draw_text(cr, u8"已收入「装备与天赋」 · 可在暂停菜单装备", 640, 556, 15, 0xA3B7CC, 1, 400, 1);
+    push_hit(0, 0, DESIGN_W, DESIGN_H, HA_CONTINUE);
 }
 static void draw_gameover_overlay(cairo_t* cr, double time) {
     rect(cr, 0, 0, DESIGN_W, DESIGN_H, 0x10040A, 0.78f);
@@ -7773,51 +7232,46 @@ static void draw_gameover_overlay(cairo_t* cr, double time) {
     draw_text(cr, u8"提示：点击右上角「换人」可以更简洁地切换角色并分摊伤害。", 640, 512, 12.0f, 0x8A9AB0, 0.85f, 400, 1);
 }
 static void draw_chapters_screen(cairo_t* cr, double time) {
-    fullscreen_backdrop(cr, SC_GLACIER_GATE, time, 0.78f, 0x040710);
-    ui_panel(cr, 150, 22, 980, 676, 0.94f, 0xD8A860, 12);
-    draw_text(cr, u8"章节选择", 188, 36, 34.0f, 0xFFF2D8, 1.0f, 800, 0, -1, -1, true, 0.7f);
-    draw_text(cr, u8"三部曲 · CHAPTER SELECT", 190, 80, 11.5f, 0xD8B070, 0.9f, 600);
-    int n = (int)STAGES.size();
-    char pr[64]; snprintf(pr, sizeof(pr), u8"已解锁 %d / %d", std::min(n, g.save.unlockedStage + 1), n);
-    draw_text(cr, pr, 1092, 46, 13.0f, 0xC8D6E8, 0.9f, 500, 2);
-    draw_text(cr, g.save.cleared ? u8"三部曲通关 · 白光之后，未完待续" : u8"第一部 工附晨曦  ·  第二部 光与尘之歌  ·  第三部 悼亡的野心家", 1092, 68, 10.5f, 0x8A9AB0, 0.85f, 400, 2);
-    rect(cr, 176, 98, 928, 1.2f, 0x4A5A78, 0.6f);
-    int visible = 8;
-    int start = std::max(0, std::min(g.chapterScroll, std::max(0, n - visible)));
-    for (int vi = 0; vi < visible && start + vi < n; vi++) {
-        int i = start + vi;
-        const auto& st = STAGES[i];
-        bool unlocked = (i <= g.save.unlockedStage) || g.chapterUnlockedAll || g.save.cleared;
-        bool sel = (i == g.chapterIdx);
-        float y = 110 + vi * 61.0f; float x = 184, w = 912, h = 54;
-        int part = i < 7 ? 1 : (i < 17 ? 2 : 3);
-        uint32_t accent = part == 1 ? (i == 5 ? 0xFF8A9A : (i == 4 ? 0xC88CFF : 0xFFC070)) : (part == 2 ? 0x8AD8FF : 0xFFB07A);
-        if (sel && unlocked) { glow_radial(cr, x + 60, y + h * 0.5f, w * 0.52f, accent, 0.15f); fill_rrect(cr, x, y, w, h, 8, 0x172948, 0.96f); stroke_rrect(cr, x, y, w, h, 8, accent, 2.0f, 0.95f); rect(cr, x + 1, y + 8, 4, h - 16, accent, 0.95f); }
-        else { fill_rrect(cr, x, y, w, h, 8, unlocked ? 0x0D1728 : 0x080C14, unlocked ? 0.92f : 0.75f); stroke_rrect(cr, x, y, w, h, 8, unlocked ? 0x36465E : 0x1E2634, 1.2f, 0.85f); if (unlocked) rect(cr, x + 1, y + 8, 3.4f, h - 16, accent, 0.65f); }
-        char num[8]; snprintf(num, sizeof(num), "%02d", i + 1);
-        fill_rrect(cr, x + 14, y + 8, 38, 38, 7, 0x060A12, 0.85f); stroke_rrect(cr, x + 14, y + 8, 38, 38, 7, unlocked ? accent : 0x2A3444, 1.3f, 0.8f);
-        draw_text(cr, num, x + 33, y + 15, 17.0f, unlocked ? accent : 0x4A566A, unlocked ? 1.0f : 0.6f, 800, 1);
-        draw_text(cr, st.kicker, x + 64, y + 4, 10.0f, unlocked ? 0xD8B070 : 0x5A667A, unlocked ? 0.9f : 0.55f, 600);
-        draw_text(cr, unlocked ? st.title : u8"未解锁", x + 64, y + 17, 20.0f, unlocked ? 0xFFF2DC : 0x586478, unlocked ? 1.0f : 0.7f, 700, 0, 520.0f, -1, unlocked);
-        if (unlocked) draw_text(cr, st.quote, x + 64, y + 37, 10.5f, 0x9AAAC0, 0.82f, 400, 0, 610.0f);
-        else draw_text(cr, u8"通关上一章节后解锁", x + 64, y + 37, 10.5f, 0x586478, 0.75f, 400);
-        if (unlocked) {
-            bool read = (i < g.stageIdx) || g.save.cleared || (i < g.save.unlockedStage);
-            draw_text(cr, read ? u8"已读 · 点击进入 →" : u8"点击进入 →", x + w - 16, y + 19, 12.0f, sel ? accent : 0xA8B8CE, 0.9f, 500, 2);
-            push_hit(x, y, w, h, HA_CHAPTER, i);
-        } else draw_text(cr, u8"锁", x + w - 22, y + 13, 17.0f, 0x4A566A, 0.8f, 700, 2);
+    const int n=STAGES.size(),visible=8;
+    const int start=std::max(0,std::min(g.chapterScroll,std::max(0,n-visible)));
+    const int focus=std::max(0,std::min(g.chapterIdx,n-1));
+    fullscreen_backdrop(cr,STAGES[focus].beats[0].scene,time,.6f);
+    pixel::shade(cr,0,0,1280,170,.87f,0);
+    draw_text(cr,u8"章节选择",72,28,36,pixel::paper,1,800);
+    draw_text(cr,u8"工附晨曦    /    神犬之渊    /    光与尘之歌    /    悼亡的野心家",74,85,16,pixel::gold,1,500);
+    std::string count=std::to_string(std::min(n,g.save.unlockedStage+1))+"  /  "+std::to_string(n);
+    draw_text(cr,count,1204,56,22,pixel::paper,1,600,2);
+    for(int i=start;i<start+visible&&i<n;i++){
+        int k=i-start;
+        float x=72+(k%4)*289,y=141+(k/4)*221,w=267,h=198;
+        auto& st=STAGES[i];bool sel=i==focus;
+        bool ok=i<=g.save.unlockedStage||g.chapterUnlockedAll||g.save.cleared;
+        uint32_t co=sel?pixel::gold:ok?0xa6c8cf:0x647787;
+        pixel::slash(cr,x,y,w-22,h,22,co,sel?1:.55f);
+        cairo_save(cr);
+        cairo_move_to(cr,x+23,y+2);cairo_line_to(cr,x+w-2,y+2);
+        cairo_line_to(cr,x+w-23,y+h-2);cairo_line_to(cr,x+2,y+h-2);cairo_clip(cr);
+        pixel::scene(cr,st.beats[0].scene,x,y,w,h);
+        pixel::shade(cr,x,y+43,w,h-43,.01f,.99f);
+        if(!ok)rect(cr,x,y,w,h,pixel::black,.85f);
+        pixel::slash(cr,x+7,y+12,62,33,5,sel?co:pixel::black,.95f);
+        draw_text(cr,(i<9?"0":"")+std::to_string(i+1),x+44,y+14,20,sel?pixel::black:co,1,800,1);
+        if(ok)draw_text(cr,st.kicker,x+23,y+123,12,pixel::gold,1,500,0,-1,-1,true);
+        draw_text(cr,ok?st.title:u8"未解锁",x+21,y+146,21,ok?pixel::paper:co,1,700,0,-1,-1,true);
+        cairo_restore(cr);
+        if(sel)pixel::slash(cr,x+2,y+h,90,4,4,pixel::gold);
+        if(ok)push_hit(x,y,w,h,HA_CHAPTER,i);
     }
-    if (start > 0) draw_text(cr, u8"▲ 上方还有章节", 640, 104, 10.5f, 0xC8D6E8, 0.75f, 500, 1);
-    if (start + visible < n) draw_text(cr, u8"▼ 下方还有章节", 640, 604, 10.5f, 0xC8D6E8, 0.75f, 500, 1);
-    ui_menu_button(cr, 184, 624, 172, 40, u8"返回标题", u8"", false, HA_BACK_TITLE, 0, "Esc", 0xFFD890, true, (float)time);
-    draw_text(cr, u8"W / S 选择章节 · Enter 进入 · Esc 返回", 880, 636, 12.0f, 0x8A9AB0, 0.85f, 400, 2);
-    draw_text(cr, u8"已解锁章节可自由重玩 · 第一部完成后自动接续第二部 · 跨部保留饰品与永久天赋 · 每个宝箱只能领取一次", 640, 675, 10.5f, 0xA89078, 0.8f, 400, 1);
+    ui_menu_button(cr,71,615,162,51,u8"返回标题","",false,HA_BACK_TITLE,0);
+    if(start>0)ui_menu_button(cr,936,615,120,51,u8"上一页","",false,HA_CHAPTER_PAGE,-8);
+    if(start+visible<n)ui_menu_button(cr,1074,615,120,51,u8"下一页","",false,HA_CHAPTER_PAGE,8);
+    draw_text(cr,u8"W / S 选择章节     Enter 进入     Esc 返回",281,631,15,pixel::paper,.88f,500);
 }
 static void draw_help_screen(cairo_t* cr, double time) {
     fullscreen_backdrop(cr, SC_ABYSS, time, 0.80f, 0x04050E);
     ui_panel(cr, 64, 32, 1152, 656, 0.95f, 0x8FA8D0, 12);
     draw_text(cr, u8"操作说明", 100, 48, 35.0f, 0xFFF2D8, 1.0f, 800, 0, -1, -1, true, 0.7f);
-    draw_text(cr, u8"HOW TO PLAY · 原生 2D 像素动作 · 全程离线 · 内建程序化 BGM / 音效（M 静音）", 102, 92, 11.5f, 0xD8B070, 0.9f, 500);
+    draw_text(cr, u8"HOW TO PLAY · 俯视动作 · 全程离线 · 内建程序化 BGM / 音效（M 静音）", 102, 92, 11.5f, 0xD8B070, 0.9f, 500);
     rect(cr, 92, 112, 1096, 1.2f, 0x4A5A78, 0.55f);
     // 左列
     float cx1 = 100, cy = 132;
@@ -7825,7 +7279,7 @@ static void draw_help_screen(cairo_t* cr, double time) {
     struct KeyRow { const char* key; const char* desc; };
     KeyRow keys[13] = {
         { "WASD / ↑↓←→", u8"移动（八方向）" }, { "J / 鼠标左键", u8"弧状普攻（按住连续攻击）" }, { "U  O", u8"角色常规技能（伤害已下调 / 冷却拉长）" },
-        { "I", u8"专属连携：瞬发换固定搭档接力一次，不套娃（双方冷却 15 秒）" }, { "L", u8"刘浩翔支援（剧情在场时）" },
+        { "I", u8"与固定搭档接力，冷却 15 秒" }, { "L", u8"刘浩翔支援（剧情在场时）" },
         { "空格 / Shift", u8"闪避冲刺 · 短暂无敌" }, { "1 – 9", u8"直接切换对应槽位角色" }, { "Q / Tab", u8"快速轮换到下一名可用角色" },
         { "F", u8"互动：启动场景机关 / 进入撤离点" },
         { "B", u8"显示 / 隐藏屏幕虚拟按键" }, { "Enter", u8"推进对话 · 跳过言灵演出" }, { "Esc / P", u8"暂停 / 返回 · 关闭换人弹窗" }, { "F11 / M", u8"全屏窗口 / 静音" }
@@ -7839,15 +7293,15 @@ static void draw_help_screen(cairo_t* cr, double time) {
     // 中列
     float cx2 = 462; cy = 132;
     draw_text(cr, u8"鼠标 / 触控", cx2, cy, 18.0f, 0xFFE2A8, 1.0f, 700); cy += 34;
-    const char* touch[5] = { u8"左侧按住拖动：动态移动摇杆（右侧为战斗按钮区）", u8"右下圆形普攻；其左上 2/3 圆弧三技能由下到上依次增强", u8"普攻左侧：闪避、刘浩翔青铜守护（仅剧情在场时出现）", u8"右上「换人」或 Q / Tab：快速轮换下一名可用角色；剧情指定只是默认角色", u8"连携立刻换固定专属搭档接力一次，不套娃；红光蓄力时点闪避" };
-    for (int i = 0; i < 5; i++) { circ(cr, cx2 + 6, cy + 9, 3.2f, 0x7DE3D8, 0.9f); draw_text(cr, touch[i], cx2 + 20, cy, 12.5f, 0xD0DAE8, 0.95f, 400, 0, 310.0f, 17.0f); cy += 27; }
+    const char* touch[5] = { u8"拖动左侧摇杆移动，右侧交叉双刀为普攻。", u8"U 为第一技能，双环 I 为连携，O 为第三技能。", u8"按闪避躲开红光，盾牌 L 可召唤刘浩翔。", u8"「下一位」直接轮换，「换人」打开队伍。", u8"点对话显示全文，右上角可暂停。" };
+    for (int i = 0; i < 5; i++) { circ(cr, cx2 + 6, cy + 9, 3.2f, 0x7DE3D8, 0.9f); draw_text(cr, touch[i], cx2 + 20, cy, 12.5f, 0xD0DAE8, 0.95f, 400, 0, 310.0f, 17.0f); cy += 22; }
     cy += 8;
     draw_text(cr, u8"战斗机制", cx2, cy, 18.0f, 0xFFE2A8, 1.0f, 700); cy += 30;
-    const char* tips[8] = { u8"全队共享一条生命，显示在操作角色头顶；归零即失败。", u8"角色伤害与技能已下调、冷却拉长；真空期靠走位与闪避躲弹。", u8"敌人与 Boss 持续释放扇形/环形弹幕，参考弹幕动作游戏密度。", u8"按 I 连携：立即与固定搭档接力换人一次，双方冷却 15 秒且不能连续套娃；搭档不在场时单人释放。", u8"风眼可被君焰点燃成火龙卷；连携中先风眼后君焰同样联动。", u8"刘浩翔不切换当前角色：在其守护圈内扛弹；剧情不在场时无此技能。", u8"随机敌人/Boss 会闪耀红光蓄力 0.8 秒：必须闪避，否则必中超高伤害；完美闪避触发慢放、回复 12% 共享生命并免费释放角色技能。", u8"敌方弹幕更密、伤害更高、出手更快，但子弹速度已放慢；所有攻击特效按技能设定呈现，不再用圆圈代替。" };
+    const char* tips[8] = {u8"左上角是全队共享生命。换人时会保留生命和每个人的技能冷却。",u8"压制狙击手和炮台后，跟随金色路标推进。最多可以带着两名追兵进入下一段。",u8"曲以达每道风刃可切开一枚普通子弹。村雨回程也能拦截两枚普通子弹。",u8"按 I 与搭档接力换人，双方冷却 15 秒。搭档不在场时改为单人释放。",u8"才盛杰突袭命中标记后，趁 U 键亮起再次突进。君焰能点燃风眼。",u8"召唤刘浩翔后，留在守护圈内能减轻伤害。每份场地补给只能拾取一次。",u8"在红光蓄力的 0.8 秒内闪避，可触发短暂慢放、恢复生命并免费释放技能。",u8"走近控制台按 F 开门，抵达出口后自动进入下一段。"};
     for (int i = 0; i < 8; i++) {
-        float y = cy + i * 43.0f;
-        fill_rrect(cr, cx2, y, 340, 37, 6, 0x0C1524, 0.72f); stroke_rrect(cr, cx2, y, 340, 37, 6, 0x2E3E58, 0.9f, 0.7f);
-        draw_text(cr, tips[i], cx2 + 12, y + 8, 12.0f, 0xC8D6E8, 0.95f, 400, 0, 318.0f, 16.5f);
+        float y = cy + i * 42.0f;
+        pixel::slash(cr,cx2,y,334,40,6,0x182735,.62f);
+        draw_text(cr, tips[i], cx2 + 12, y + 2, 12.0f, 0xC8D6E8, 0.95f, 400, 0, 318.0f, 16.5f);
     }
     // 右列
     float cx3 = 832; cy = 132;
@@ -7855,14 +7309,14 @@ static void draw_help_screen(cairo_t* cr, double time) {
     for (int i = 0; i < HERO_COUNT; i++) {
         float y = cy + i * 48.0f;
         fill_rrect(cr, cx3, y, 350, 42, 6, 0x0B1422, 0.78f); stroke_rrect(cr, cx3, y, 350, 42, 6, HEROES[i].color, 1.0f, 0.45f);
-        rect(cr, cx3 + 1, y + 7, 4, 28, HEROES[i].color, 0.95f);
-        draw_text(cr, HEROES[i].name, cx3 + 16, y + 4, 16.0f, 0xFFF0DC, 1.0f, 700);
-        draw_text(cr, HEROES[i].role, cx3 + 16, y + 24, 11.5f, HEROES[i].color, 0.95f, 500);
+        pixel::portrait(cr,i,cx3+2,y+2,38,HEROES[i].color);
+        draw_text(cr, HEROES[i].name, cx3 + 50, y + 4, 16.0f, 0xFFF0DC, 1.0f, 700);
+        draw_text(cr, HEROES[i].role, cx3 + 50, y + 24, 11.5f, HEROES[i].color, 0.95f, 500);
         std::string hstat = (i == H_LHX) ? u8"独立支援 · 青铜守护" : ((i == H_LYZ) ? ((g.save.lyzUnlocked || g.save.cleared) ? u8"第八人 · 可用" : u8"通关整个故事解锁") : u8"可操作");
         draw_text(cr, hstat, cx3 + 336, y + 13, 10.5f, (i == H_LHX) ? 0xD99755 : (i == H_LYZ ? 0xFFC890 : 0x8EA2BC), 0.88f, 500, 2);
     }
     ui_menu_button(cr, 100, 623, 210, 42, u8"返回标题", u8"", false, HA_BACK_TITLE, 0, "Esc", 0xFFD890, true, (float)time);
-    draw_text(cr, u8"通关后李昀泽加入 · 刘浩翔为独立支援技能 · 专属连携单次换人·不套娃 · 红光必杀需 0.8 秒闪避", 922, 636, 11.5f, 0x8A9AB0, 0.85f, 400, 2);
+    draw_text(cr, u8"李昀泽通关后加入队伍    /    刘浩翔可在剧情允许时提供场外支援", 1180, 636, 11.5f, 0x8A9AB0, 0.85f, 400, 2);
 }
 static void draw_ending_screen(cairo_t* cr, double time) {
     fullscreen_backdrop(cr, SC_GLACIER_ICE, time, 0.44f, 0x0A1220);
@@ -7904,7 +7358,7 @@ static void draw_credits_screen(cairo_t* cr, double time) {
         { u8"改编自《狗族：工附晨曦》《光与尘之歌》《悼亡的野心家》", 22, 0xFFE8C0, 600, 10, 1 }, { u8"“这世上总有一场雨，需要有人用余生去等它停下来。”", 17, 0xC8D6E8, 400, 58, 1 },
         { u8"—— 登场角色 ——", 15, 0xD8B070, 700, 14, 1 },
         { u8"曲以达  ·  双刀蜘蛛切 / 童子切 · 言灵·镰鼬", 16, 0xDCE6F4, 500, 6, 1 }, { u8"才盛杰  ·  翡翠爪刀 · 言灵·刹那", 16, 0xDCE6F4, 500, 6, 1 },
-        { u8"李佳铮  ·  御神刀·村雨 · 言灵·时间零", 16, 0xDCE6F4, 500, 6, 1 }, { u8"李鹏宇  ·  炼金篮球 · 言灵·审判", 16, 0xDCE6F4, 500, 6, 1 },
+        { u8"李佳铮  ·  御神刀·村雨 · 言灵·时间零", 16, 0xDCE6F4, 500, 6, 1 }, { u8"李鹏宇  ·  炼金篮球 · 审判 / 离垢净土", 16, 0xDCE6F4, 500, 6, 1 },
         { u8"刘浩翔  ·  青铜御座 · 守护", 16, 0xFFD890, 600, 6, 1 }, { u8"王鸣谦  ·  黑刀狄克推多 · 言灵·君焰", 16, 0xDCE6F4, 500, 6, 1 },
         { u8"黄梓轩  ·  言灵·风王之瞳", 16, 0xDCE6F4, 500, 6, 1 }, { u8"樊宗希  ·  言灵·天演", 16, 0xDCE6F4, 500, 6, 1 },
         { u8"李昀泽  ·  言灵·莱茵（序列 112）", 16, 0xFFC890, 600, 6, 1 }, { u8"任禹翰  ·  第五位龙王 · 大狗与哮之王", 16, 0xFFB0A0, 500, 6, 1 },
@@ -7945,131 +7399,32 @@ static void draw_credits_screen(cairo_t* cr, double time) {
 // ============================ 标题画面 ============================
 static cairo_surface_t* g_titleSurf = nullptr;
 static cairo_surface_t* g_sceneSurf = nullptr;
-static void drawTitlePixels(cairo_t* cr) {
-    float t = (float)g.time;
-    float off = -24.0f + sinf(t * 0.22f) * 5.0f;
-    paintBg(cr, SC_PROLOGUE, off);
-    drawSceneAtmosphere(cr, SC_PROLOGUE, t, off, false);
-    // 前景火光与浓烟
-    glow_ell(cr, 300, 290, 220, 70, 0xFF7A2A, 0.18f + 0.04f * sinf(t * 5.0f));
-    // 李昀泽余烬残影
-    drawHeroSprite(cr, H_LYZ, 386, 332, 1, t * 0.8f + 1.0f, false, 2.25f, 0.36f + 0.06f * sinf(t * 2.2f), true, 0xFFB870, 0.0f);
-    for (int i = 0; i < 26; i++) {
-        float ph = fmodf(t * (0.14f + (i % 5) * 0.03f) + i * 0.137f, 1.0f);
-        float px = 386 + sinf(i * 2.1f + t * 0.7f) * (14 + (i % 6) * 10), py = 330 - ph * 190;
-        float s = (1.6f + (i % 4) * 0.9f) * 0.9f;
-        rect(cr, px, py, s, s, i % 3 == 0 ? 0xFFF0C0 : (i % 3 == 1 ? 0xFFB060 : 0xFF7A3A), 0.55f * (1 - ph * 0.6f));
-    }
-    // 曲以达 · 双刀
-    glow_ell(cr, 286, 331, 62, 14, 0x05060A, 0.45f);
-    drawHeroSprite(cr, H_QYD, 286, 332, 1, t * 1.15f + 0.5f, false, 2.65f, 1.0f, false, 0, 0);
-    // 刀锋反光
-    float gl = powf(std::max(0.0f, sinf(t * 1.4f + 0.6f)), 6.0f);
-    if (gl > 0.02f) { line(cr, 314, 250, 356, 212, 0xD8EEFF, 2.0f, 0.75f * gl); glow_radial(cr, 350, 216, 24, 0x9FD8FF, 0.55f * gl); fxShard(cr, 352, 214, -0.8f, 9.0f * gl, 2.2f, 0xFFFFFF, 0.9f * gl); }
-    // 右侧远处人群剪影
-    int others[6] = { H_CSJ, H_LJZ, H_LPY, H_LHX, H_WMQ, H_HZX };
-    float ox[6] = { 408, 430, 448, 462, 474, 422 };
-    for (int i = 0; i < 6; i++) drawHeroSprite(cr, others[i], ox[i] + i * 2, 342 - (i % 2) * 5, 1, t + i, false, 1.45f, 0.34f, true, 0x0A1020, 0);
-    for (int i = 0; i < 18; i++) { float ph = fmodf(t * (0.2f + (i % 4) * 0.04f) + i * 0.17f, 1.0f); float px = 60 + i * 24 + sinf(t * 0.8f + i) * 8, py = 300 - ph * 200; rect(cr, px, py, 1.5f, 1.5f, i % 2 ? 0xFFB050 : 0xFF7A3A, 0.5f * (1 - ph)); }
-    drawVignettePixels(cr, 0.65f);
-}
-// 标题画面静态层（像素舞台 + 遮罩渐变 + 大标题 / 标语），只构建一次
-static void build_title_static_left(cairo_t* cr) {
-    if (!g_titleSurf) {
-        g_titleSurf = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 480, 360);
-        cairo_t* c = cairo_create(g_titleSurf);
-        cairo_set_operator(c, CAIRO_OPERATOR_SOURCE); cairo_set_source_rgba(c, 0, 0, 0, 1); cairo_paint(c);
-        cairo_set_operator(c, CAIRO_OPERATOR_OVER); cairo_set_antialias(c, CAIRO_ANTIALIAS_NONE);
-        drawTitlePixels(c);
-        cairo_destroy(c);
-    }
-    cairo_save(cr); cairo_rectangle(cr, 0, 0, 1280, 720); cairo_clip(cr);
-    cairo_scale(cr, 1280.0f / 480.0f, 720.0f / 360.0f);
-    cairo_set_source_surface(cr, g_titleSurf, 0, 0); cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_NEAREST);
-    cairo_rectangle(cr, 0, 0, 480, 360); cairo_fill(cr); cairo_restore(cr);
-    // 电影感渐变遮罩
-    cairo_pattern_t* lp = cairo_pattern_create_linear(0, 0, 1280, 0);
-    cairo_pattern_add_color_stop_rgba(lp, 0, 0.015f, 0.02f, 0.05f, 0.86f);
-    cairo_pattern_add_color_stop_rgba(lp, 0.42f, 0.015f, 0.02f, 0.05f, 0.54f);
-    cairo_pattern_add_color_stop_rgba(lp, 0.66f, 0.015f, 0.02f, 0.05f, 0.16f);
-    cairo_pattern_add_color_stop_rgba(lp, 1.0f, 0.015f, 0.02f, 0.05f, 0.52f);
-    cairo_set_source(cr, lp); cairo_rectangle(cr, 0, 0, 1280, 720); cairo_fill(cr); cairo_pattern_destroy(lp);
-    cairo_pattern_t* bp = cairo_pattern_create_linear(0, 420, 0, 720);
-    cairo_pattern_add_color_stop_rgba(bp, 0, 0.015f, 0.02f, 0.05f, 0); cairo_pattern_add_color_stop_rgba(bp, 1, 0.015f, 0.02f, 0.05f, 0.86f);
-    cairo_set_source(cr, bp); cairo_rectangle(cr, 0, 420, 1280, 300); cairo_fill(cr); cairo_pattern_destroy(bp);
-    // 顶部标签
-    fill_rrect(cr, 64, 46, 286, 32, 6, 0x070B14, 0.62f); stroke_rrect(cr, 64, 46, 286, 32, 6, 0xD8A860, 1.2f, 0.62f);
-    draw_text(cr, u8"2D PIXEL ACTION · 原著改编", 207, 53, 13.0f, 0xFFE2A8, 0.95f, 600, 1);
-    draw_text(cr, u8"NATIVE · C++17 / PIXEL VFX", 1216, 54, 11.5f, 0xB8C8DC, 0.72f, 500, 2);
-    // 主标题
-    glow_radial(cr, 300, 268, 290, 0xFFB050, 0.18f);
-    rect(cr, 72, 104, 5, 64, 0xFFD890, 0.85f); rect(cr, 72, 174, 5, 26, 0xFFD890, 0.45f);
-    draw_text_stroked(cr, u8"狗族", 101, 95, 152.0f, 0xFFC65A, 0x150C0A, 5.0f, 0.42f, 900, 0);
-    draw_text_stroked(cr, u8"狗族", 94, 86, 152.0f, 0xFFF4DE, 0x150C0A, 9.0f, 0.99f, 900, 0);
-    rect(cr, 98, 270, 352, 2.2f, 0xFFD890, 0.85f); rect(cr, 98, 274, 196, 1.2f, 0xFFD890, 0.42f);
-    draw_text_stroked(cr, u8"工 附 晨 曦", 98, 286, 58.0f, 0xFFD890, 0x170E0A, 7.0f, 0.98f, 700, 0);
-    draw_text(cr, u8"第二部  光与尘之歌   ·   第三部  悼亡的野心家", 102, 350, 17.0f, 0x9FD8FF, 0.92f, 600, 0, 600.0f);
-    draw_text(cr, u8"“这世上总有一场雨，需要有人用余生去等它停下来。”", 102, 380, 17.0f, 0xE8DCC8, 0.93f, 500, 0, 560.0f, 24.0f, true, 0.8f);
-    // 特性标签
-    const char* chips[4] = { u8"三部曲 25 章节段", u8"饰品三槽 · 永久天赋", u8"12 张剧情 CG", u8"战后宝箱 · 红光闪避" };
-    float chipX = 100;
-    for (int i = 0; i < 4; i++) {
-        float ww = 0, wh = 0; text_size(cr, chips[i], 13.0f, 500, -1, -1, 0, ww, wh);
-        fill_rrect(cr, chipX, 426, ww + 26, 30, 6, 0x0A1220, 0.72f); stroke_rrect(cr, chipX, 426, ww + 26, 30, 6, 0xA88450, 1.0f, 0.65f);
-        draw_text(cr, chips[i], chipX + 13, 432, 13.0f, 0xFFE6BC, 0.92f, 500);
-        chipX += ww + 34;
-    }
-    draw_text(cr, u8"工附晨曦 → 光与尘之歌 → 悼亡的野心家 · 跨部保留饰品与天赋 · 首部通关后自动接续", 100, 474, 12.5f, 0xB8C6D8, 0.78f, 400);
-    // 底部说明
-    draw_text(cr, u8"改编自《狗族：工附晨曦》《光与尘之歌》《悼亡的野心家》", 64, 684, 13.0f, 0xD8C8B0, 0.72f, 500);
-    draw_text(cr, u8"工附雨夜 · 光与尘 · 镜瞳 · 因陀罗 · 源茧白光", 1216, 684, 12.0f, 0x9AAAC0, 0.65f, 400, 2);
-}
-void render_title_scene(cairo_t* cr) {
-    // 静态标题层缓存：避免每帧重复绘制像素舞台、整屏渐变与超大描边文字
-    if (!g_titleLeft) {
-        g_titleLeft = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 1280, 720);
-        cairo_t* lc = cairo_create(g_titleLeft);
-        cairo_set_operator(lc, CAIRO_OPERATOR_SOURCE); cairo_set_source_rgb(lc, 0.015f, 0.022f, 0.04f); cairo_paint(lc);
-        cairo_set_operator(lc, CAIRO_OPERATOR_OVER);
-        build_title_static_left(lc);
-        cairo_destroy(lc);
-    }
-    cairo_save(cr); cairo_set_source_surface(cr, g_titleLeft, 0, 0);
-    cairo_rectangle(cr, 0, 0, 1280, 720); cairo_fill(cr); cairo_restore(cr);
-    float t = (float)g.time;
-    // 斜向雨丝与余烬（动态层；现已绘制在缓存上方，更省 CPU）
-    for (int i = 0; i < 40; i++) {
-        float seed = (float)i * 37.71f; float x = fmodf(seed * 1.31f - t * 120.0f + 4000.0f, 1500.0f) - 60.0f;
-        float y = fmodf(seed * 2.17f + t * 560.0f + 4000.0f, 860.0f) - 50.0f;
-        line(cr, x, y, x - 7, y + 28, (i % 4 == 0) ? 0xD8ECFF : 0x9CC4F0, 1.6f, 0.18f);
-    }
-    for (int i = 0; i < 24; i++) {
-        float x = fmodf(i * 97.0f + sinf(t * 0.6f + i) * 44.0f + t * 12.0f, 1280.0f);
-        float y = 720.0f - fmodf(t * (22 + i % 5 * 8) + i * 53.0f, 700.0f);
-        glow_radial(cr, x, y, 9, 0xFF9A3C, 0.22f);
-        rect(cr, x, y, 2.2f, 2.2f, i % 2 ? 0xFFD070 : 0xFF8A3C, 0.6f);
-    }
-    // 菜单面板（动态绘制，登记热区）
-    float mx = 840, my = 100, mw = 386, mh = 560;
-    ui_panel(cr, mx, my, mw, mh, 0.90f, 0xD8A860, 12);
-    draw_text(cr, u8"MENU", mx + 26, my + 18, 11.0f, 0xD8B070, 0.9f, 700);
-    draw_text(cr, u8"选择你的下一步", mx + 26, my + 34, 19.0f, 0xFFF2DC, 1.0f, 700);
-    rect(cr, mx + 24, my + 64, mw - 48, 1.0f, 0x4A5A78, 0.55f);
-    bool hasProgress = g.save.unlockedStage > 0 || g.save.cleared || g.save.hasResume;
-    std::string contSub = g.save.cleared ? u8"已通关 · 重温尾声" : (g.save.hasResume ? u8"接着上次退出的剧情继续" : (hasProgress ? u8"继续这段雨夜旅程" : u8"尚无进度 · 从头开始"));
-    std::string items[6] = { u8"继续故事", u8"开始故事", u8"章节选择", u8"装备与天赋", u8"操作说明", u8"退出" };
-    std::string subs[6] = { contSub, u8"从头开始完整三部曲", u8"选择已解锁章节自由重玩", u8"三槽饰品 / 永久天赋球", u8"键位 / 触控 / 战斗机制", u8"关闭游戏窗口" };
-    HitAction acts[6] = { HA_MENU_CONTINUE, HA_MENU_START, HA_MENU_CHAPTERS, HA_MENU_EQUIP, HA_MENU_HELP, HA_MENU_QUIT };
-    for (int i = 0; i < 6; i++) {
-        float by = my + 72 + i * 62;
-        ui_menu_button(cr, mx + 24, by, mw - 48, 54, items[i], subs[i], g.menuIdx == i, (i == 0 && !hasProgress) ? HA_NONE : acts[i], 0, "", i == 0 ? 0xFFE2A8 : 0xFFD890, !(i == 0 && !hasProgress), (float)g.time);
-        if (i == 0 && !hasProgress) { fill_rrect(cr, mx + 24, by, mw - 48, 54, 8, 0x05080F, 0.52f); draw_text(cr, items[i], mx + 52, by + 5, 20.0f, 0xA8B4C4, 0.9f, 700); draw_text(cr, subs[i], mx + 52, by + 30, 11.5f, 0x7A8AA0, 0.9f, 400); }
-    }
-    draw_text(cr, u8"W / S 选择 · Enter 确认 · 触屏点击", mx + mw * 0.5f, my + mh - 44, 12.0f, 0x9AAAC0, 0.85f, 400, 1);
-    draw_text(cr, u8"全程离线 · 自动保存 · 支持触屏", mx + mw * 0.5f, my + mh - 26, 11.0f, 0x7A8AA0, 0.8f, 400, 1);
-}
 
-// ============================ 背景缓存 / 总调度 / PNG 输出 ============================
+#include "pixel_manor.h"
+void render_title_scene(cairo_t* cr) {
+    pixel::title(cr,g_titleSurf,g.time);
+    draw_text(cr,u8"工    附    晨    曦",226,227,24,pixel::gold,1,700,1);
+    const bool progress=g.save.unlockedStage>0||g.save.cleared||g.save.hasResume;
+    const char* labels[]={u8"继续故事",u8"开始故事",u8"章节选择",u8"装备与天赋",u8"操作说明",u8"退出"};
+    HitAction actions[]={HA_MENU_CONTINUE,HA_MENU_START,HA_MENU_CHAPTERS,HA_MENU_EQUIP,HA_MENU_HELP,HA_MENU_QUIT};
+    for(int i=0;i<6;i++){
+        float y=298+i*55;
+        bool enabled=i||progress,selected=i==(g.menuIdx==0&&!progress?1:g.menuIdx);
+        if(selected){
+            rect(cr,78,y+2,274,40,0xd58940);
+            rect(cr,74,y+6,282,32,0xffd37d);
+            rect(cr,80,y+2,269,3,0xffedae);
+            rect(cr,98,y+13,6,19,0x951d35);rect(cr,104,y+17,5,11,0x951d35);rect(cr,109,y+21,5,4,0x951d35);
+            for(int h=0;h<4;h++)rect(cr,354+8*h,y+8+4*(h%2),4,27-6*h,0xffbb5b);
+        }else{
+            rect(cr,100,y+18,8,8,pixel::gold,enabled?.79f:.28f);
+        }
+        draw_text(cr,labels[i],137,y+5,23,selected?pixel::black:pixel::paper,enabled?1:.38f,selected?800:500);
+        if(enabled)push_hit(60,y,290,49,actions[i],0);
+    }
+    line(cr,78,653,316,653,pixel::gold,1,.55f);
+    draw_text(cr,u8"上下选择   /   回车或轻触确认",79,665,14,0xeedab4,.82f,500);
+}
 void build_all_bg() {
     register_fonts();
     if (g_wingSurf) { cairo_surface_destroy(g_wingSurf); g_wingSurf = nullptr; } g_wingScene = -1;
@@ -8079,24 +7434,33 @@ void build_all_bg() {
     static BgFn fns[SC_COUNT] = { bg_prologue, bg_club, bg_garage, bg_factory, bg_tunnel, bg_hall, bg_gate, bg_furnace, bg_abyss, bg_dawn, bg_cemetery,
         bg_dragon_bridge, bg_karst_market, bg_iron_alley, bg_half_mountain, bg_tower_light_25, bg_tower_light_28, bg_tower_light_32,
         bg_tower_dark_11, bg_tower_dark_22, bg_tower_dark_34, bg_skybridge, bg_manor_cellar, bg_manor_cave, bg_pine_helipad,
-        bg_h145_cabin, bg_glacier_gate, bg_glacier_ice };
+        bg_h145_cabin, bg_glacier_gate, bg_glacier_ice,
+        [](cairo_t* c){ringRoad(c,false);}, [](cairo_t* c){drownedCity(c,SC_INVERTED);},
+        [](cairo_t* c){drownedCity(c,SC_RESONANCE);}, [](cairo_t* c){drownedCity(c,SC_THRONE);},
+        [](cairo_t* c){ringRoad(c,true);}, bg_spillway,bg_room207,bg_east_pine };
     for (int i = 0; i < SC_COUNT; i++) {
         if (g_bg[i]) cairo_surface_destroy(g_bg[i]);
         g_bg[i] = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, (int)BGW, (int)BGH);
         cairo_t* c = cairo_create(g_bg[i]);
         cairo_set_operator(c, CAIRO_OPERATOR_SOURCE); cairo_set_source_rgba(c, 0, 0, 0, 1); cairo_paint(c);
         cairo_set_operator(c, CAIRO_OPERATOR_OVER); cairo_set_antialias(c, CAIRO_ANTIALIAS_NONE);
-        fns[i](c); cairo_destroy(c);
+        if(i==SC_PROLOGUE){
+            cairo_scale(c,BGW/320.,BGH/180.);
+            pixel::manor({c});
+        }else fns[i](c);
+        cairo_destroy(c);
     }
     build_portraits();
 }
 void invalidate_bg_cache() {
+    pixel::resetCels();
+    for(auto& actor:pixel::sprites)for(auto& img:actor)if(img){cairo_surface_destroy(img);img=nullptr;}
     for (int i = 0; i < SC_COUNT; i++) { if (g_bg[i]) { cairo_surface_destroy(g_bg[i]); g_bg[i] = nullptr; } }
     if (g_wingSurf) { cairo_surface_destroy(g_wingSurf); g_wingSurf = nullptr; } g_wingScene = -1;
     if (g_combatWingSurf) { cairo_surface_destroy(g_combatWingSurf); g_combatWingSurf = nullptr; } g_combatWingScene = -1;
     if (g_arenaBg) { cairo_surface_destroy(g_arenaBg); g_arenaBg = nullptr; } g_arenaBgScene = -1; g_arenaBgCols = g_arenaBgRows = -1;
     for (int i = 0; i < HERO_COUNT; i++) { if (g_portrait[i]) { cairo_surface_destroy(g_portrait[i]); g_portrait[i] = nullptr; } }
-    for (int i = 0; i < 5; i++) { if (g_spPortrait[i]) { cairo_surface_destroy(g_spPortrait[i]); g_spPortrait[i] = nullptr; } }
+    for (int i = 0; i < SP_COUNT-HERO_COUNT; i++) { if (g_spPortrait[i]) { cairo_surface_destroy(g_spPortrait[i]); g_spPortrait[i] = nullptr; } }
     if (g_titleSurf) { cairo_surface_destroy(g_titleSurf); g_titleSurf = nullptr; }
     if (g_sceneSurf) { cairo_surface_destroy(g_sceneSurf); g_sceneSurf = nullptr; }
     if (g_pixVig) { cairo_surface_destroy(g_pixVig); g_pixVig = nullptr; }
@@ -8110,75 +7474,27 @@ static void cgGradient(cairo_t* cr, uint32_t top, uint32_t bottom, uint32_t glow
     cairo_set_source(cr, p); cairo_rectangle(cr, 0, 0, 1280, 720); cairo_fill(cr); cairo_pattern_destroy(p);
     if (ga > 0.001f) glow_radial(cr, gx, gy, gr, glow, ga);
 }
-static void cgFigure(cairo_t* cr, float x, float y, float s, uint32_t body, uint32_t rim, uint32_t accent, int weapon, bool coat, float anim, float alpha = 1.0f) {
-    cairo_save(cr); cairo_translate(cr, x, y);
-    ell(cr, 0, 4 * s, 16 * s, 4.4f * s, 0x020305, 0.48f * alpha);
-    cairo_scale(cr, s, s);
-    float bob = sinf(anim) * 0.7f;
-    // 双腿
-    rect(cr, -7.6f, -23.0f, 6.0f, 23.0f, darker(body, 0.25f), 0.96f * alpha); rect(cr, -8.6f, -3.0f, 8.2f, 3.6f, 0x0A0D14, 0.95f * alpha);
-    rect(cr, 1.8f, -23.0f, 6.0f, 23.0f, darker(body, 0.35f), 0.96f * alpha); rect(cr, 1.6f, -3.0f, 8.0f, 3.6f, 0x0A0D14, 0.95f * alpha);
-    // 躯干 / 风衣
-    if (coat) {
-        poly(cr, (const float[]){ -13.0f, -9.0f + bob, -10.6f, -47.0f + bob, -2.4f, -52.0f + bob, 9.0f, -51.0f + bob, 12.6f, -42.0f + bob, 13.4f, -8.0f + bob }, 6, body, 0.97f * alpha);
-        poly(cr, (const float[]){ -10.6f, -47.0f + bob, -2.4f, -52.0f + bob, 0.6f, -28.0f + bob, -3.4f, -8.0f + bob, -10.6f, -9.0f + bob }, 5, lighter(body, 0.12f), 0.86f * alpha);
-        line(cr, 1.0f, -50.0f + bob, 2.4f, -12.0f + bob, accent, 0.8f, 0.55f * alpha);
-    } else {
-        poly(cr, (const float[]){ -11.4f, -25.0f + bob, -10.6f, -46.0f + bob, -2.0f, -50.0f + bob, 8.4f, -48.0f + bob, 11.6f, -36.0f + bob, 9.6f, -24.0f + bob }, 6, body, 0.97f * alpha);
-        rect(cr, -10.0f, -39.0f + bob, 20.0f, 2.0f, accent, 0.78f * alpha);
+static void cgFigure(cairo_t* cr,int id,float x,float y,float step,int dir,float alpha=1){
+    if(id>=0){
+        pixel::actor(cr,id,x,y,step,dir,g.cgT,alpha);
+        return;
     }
-    // 手臂
-    rect(cr, -15.0f, -46.0f + bob, 4.0f, 21.0f, darker(body, 0.15f), 0.96f * alpha); rect(cr, -14.6f, -26.0f + bob, 4.0f, 4.4f, 0xD8B494, 0.92f * alpha);
-    rect(cr, 10.8f, -46.0f + bob, 4.2f, 21.0f, body, 0.96f * alpha); rect(cr, 11.0f, -26.0f + bob, 4.0f, 4.4f, 0xD8B494, 0.92f * alpha);
-    // 头（无面部五官，保持与像素模型一致）
-    ell(cr, 0, -56.0f + bob, 8.2f, 9.2f, 0xD8B494, 0.96f * alpha);
-    rect(cr, -8.2f, -63.4f + bob, 16.4f, 6.0f, 0x11141B, 0.96f * alpha);
-    rect(cr, -6.2f, -66.2f + bob, 12.4f, 3.0f, 0x1D222C, 0.86f * alpha);
-    // 轮廓光
-    line(cr, -11.8f, -46.0f + bob, -11.6f, -12.0f + bob, rim, 1.4f, 0.62f * alpha);
-    line(cr, 10.8f, -48.0f + bob, 12.2f, -14.0f + bob, rim, 1.0f, 0.30f * alpha);
-    // 武器
-    if (weapon == 1) { line(cr, 14.0f, -36.0f + bob, 40.0f, -64.0f + bob, 0xE8F4FF, 2.0f, 0.96f * alpha); line(cr, 15.0f, -37.0f + bob, 41.0f, -65.0f + bob, accent, 1.0f, 0.55f * alpha); }
-    else if (weapon == 2) { line(cr, 13.0f, -36.0f + bob, 36.0f, -54.0f + bob, 0xE8F4FF, 1.8f, 0.92f * alpha); line(cr, -15.0f, -35.0f + bob, -38.0f, -50.0f + bob, 0xD8E8F8, 1.8f, 0.88f * alpha); }
-    else if (weapon == 3) { circ(cr, 22.0f, -37.0f + bob, 7.0f, 0x0A0C12, 0.98f * alpha); circ_o(cr, 22.0f, -37.0f + bob, 7.0f, accent, 1.4f, 0.72f * alpha); }
-    else if (weapon == 4) { line(cr, 14.0f, -36.0f + bob, 30.0f, -45.0f + bob, 0x8CFFC0, 2.2f, 0.94f * alpha); line(cr, 14.0f, -37.0f + bob, 22.0f, -36.0f + bob, 0x182020, 1.6f, 0.7f * alpha); }
-    else if (weapon == 5) { rect(cr, -27.0f, -46.0f + bob, 12.0f, 34.0f, 0x6A747E, 0.95f * alpha); rect_o(cr, -27.0f, -46.0f + bob, 12.0f, 34.0f, 0xD8C8A8, 1.4f, 0.7f * alpha); }
-    else if (weapon == 6) { line(cr, 14.0f, -35.0f + bob, 48.0f, -60.0f + bob, 0x05070A, 4.0f, 0.98f * alpha); line(cr, 15.0f, -36.0f + bob, 48.0f, -60.0f + bob, accent, 1.0f, 0.55f * alpha); }
-    else if (weapon == 7) { line(cr, -15.0f, -26.0f + bob, -46.0f, -76.0f + bob, 0x1A1C22, 5.0f, 0.96f * alpha); line(cr, -16.0f, -27.0f + bob, -46.0f, -76.0f + bob, accent, 1.2f, 0.42f * alpha); }
-    else if (weapon == 8) { // 饕餮 S 形反曲长刀
-        cairo_move_to(cr, 14.0f, -34.0f + bob); cairo_curve_to(cr, 34.0f, -44.0f + bob, 28.0f, -64.0f + bob, 48.0f, -72.0f + bob);
-        col(cr, 0xC89A4A, 0.96f * alpha); cairo_set_line_width(cr, 3.0f * 1.0f); cairo_stroke(cr);
-        line(cr, 15.0f, -35.0f + bob, 48.0f, -72.0f + bob, 0xFFE8A8, 1.0f, 0.48f * alpha);
-    }
+    // 止水铺老人、黑市拍卖师。
+    cairo_save(cr);cairo_translate(cr,x,y);cairo_scale(cr,step,step);
+    pixel::Pen p{cr};
+    p.box(-5,-9,10,9,pixel::ink);p.box(-4,-7,8,6,id==-1?0x613b30:0x662945);
+    p.box(-6,-16,12,9,pixel::ink);p.box(-4,-18,8,4,pixel::ink);
+    p.box(-4,-14,9,6,id==-1?0xe69550:0xf3d487);
+    p.box(-1,-12,1,2,pixel::ink);p.box(3,-12,1,2,pixel::ink);
+    if(id==-1){p.box(-5,-16,10,2,0xc5ac91);p.box(-3,-9,8,3,0xffe1bd);}
+    else p.box(-6,-15,12,2,0xbc3554);
     cairo_restore(cr);
 }
-static void cgNine(cairo_t* cr, float x, float y, float s, float t, bool carry = false) {
-    static const uint32_t col[9] = { 0x5B9DFF, 0x57E39A, 0xE8C37B, 0x9A8CFF, 0xD99755, 0xFF7D4D, 0x7DE3D8, 0x5AD8FF, 0x1A2230 };
-    for (int i = 0; i < 9; i++) {
-        int wi = i == 0 ? 2 : (i == 1 ? 4 : (i == 2 ? 1 : (i == 3 ? 3 : (i == 4 ? 5 : (i == 5 ? 7 : (i == 6 ? 6 : (i == 7 ? 3 : 0)))))));
-        if (carry && i == 3) { cgFigure(cr, x + i * 34 * s + 8 * s, y - 12 * s, s * 0.92f, 0x68707A, 0xC8D0D8, col[i], 0, false, t + i, 0.92f); continue; }
-        cgFigure(cr, x + i * 34 * s, y + ((i % 2) ? 3 * s : 0), s * (0.90f + (i % 3) * 0.04f), 0x0C1018, col[i], col[i], wi, i == 2 || i == 8, t + i, 0.95f);
-    }
+static void cgNine(cairo_t* cr,float x,float y,float s,float t){
+    for(int i=0;i<HERO_COUNT;i++)
+        cgFigure(cr,i,x+i*34*s,y+(i%2)*6,4,1,.94f);
 }
-static void cgFrameText(cairo_t* cr, const char* title, const char* sub, const char* quote, uint32_t accent, double time) {
-    cairo_pattern_t* tp = cairo_pattern_create_linear(0, 0, 0, 200);
-    cairo_pattern_add_color_stop_rgba(tp, 0, 0.01f, 0.015f, 0.03f, 0.86f); cairo_pattern_add_color_stop_rgba(tp, 1, 0.01f, 0.015f, 0.03f, 0.0f);
-    cairo_set_source(cr, tp); cairo_rectangle(cr, 0, 0, 1280, 200); cairo_fill(cr); cairo_pattern_destroy(tp);
-    cairo_pattern_t* bp = cairo_pattern_create_linear(0, 520, 0, 720);
-    cairo_pattern_add_color_stop_rgba(bp, 0, 0.01f, 0.015f, 0.03f, 0.0f); cairo_pattern_add_color_stop_rgba(bp, 1, 0.01f, 0.015f, 0.03f, 0.92f);
-    cairo_set_source(cr, bp); cairo_rectangle(cr, 0, 520, 1280, 200); cairo_fill(cr); cairo_pattern_destroy(bp);
-    fill_rrect(cr, 48, 40, 146, 28, 5, 0x070B14, 0.72f); stroke_rrect(cr, 48, 40, 146, 28, 5, accent, 1.2f, 0.8f);
-    draw_text(cr, u8"STORY CG", 121, 47, 11.5f, accent, 0.95f, 700, 1);
-    draw_text_stroked(cr, title, 48, 76, 40.0f, 0xFFF4E2, 0x080B12, 5.0f, 1.0f, 800, 0);
-    draw_text(cr, sub, 50, 130, 14.0f, accent, 0.95f, 600);
-    rect(cr, 50, 154, 360, 1.2f, accent, 0.5f);
-    if (quote && *quote) {
-        fill_rrect(cr, 48, 590, 1184, 54, 7, 0x080C14, 0.82f); stroke_rrect(cr, 48, 590, 1184, 54, 7, accent, 1.0f, 0.42f);
-        draw_text(cr, quote, 70, 603, 19.0f, 0xF2F6FC, 0.96f, 500, 0, 1140.0f, 26.0f, true, 0.6f);
-    }
-    draw_text(cr, u8"点击 / Enter 继续  ›", 1224, 674, 13.0f, 0xC8D6E8, 0.62f + 0.28f * fabsf(sinf((float)time * 2.4f)), 500, 2);
-}
-static void draw_cg_screen(cairo_t* cr, double time) {
+static void renderCGPixels(cairo_t* cr, double time) {
     float t = g.cgT; (void)t;
     switch (g.cgId) {
         case CG_BRIDGE: {
@@ -8201,10 +7517,10 @@ static void draw_cg_screen(cairo_t* cr, double time) {
             // 暖灯与浓雾
             glow_radial(cr, 640, 330, 130, 0xFFC478, 0.42f); rect(cr, 634, 344, 12, 56, 0x111820); rect(cr, 610, 330, 60, 22, 0xFFE8B0, 0.92f);
             for (int i = 0; i < 5; i++) ell(cr, 120 + i * 260 + sinf((float)time * 0.3f + i) * 24, 430 + (i % 2) * 20, 190, 34, 0xC8E0F0, 0.055f);
-            cgFigure(cr, 850, 470, 3.6f, 0x070C16, 0x9FD8FF, 0x8AB8E8, 6, true, (float)time * 1.1f, 0.98f);
-            cgFigure(cr, 470, 470, 3.0f, 0x1C2430, 0xE8F2FF, 0xFFD890, 4, false, (float)time * 1.1f + 1.3f, 0.96f);
+            cgFigure(cr,SP_MIAO,850,470,8,-1);
+            cgFigure(cr,H_CSJ,470,470,8,1);
             for (int i = 0; i < 72; i++) { float x = fmodf(i * 89.7f - (float)time * 120.0f + 5000.0f, 1440.0f) - 80.0f; float y = fmodf(i * 53.1f + (float)time * 420.0f + 5000.0f, 820.0f) - 50.0f; line(cr, x, y, x - 12, y + 34, i % 4 ? 0x9CC4F0 : 0xD8ECFF, 2.0f, 0.18f + (i % 3) * 0.06f); }
-            cgFrameText(cr, u8"龙桥 · 冷雾重逢", u8"第二部《光与尘之歌》· 卢布尔雅那", u8"“晚上好，各位。欢迎来到斯洛文尼亚。”", 0x9FD8FF, time);
+
             break;
         }
         case CG_CUNYU: {
@@ -8218,13 +7534,13 @@ static void draw_cg_screen(cairo_t* cr, double time) {
             // 墙上空刀钩
             rect(cr, 780, 230, 14, 14, 0x2A2C30, 0.9f); rect(cr, 920, 230, 14, 14, 0x2A2C30, 0.9f);
             // 老人剪影
-            cgFigure(cr, 280, 500, 3.2f, 0x221C16, 0xFFD08A, 0x8A6A40, 0, false, 0.2f, 0.9f);
+            cgFigure(cr,-1,280,500,8,1);
             // 李佳铮与出鞘村雨
-            cgFigure(cr, 700, 590, 4.7f, 0x11161E, 0xE8F2FF, 0xFFE2A0, 0, true, (float)time * 0.8f, 1.0f);
+            cgFigure(cr,H_LJZ,700,545,12,1);
             glow_radial(cr, 860, 370, 190, 0xBFEAFF, 0.42f);
             line(cr, 630, 366, 1080, 350, 0xE8F6FF, 5.0f, 0.96f); line(cr, 630, 370, 1080, 354, 0x9FE0FF, 11.0f, 0.20f); line(cr, 760, 362, 1080, 352, 0xFFFFFF, 2.0f, 0.9f);
             for (int i = 0; i < 5; i++) { float y = 382 + i * 18; line(cr, 700 + i * 14, y, 1010 + i * 8, y - 10, 0xB8ECFF, 1.4f, 0.26f - i * 0.035f); }
-            cgFrameText(cr, u8"止水 · 御神刀村雨", u8"喀斯特地底 · 四十二年等待", u8"“心若止水，方能出鞘。无垢空明，绝不背叛握刀之人。”", 0xBFEAFF, time);
+
             break;
         }
         case CG_MARKET: {
@@ -8235,14 +7551,14 @@ static void draw_cg_screen(cairo_t* cr, double time) {
             for (int i = 0; i < 9; i++) { float x = 80 + i * 140; rect(cr, x, 260, 92, 50, 0x141C1A, 0.95f); rect_o(cr, x, 260, 92, 50, 0x4A5A4A, 1.4f, 0.5f); glow_radial(cr, x + 46, 300, 34, i % 2 ? 0xFFC060 : 0x8AE0B0, 0.24f); }
             // 主钟乳殿圆台与面具拍卖师
             ell(cr, 640, 468, 230, 72, 0x1A2420, 0.98f); ell_o(cr, 640, 468, 230, 72, 0xD8C878, 3.0f, 0.45f);
-            cgFigure(cr, 540, 442, 2.6f, 0x2A1E2A, 0xFFD890, 0xFFD890, 0, true, 0.3f, 0.95f);
+            cgFigure(cr,-2,540,442,8,1);
             // 血清推车与水晶管
             rect(cr, 590, 400, 100, 52, 0x141A1C, 0.98f); rect(cr, 608, 372, 64, 34, 0xD8ECF4, 0.28f); rect_o(cr, 608, 372, 64, 34, 0xFFFFFF, 2.0f, 0.55f);
             rect(cr, 632, 374, 16, 30, 0x6AC8FF, 0.85f); rect(cr, 636, 377, 8, 24, 0xE8FAFF, 0.8f); glow_radial(cr, 640, 388, 86, 0x6AC8FF, 0.36f);
             // 聚光灯与尘埃
             poly(cr, (const float[]){ 602, 0, 678, 0, 760, 430, 520, 430 }, 4, 0xD8F0FF, 0.075f);
             for (int i = 0; i < 70; i++) { float x = (i * 79.3f + (float)time * (i % 3) * 8.0f) - floorf((i * 79.3f + (float)time * (i % 3) * 8.0f) / 1280.0f) * 1280.0f; float y = 100 + fmodf(i * 47.1f, 500.0f); rect(cr, x, y, 2, 2, i % 3 ? 0xD8E8D0 : 0xFFD078, 0.16f + (i % 4) * 0.08f); }
-            cgFrameText(cr, u8"喀斯特地底 · 午夜暗拍", u8"拍品019 · 天空与风之王血系次代种古龙血清", u8"“起拍价，两百八十万欧元。”", 0xE8C878, time);
+
             break;
         }
         case CG_ALLEY: {
@@ -8259,14 +7575,14 @@ static void draw_cg_screen(cairo_t* cr, double time) {
             for (int i = 0; i < 10; i++) { float a = i * 0.628f; line(cr, 640 + cosf(a) * 242, 390 + sinf(a) * 232, 640 + cosf(a) * 262, 390 + sinf(a) * 252, 0xD8FAFF, 2.0f, 0.38f); }
             // 雨滴被排开的弧形水帘
             for (int i = 0; i < 24; i++) { float a = -2.8f + i * 0.24f; line(cr, 640 + cosf(a) * 270, 390 + sinf(a) * 260, 640 + cosf(a) * 292, 390 + sinf(a) * 282, 0xB8E8F8, 2.0f, 0.28f); }
-            cgFigure(cr, 640, 560, 4.4f, 0x121A22, 0xB8F4FF, 0x7DE3D8, 3, false, (float)time * 1.5f, 1.0f);
+            cgFigure(cr,H_LPY,640,540,12,1);
             // 黑色篮球与折线轨迹
             glow_radial(cr, 856, 332, 50, 0x8AE8F0, 0.35f); circ(cr, 856, 332, 26, 0x080A0E, 0.98f); circ_o(cr, 856, 332, 26, 0x7DE3D8, 2.2f, 0.7f);
             for (int i = 0; i < 3; i++) { float a = (float)time * 2.0f + i * 2.1f; line(cr, 856 + cosf(a) * 48, 332 + sinf(a) * 30, 856 + cosf(a + 1.4f) * 86, 332 + sinf(a + 1.4f) * 48, i % 2 ? 0xD8F8FF : 0x8AE8F0, 3.0f, 0.30f); }
             // 倒地的外围队员
             for (int i = 0; i < 4; i++) { float x = 190 + i * 64, y = 610 - (i % 2) * 22; rect(cr, x, y, 56, 14, 0x0A0E14, 0.85f); ell(cr, x + 58, y + 4, 9, 8, 0x141820, 0.85f); }
             for (int i = 0; i < 78; i++) { float x = fmodf(i * 83.7f - (float)time * 160.0f + 5000.0f, 1440.0f) - 80.0f; float y = fmodf(i * 57.3f + (float)time * 460.0f + 5000.0f, 820.0f) - 50.0f; line(cr, x, y, x - 10, y + 28, i % 4 ? 0x9CC4F0 : 0xD8ECFF, 1.8f, 0.20f + (i % 3) * 0.06f); }
-            cgFrameText(cr, u8"雨巷无尘 · 言灵·离垢净土", u8"铁匠巷 · 李鹏宇", u8"“血清已经进了我血管。至于你们顶楼那张门禁卡——洗干净脖子等着。”", 0x7DE3D8, time);
+
             break;
         }
         case CG_TOWERS: {
@@ -8288,7 +7604,7 @@ static void draw_cg_screen(cairo_t* cr, double time) {
             // 空中连廊与灯光
             rect(cr, 670, 230, 32, 26, 0x5A6A80, 0.98f); rect(cr, 670, 230, 32, 5, 0xF0F6FF, 0.55f); glow_radial(cr, 686, 243, 40, 0xC8E8FF, 0.30f);
             for (int i = 0; i < 5; i++) ell(cr, 160 + i * 260 + sinf((float)time * 0.2f + i) * 30, 530 + (i % 2) * 44, 230, 30, 0xB8D0E8, 0.07f);
-            cgFrameText(cr, u8"林氏双子塔 · 光与尘", u8"卢布尔雅那金融新区 · 两百米高空", u8"“那两座塔，是两座进来就出不去的活死人墓。”", 0x9FD8FF, time);
+
             break;
         }
         case CG_ATRIUM: {
@@ -8307,7 +7623,7 @@ static void draw_cg_screen(cairo_t* cr, double time) {
             for (int i = 0; i < 5; i++) { float x = 240 + i * 120, y = 600 - (i % 3) * 24; rect(cr, x, y, 76, 18, 0x0A0E16, 0.86f); ell(cr, x + 80, y + 6, 12, 9, 0x0A0E16, 0.86f); rect(cr, x + 68, y + 4, 18, 8, 0xD82A3A, 0.72f); }
             // 苗恒溪与饕餮
             glow_radial(cr, 870, 360, 240, 0xD8B45A, 0.32f);
-            cgFigure(cr, 820, 610, 5.0f, 0x090D16, 0x9FD8FF, 0xFFD890, 8, true, (float)time * 1.4f, 1.0f);
+            cgFigure(cr,SP_MIAO,820,550,12,-1);
             cairo_save(cr); cairo_translate(cr, 870, 330); cairo_rotate(cr, -0.28f + sinf((float)time * 1.7f) * 0.05f);
             cairo_move_to(cr, -190, 26); cairo_curve_to(cr, -80, -70, -44, 38, 60, -26); cairo_curve_to(cr, 150, -78, 214, -64, 280, -118);
             col(cr, 0xC89A4A, 0.86f); cairo_set_line_width(cr, 16.0f); cairo_stroke(cr);
@@ -8315,7 +7631,7 @@ static void draw_cg_screen(cairo_t* cr, double time) {
             col(cr, 0xFFF2C0, 0.74f); cairo_set_line_width(cr, 4.0f); cairo_stroke(cr);
             cairo_restore(cr);
             line(cr, 620, 598, 1070, 450, 0xFFFFFF, 3.0f, 0.42f);
-            cgFrameText(cr, u8"红巾与饕餮", u8"光之塔二十八层 · 纯白中庭", u8"“青铜炼狱·七宗罪之一，饕餮。下一次，我未必刚好在五米之内。”", 0xFFD890, time);
+
             break;
         }
         case CG_SKYBRIDGE_STAB: {
@@ -8328,21 +7644,21 @@ static void draw_cg_screen(cairo_t* cr, double time) {
             glow_radial(cr, 640, 90, 220, 0xD8ECFF, 0.22f);
             rect(cr, 558, 470, 164, 76, 0x1A2028, 0.98f); rect(cr, 576, 434, 128, 42, 0x9AE0FF, 0.10f); rect(cr, 600, 446, 80, 20, 0x2A0C0E, 0.55f);
             // 林力：黑刀贯穿苗恒溪
-            cgFigure(cr, 610, 612, 5.2f, 0x101218, 0x6AB8FF, 0xFFE08A, 0, true, 0.5f, 1.0f);
+            cgFigure(cr,SP_LIN,590,489,12,1);
             // 苗恒溪
-            cgFigure(cr, 820, 606, 4.7f, 0x080C15, 0x9FD8FF, 0x9FD8FF, 0, true, 0.8f, 1.0f);
+            cgFigure(cr,SP_MIAO,816,482,12,-1);
             // 黑刀与贯穿血迹
             line(cr, 650, 388, 980, 388, 0x030406, 16.0f, 0.99f); line(cr, 654, 386, 976, 386, 0x8AE8FF, 2.0f, 0.42f);
             glow_radial(cr, 850, 388, 68, 0xFF2A3A, 0.42f);
             ell(cr, 822, 390, 26, 34, 0xB81828, 0.64f); ell(cr, 842, 388, 16, 22, 0xE83040, 0.55f);
             for (int i = 0; i < 7; i++) { float x = 836 + i * 9, y = 410 + i * 18; ell(cr, x, y, 5 - i * 0.4f, 8, 0xA01624, 0.62f); }
             // 才盛杰伸出的手
-            cgFigure(cr, 990, 624, 4.2f, 0x151C26, 0x9FE8FF, 0x8CFFC0, 4, false, 1.2f, 0.96f);
-            cgFigure(cr, 430, 600, 3.8f, 0x0C121C, 0xE8F2FF, 0xFFD890, 1, true, 1.4f, 0.85f);
-            cgFigure(cr, 300, 604, 3.6f, 0x0C1018, 0xD8E8F8, 0x9FE8FF, 2, false, 1.6f, 0.78f);
+            cgFigure(cr,H_CSJ,1020,510,12,-1);
+            cgFigure(cr,H_LJZ,389,503,8,1,.88f);
+            cgFigure(cr,H_QYD,241,502,8,1,.88f);
             // 血珠
             for (int i = 0; i < 3; i++) { float y = 442 + i * 26; ell(cr, 672 + i * 4, y, 4, 6, 0xD82A3A, 0.85f - i * 0.2f); }
-            cgFrameText(cr, u8"空室与黑刃", u8"林氏双子塔三十五层 · 猎场收网", u8"黑刀从她后背贯入，又从胸口透出。在血珠落地前，世界静止。", 0x9FD8FF, time);
+
             break;
         }
         case CG_MIRROR: {
@@ -8354,9 +7670,9 @@ static void draw_cg_screen(cairo_t* cr, double time) {
             for (int i = 0; i < 8; i++) { float a = i * 0.785f; line(cr, 640, 360, 640 + cosf(a) * 560, 360 + sinf(a) * 330, 0xFFD87A, 2.0f, 0.06f + 0.03f * sinf((float)time * 1.2f + i)); }
             for (int i = 0; i < 4; i++) ell_o(cr, 640, 360, 180 + i * 96, 112 + i * 62, 0xFFD87A, 2.0f, 0.14f);
             // 镜像复制出的英雄残影
-            for (int i = 0; i < 7; i++) { float x = 130 + i * 170, y = 620 - (i % 3) * 28; cgFigure(cr, x, y, 2.8f + (i % 2) * 0.4f, 0x1C2A32, 0xFFD87A, 0xFFD87A, i % 5, i == 2, (float)time * 0.7f + i, 0.26f); }
+            for (int i = 0; i < 7; i++) { float x = 130 + i * 170, y = 620 - (i % 3) * 28; cgFigure(cr,i,x,y,8,1,.3f); }
             // 张子牧
-            cgFigure(cr, 640, 608, 5.6f, 0x5C6068, 0xFFD87A, 0xFFD87A, 4, false, (float)time * 1.1f, 1.0f);
+            cgFigure(cr,SP_ZHANG,640,556,16,1);
             rect(cr, 600, 420, 80, 58, 0x666A70, 0.68f); // 灰色连帽衫阴影
             glow_radial(cr, 626, 316, 46, 0xFFD87A, 0.56f); glow_radial(cr, 670, 316, 46, 0xFFD87A, 0.56f);
             ell(cr, 622, 314, 15, 8, 0xFFE8A8, 0.92f); ell(cr, 668, 314, 15, 8, 0xFFE8A8, 0.92f);
@@ -8364,7 +7680,7 @@ static void draw_cg_screen(cairo_t* cr, double time) {
             // 暗灰短剑
             line(cr, 706, 456, 820, 290, 0x24282E, 12.0f, 0.98f); line(cr, 708, 454, 820, 290, 0xD8DCE0, 2.0f, 0.5f);
             for (int i = 0; i < 80; i++) { float x = fmodf(i * 83.3f, 1260.0f) + 10, y = 160 + fmodf(i * 47.9f, 420.0f); rect(cr, x, y, 2.2f, 2.2f, i % 4 ? 0xD8F0E8 : 0xFFD87A, 0.12f + (i % 4) * 0.06f); }
-            cgFrameText(cr, u8"镜瞳 · 死而复生者", u8"黑松庄园地下溶洞 · 张子牧", u8"“你拔出什么刀，镜子里就会伸出同样锋利、甚至更精准的一把刀。”", 0xFFD87A, time);
+
             break;
         }
         case CG_HELI: {
@@ -8388,11 +7704,11 @@ static void draw_cg_screen(cairo_t* cr, double time) {
             glow_radial(cr, hx + 40, hy + 26, 110, 0xFFF0C0, 0.24f); poly(cr, (const float[]){ hx + 42, hy + 22, hx + 100, hy + 22, hx + 250, 620, hx - 130, 620 }, 4, 0xFFF0C0, 0.07f);
             // 起落架与挂在舱外的才盛杰
             line(cr, hx - 120, hy + 86, hx + 150, hy + 86, 0x1A2028, 8.0f); line(cr, hx - 70, hy + 52, hx - 70, hy + 86, 0x1A2028, 5.0f); line(cr, hx + 98, hy + 52, hx + 98, hy + 86, 0x1A2028, 5.0f);
-            cgFigure(cr, hx + 174, hy + 116, 2.0f, 0x111820, 0x9FE8FF, 0x8CFFC0, 4, false, (float)time * 2.0f, 0.96f);
+            cgFigure(cr,H_CSJ,hx+174,hy+160,4,-1);
             // 下方张子牧
-            cgFigure(cr, 760, 676, 2.6f, 0x3C4048, 0xFFD87A, 0xFFD87A, 4, false, 0.4f, 0.9f);
+            cgFigure(cr,SP_ZHANG,760,614,8,1);
             for (int i = 0; i < 120; i++) { float x = fmodf(i * 71.3f - (float)time * 70.0f + 5000.0f, 1440.0f) - 80.0f; float y = fmodf(i * 43.1f + (float)time * 80.0f + 5000.0f, 820.0f) - 50.0f; line(cr, x, y, x - 10, y + 6, 0xE8F4FF, 2.0f, 0.18f + (i % 3) * 0.07f); }
-            cgFrameText(cr, u8"绝境夺翼", u8"黑松林停机坪 · Airbus H145", u8"“抢飞机，直接飞勃朗峰！——我来挡住他！”", 0x9FE8FF, time);
+
             break;
         }
         case CG_GLACIER: {
@@ -8410,12 +7726,12 @@ static void draw_cg_screen(cairo_t* cr, double time) {
             vbands(cr, 0, 590, 1280, 130, 0xA8C8DC, 0x3A586C, 14);
             for (int i = 0; i < 6; i++) { float x = 30 + i * 230; poly(cr, (const float[]){ x, 700.0f, x + 54.0f, 610.0f - (i % 2) * 22.0f, x + 132.0f, 700.0f, x + 88.0f, 720.0f }, 4, 0x6A9AB8, 0.72f); poly(cr, (const float[]){ x + 28, 660, x + 54, 618, x + 88, 660 }, 3, 0xCCE8FA, 0.42f); }
             // 张子牧在冰门前
-            cgFigure(cr, 640, 706, 3.0f, 0x3A3E48, 0xFFD87A, 0xFFD87A, 4, false, 0.6f, 0.96f);
+            cgFigure(cr,SP_ZHANG,815,600,12,-1);
             // 九人梯队
-            cgNine(cr, 130, 704, 2.25f, (float)time * 0.8f);
+            cgNine(cr, 65, 605, 2.25f, (float)time * 0.8f);
             // 暴雪
             for (int i = 0; i < 150; i++) { float x = fmodf(i * 67.3f - (float)time * 160.0f + 5000.0f, 1440.0f) - 80.0f; float y = fmodf(i * 47.1f + (float)time * 92.0f + 5000.0f, 820.0f) - 50.0f; line(cr, x, y, x - 16, y + 6, i % 4 ? 0xE8F4FF : 0xB8DCFF, 2.0f, 0.18f + (i % 4) * 0.06f); }
-            cgFrameText(cr, u8"雪线之下 · 勃朗峰", u8"海拔三千六百米 · 冰川巨门", u8"“按计划，清场。”", 0x6AC8FF, time);
+
             break;
         }
         case CG_INDRA: {
@@ -8430,14 +7746,14 @@ static void draw_cg_screen(cairo_t* cr, double time) {
             for (int i = 0; i < 4; i++) { float tx = 240 + i * 230 + sinf(i * 1.7f) * 40; fxLightning(cr, 640, 110, tx, 620, i * 13.7f + 3.0f, (float)time, i % 2 ? 0x9AE8FF : 0xE8FAFF, 6.0f, 0.65f); fxLightning(cr, 640, 110, tx, 620, i * 17.1f + 7.0f, (float)time, 0x5AB8FF, 16.0f, 0.18f); }
             // 林力与因陀罗
             glow_radial(cr, 640, 410, 260, 0x5AB8FF, 0.34f);
-            cgFigure(cr, 640, 650, 6.4f, 0x101218, 0x8AE8FF, 0xFFE08A, 6, true, (float)time * 1.3f, 1.0f);
+            cgFigure(cr,SP_LIN,640,587,16,-1);
             // 电浆护罩
             ell_o(cr, 640, 400, 250, 260, 0x8AE8FF, 5.0f, 0.52f); ell_o(cr, 640, 400, 224, 234, 0xE8FAFF, 2.0f, 0.30f);
             for (int i = 0; i < 12; i++) { float a = i * 0.523f + (float)time; line(cr, 640 + cosf(a) * 236, 400 + sinf(a) * 246, 640 + cosf(a + 0.35f) * 280, 400 + sinf(a + 0.35f) * 290, i % 2 ? 0x8AE8FF : 0xFFFFFF, 2.4f, 0.36f); }
             // 九人在冰脊后
-            for (int i = 0; i < 9; i++) { cgFigure(cr, 90 + i * 42, 690 + (i % 2) * 6, 1.6f, 0x0C1018, 0x9FD8FF, i % 2 ? 0xFFD890 : 0x8AE8FF, i % 5, false, (float)time + i, 0.86f); }
+            for (int i = 0; i < 9; i++) { cgFigure(cr,i,41+i*64,621+(i%2)*9,4,1,.85f); }
             for (int i = 0; i < 140; i++) { float x = fmodf(i * 71.1f - (float)time * 120.0f + 5000.0f, 1440.0f) - 80.0f; float y = fmodf(i * 41.3f + (float)time * 86.0f + 5000.0f, 820.0f) - 50.0f; line(cr, x, y, x - 14, y + 8, i % 4 ? 0xD8ECFF : 0x8AE8FF, 2.0f, 0.16f + (i % 4) * 0.06f); }
-            cgFrameText(cr, u8"因陀罗之域", u8"林力 · 三合会真正的掌舵人", u8"“在我的因陀罗领域里，空气是我的，风雪是我的，你们脚下这块万年蓝冰，也是我的。”", 0x8AE8FF, time);
+
             break;
         }
         case CG_WHITE: {
@@ -8448,28 +7764,117 @@ static void draw_cg_screen(cairo_t* cr, double time) {
             // 崩裂的蓝冰与钛合金门碎片
             for (int i = 0; i < 24; i++) { float x = fmodf(i * 173.3f, 1240.0f) + 20, y = fmodf(i * 93.7f, 560.0f) + 60; tri(cr, x, y, x + 20 + (i % 4) * 8, y + 8, x + 8, y + 34 + (i % 3) * 10, i % 2 ? 0x9FD8FF : 0x5A9AC8, 0.28f); }
             // 九个剪影，正带走昏迷的张子牧
-            for (int i = 0; i < 9; i++) cgFigure(cr, 290 + i * 84, 640 + ((i % 2) ? 12 : 0), 3.2f, 0x0A0E16, 0xBFEAFF, i % 3 == 0 ? 0xFFD890 : 0x9FE8FF, i == 1 ? 4 : (i == 2 ? 1 : (i == 3 ? 3 : 0)), i == 2 || i == 7, (float)time * 0.7f + i, 0.95f);
+            for (int i = 0; i < 9; i++) cgFigure(cr,i,172+i*115,565+((i%2)?12:0),8,1);
             // 被扛着的张子牧
-            cgFigure(cr, 580, 520, 2.6f, 0x262B32, 0xE8F2FF, 0xFFD87A, 0, false, 0.8f, 0.9f);
+            cgFigure(cr,SP_ZHANG,580,444,8,1);
             // 强光颗粒
             for (int i = 0; i < 100; i++) { float x = fmodf(i * 163.7f, 1280.0f), y = fmodf(i * 71.1f, 720.0f); circ(cr, x, y, 2.0f + (i % 3), 0xFFFFFF, 0.20f + (i % 4) * 0.08f); }
-            cgFrameText(cr, u8"源茧 · 白光", u8"午夜零点 · 勃朗峰三百米蓝冰", u8"“今以汝之血，献吾主之重生。”", 0xFFF2C8, time);
+
             break;
         }
         default: {
             cgGradient(cr, 0x0A1220, 0x03060C, 0x8FB4D8, 640, 360, 500, 0.14f);
-            cgFrameText(cr, u8"狗族", u8"光与尘之歌 · 悼亡的野心家", u8"未完待续。", 0xFFD890, time);
+
             break;
         }
     }
-    push_hit(0, 0, 1280, 720, HA_CG_NEXT);
+
 }
 
 // ============================ 宝箱与装备界面 ============================
+
+static void draw_cg_screen(cairo_t* cr,double time){
+    struct Shot {const char *title,*sub,*quote;uint32_t accent;};
+    static const Shot shots[]={
+        {u8"龙桥 · 冷雾重逢", u8"第二部《光与尘之歌》· 卢布尔雅那", u8"“晚上好，各位。欢迎来到斯洛文尼亚。”", 0x9FD8FF},
+        {u8"止水 · 御神刀村雨", u8"喀斯特地底 · 四十二年等待", u8"“心若止水，方能出鞘。无垢空明，绝不背叛握刀之人。”", 0xBFEAFF},
+        {u8"喀斯特地底 · 午夜暗拍", u8"拍品019 · 天空与风之王血系次代种古龙血清", u8"“起拍价，两百八十万欧元。”", 0xE8C878},
+        {u8"雨巷无尘 · 言灵·离垢净土", u8"铁匠巷 · 李鹏宇", u8"“血清已经进了我血管。至于你们顶楼那张门禁卡——洗干净脖子等着。”", 0x7DE3D8},
+        {u8"林氏双子塔 · 光与尘", u8"卢布尔雅那金融新区 · 两百米高空", u8"“那两座塔，是两座进来就出不去的活死人墓。”", 0x9FD8FF},
+        {u8"红巾与饕餮", u8"光之塔二十八层 · 纯白中庭", u8"“青铜炼狱·七宗罪之一，饕餮。下一次，我未必刚好在五米之内。”", 0xFFD890},
+        {u8"空室与黑刃", u8"林氏双子塔三十五层 · 猎场收网", u8"黑刀从她后背贯入，又从胸口透出。在血珠落地前，世界静止。", 0x9FD8FF},
+        {u8"镜瞳 · 死而复生者", u8"黑松庄园地下溶洞 · 张子牧", u8"“你拔出什么刀，镜子里就会伸出同样锋利、甚至更精准的一把刀。”", 0xFFD87A},
+        {u8"绝境夺翼", u8"黑松林停机坪 · Airbus H145", u8"“抢飞机，直接飞勃朗峰！——我来挡住他！”", 0x9FE8FF},
+        {u8"雪线之下 · 勃朗峰", u8"海拔三千六百米 · 冰川巨门", u8"“按计划，清场。”", 0x6AC8FF},
+        {u8"因陀罗之域", u8"林力 · 三合会真正的掌舵人", u8"“在我的因陀罗领域里，空气是我的，风雪是我的，你们脚下这块万年蓝冰，也是我的。”", 0x8AE8FF},
+        {u8"源茧 · 白光", u8"午夜零点 · 勃朗峰三百米蓝冰", u8"“今以汝之血，献吾主之重生。”", 0xFFF2C8},
+        {u8"狗族", u8"光与尘之歌 · 悼亡的野心家", u8"未完待续。", 0xFFD890},
+    };
+    const int id=g.cgId>=0&&g.cgId<CG_COUNT?g.cgId:CG_COUNT;
+    const auto& frame=shots[id];
+    auto* surf=cairo_image_surface_create(CAIRO_FORMAT_RGB24,320,180);
+    auto* p=cairo_create(surf);cairo_set_antialias(p,CAIRO_ANTIALIAS_NONE);
+    cairo_scale(p,.25,.25);renderCGPixels(p,time);cairo_destroy(p);
+    pixel::blit(cr,surf,0,0,1280,720);cairo_surface_destroy(surf);
+    pixel::shade(cr,0,353,1280,367,0,.99f);
+    float x=76-38*expf(-6*g.cgT);
+    draw_text(cr,frame.sub,x,480,18,frame.accent,1,600,0,-1,-1,true);
+    draw_text(cr,frame.title,x,506,41,pixel::paper,1,800,0,-1,-1,true);
+    line(cr,x,581,x+1090,581,frame.accent,1,.5f);
+    pixel::kite(cr,x-12,581,6,frame.accent);
+    draw_text(cr,frame.quote,x,602,23,0xeff6f7,1,500,0,1060,32,true);
+    pixel::advance(cr,time,frame.accent);push_hit(0,0,1280,720,HA_CG_NEXT);
+}
+
 static void drawAccessoryIcon(cairo_t* cr, int id, float cx, float cy, float r, float time) {
     if (id < 0 || id >= ACC_COUNT) return;
     uint32_t c = ACCESSORIES[id].color; uint32_t hi = lighter(c, 0.45f);
     glow_radial(cr, cx, cy, r * 1.7f, c, 0.30f + 0.06f * sinf(time * 2.0f + id));
+    // 工附纪念物：与场景像素风格一致，格子尺寸跟随图标半径。
+    if(id==ACC_SHEATH||id==ACC_GUARD||id==ACC_FEATHER||id==ACC_MIRROR||id==ACC_THUNDER){
+        cairo_save(cr);cairo_translate(cr,cx,cy);cairo_scale(cr,r/20,r/20);
+        if(id==ACC_SHEATH){
+            for(int j=-5;j<5;j++){
+                rect(cr,2*j,-2*j,6,6,0x203864);
+                rect(cr,2*j,-2*j,3,3,j%3?c:pixel::gold);
+            }
+            rect(cr,5,-10,7,2,pixel::gold);rect(cr,10,-8,5,3,pixel::gold);
+        }else if(id==ACC_FEATHER){
+            for(int j=-6;j<=5;j++){
+                float v=7-std::abs(j);
+                rect(cr,j*2-v,-2*j,2*v,3,j%3?c:hi);
+                rect(cr,2*j-1,-2*j,2,2,0xfffbea);
+            }
+        }else if(id==ACC_THUNDER){
+            pixel::Pen pen{cr};
+            pen.fill(c,{-2,-15,10,-15,1,-2,10,-2,-9,16,-3,3,-12,3});
+            pen.fill(hi,{0,-14,5,-14,-5,0,-9,0});
+        }else{
+            pixel::kite(cr,0,0,16,c);
+            pixel::kite(cr,0,0,12,0x15243b);
+            if(id==ACC_MIRROR){pixel::kite(cr,0,0,9,hi);rect(cr,-3,0,6,3,0xffffff);}
+            else{rect(cr,-7,-4,14,3,c);rect(cr,-2,-1,4,10,hi);rect(cr,-4,-9,8,4,c);}
+        }
+        cairo_restore(cr);return;
+    }
+    if(id==ACC_EARPIECE||id==ACC_BRACER||id==ACC_EMBER||id==ACC_BELL){
+        static const char* const headset[] = {
+            "....+++++....","..++#####++..",".+#.......#+.",".#.........#.","#...........#",
+            "#...........#","##+.......+##","#+#.......#+#","#+#.......#+#",".##.......##.",
+            "..........#..","......++##...","............."};
+        static const char* const bracer[] = {
+            ".............",".....++++++..","...++#####...","..+#:::::#...","..#::+++::#..",
+            ".+#:+#:+::#..",".#:++::+::#..",".#::::++::#..","..#::++:::#+.","..#::####++..",
+            "..#++#+++....","..+++........","............."};
+        static const char* const ember[] = {
+            ".......+.....","......+#.....","....#.+##....","....##++#..#.","..#.#+++#..#.",
+            "..##++@++###.",".##++@@@++##.",".##+@@+@++##.",".##+@++@++##.","..#++@@@++#..",
+            "...##+++##...","....#####....","............."};
+        static const char* const bell[] = {
+            "....rr.rr....","....r.r.r....",".....rrr.....","....r+++r....","...r+#++#r...",
+            "..r#+####r...","..r#+####:r..","..r#++###:r..","..##+####::..",".++++++++++:.",
+            ".:::::::::::.", ".....##:.....","............."};
+        auto glyph = id == ACC_EARPIECE ? headset : id == ACC_BRACER ? bracer : id == ACC_EMBER ? ember : bell;
+        float unit = std::max(1.0f, roundf(r / 7.0f));
+        for (int y = 0; y < 13; ++y) for (int x = 0; x < 13; ++x) {
+            char v = glyph[y][x];
+            if (v == '.') continue;
+            uint32_t ink = v == 'r' ? 0xE64C41 : v == '@' ? 0xFFF4BD : v == '+' ? hi :
+                           v == ':' ? mixColor(c, 0x10182C, 0.6f) : c;
+            rect(cr, roundf(cx + (x - 6.5f) * unit), roundf(cy + (y - 6.5f) * unit), unit, unit, ink, 1);
+        }
+        return;
+    }
     int shape = id % 5;
     if (shape == 0) { // 怀表/徽章
         circ(cr, cx, cy, r * 0.72f, 0x111824, 0.96f); circ_o(cr, cx, cy, r * 0.72f, c, 3.0f, 0.96f); circ(cr, cx, cy, r * 0.46f, 0x0B1018, 0.9f);
@@ -8575,8 +7980,11 @@ static void draw_chest_screen(cairo_t* cr, double time) {
     draw_text(cr, u8"战后宝箱 · 三个共享饰品槽 · 天赋永久成长", 640, 672, 12.0f, 0xB8C6D8, 0.8f, 400, 1);
 }
 static void draw_equip_screen(cairo_t* cr, double time) {
-    fullscreen_backdrop(cr, SC_HALF_MOUNTAIN, time, 0.78f, 0x050810);
-    ui_panel(cr, 96, 20, 1088, 680, 0.94f, 0xD8A860, 12);
+    pixel::scene(cr,SC_KARST_MARKET);
+    pixel::shade(cr,0,0,1280,720,.42f,.93f);
+    pixel::slash(cr,89,12,331,688,42,pixel::black,.85f);
+    pixel::slash(cr,434,90,743,519,36,pixel::black,.73f);
+    line(cr,434,90,1177,90,pixel::gold,1,.5f);
     draw_text(cr, u8"装备与天赋", 128, 36, 34.0f, 0xFFF2D8, 1.0f, 800, 0, -1, -1, true, 0.7f);
     draw_text(cr, u8"共享饰品三槽 · 永久天赋成长 · 点击饰品即可装备", 130, 78, 12.5f, 0xD8B070, 0.92f, 500);
     ui_menu_button(cr, 1024, 36, 134, 38, u8"返回", u8"", false, HA_EQUIP_BACK, 0, "Esc", 0xFFD890, true, (float)time);
@@ -8584,7 +7992,8 @@ static void draw_equip_screen(cairo_t* cr, double time) {
     draw_text(cr, u8"饰品槽位", 128, 106, 17.0f, 0xFFE2B0, 0.96f, 700);
     for (int i = 0; i < 3; i++) {
         float y = 136 + i * 78; int eq = g.save.equipSlots[i]; bool sel = (g.equipSlot == i);
-        fill_rrect(cr, 128, y, 300, 68, 8, sel ? 0x1A2C4A : 0x0D1626, 0.96f); stroke_rrect(cr, 128, y, 300, 68, 8, sel ? 0xFFD890 : 0x3A4A62, sel ? 2.6f : 1.2f, 0.92f);
+        ui_panel(cr,128,y,300,68,.89f,sel?pixel::gold:0x7791a5,6);
+        if(sel)pixel::slash(cr,128,y,293,68,10,pixel::gold,.14f);
         if (eq >= 0) {
             drawAccessoryIcon(cr, eq, 170, y + 34, 22, (float)time);
             draw_text(cr, ACCESSORIES[eq].name, 204, y + 10, 17.0f, 0xFFF2DC, 0.98f, 700, 0, 210.0f);
@@ -8611,32 +8020,44 @@ static void draw_equip_screen(cairo_t* cr, double time) {
     int owned[ACC_COUNT]; int n = get_owned_accessories(owned, ACC_COUNT);
     char oh[64]; snprintf(oh, sizeof(oh), u8"已收集饰品  %d / %d  ·  点击装备到槽位 %d", n, ACC_COUNT, g.equipSlot + 1);
     draw_text(cr, oh, 452, 106, 17.0f, 0xFFE2B0, 0.96f, 700);
-    for (int i = 0; i < 16; i++) {
-        int col = i % 4, row = i / 4; float x = 452 + col * 164, y = 136 + row * 104;
-        fill_rrect(cr, x, y, 154, 94, 8, 0x0B1423, 0.94f);
+    for (int i = 0; i < ACC_COUNT; i++) {
+        int col = i % 4, row = i / 4; float x = 452 + col * 178, y = 136 + row * 77;
+        pixel::slash(cr,x,y,156,69,12,0x091322,i<n?.91f:.36f);
         if (i < n) {
             int id = owned[i]; bool equipped = false; int slotOf = -1;
             for (int s = 0; s < 3; s++) if (g.save.equipSlots[s] == id) { equipped = true; slotOf = s; }
             bool sel = (g.equipSel == i);
-            stroke_rrect(cr, x, y, 154, 94, 8, sel ? 0xFFD890 : (equipped ? 0x7DE3D8 : 0x33445C), sel ? 2.2f : 1.2f, 0.92f);
-            if (equipped) fill_rrect(cr, x + 1, y + 1, 152, 20, 4, 0x123238, 0.72f);
-            drawAccessoryIcon(cr, id, x + 34, y + 44, 22, (float)time);
-            draw_text(cr, ACCESSORIES[id].name, x + 62, y + 8, 14.0f, 0xFFF2DC, 0.98f, 700, 0, 86.0f);
-            char sb[64]; snprintf(sb, sizeof(sb), u8"攻+%d 命+%d 速+%d", (int)roundf(ACCESSORIES[id].atk * 100), (int)roundf(ACCESSORIES[id].hp * 100), (int)roundf(ACCESSORIES[id].speed * 100));
-            draw_text(cr, sb, x + 62, y + 33, 10.5f, 0xFFD890, 0.86f, 500, 0, 86.0f);
-            draw_text(cr, equipped ? (u8"已装备 · 槽" + std::to_string(slotOf + 1)) : u8"点击装备", x + 62, y + 58, 10.5f, equipped ? 0x7DE3D8 : 0x7A8AA0, 0.86f, 500, 0, 86.0f);
-            push_hit(x, y, 154, 94, HA_EQUIP_ITEM, id);
+            uint32_t co=sel?pixel::gold:equipped?pixel::cyan:ACCESSORIES[id].color;
+            pixel::slash(cr,x,y,5,69,12,co,.96f);
+            pixel::slash(cr,x+4,y,152,69,12,co,sel?.24f:.08f);
+            if(sel)line(cr,x,y+69,x+156,y+69,co,2);
+            drawAccessoryIcon(cr, id, x + 34, y + 34, 19, (float)time);
+            draw_text(cr, ACCESSORIES[id].name, x + 62, y + 4, 14.0f, 0xFFF2DC, 0.98f, 700, 0, 104.0f);
+            char sb[64]; snprintf(sb, sizeof(sb), u8"攻%d%% 命%d%% 速%d%%", (int)roundf(ACCESSORIES[id].atk * 100), (int)roundf(ACCESSORIES[id].hp * 100), (int)roundf(ACCESSORIES[id].speed * 100));
+            draw_text(cr, sb, x + 62, y + 27, 11.0f, 0xFFD890, 0.86f, 500, 0, 104.0f);
+            draw_text(cr, equipped ? (u8"已装备 · 槽" + std::to_string(slotOf + 1)) : (ACCESSORIES[id].effect ? u8"技能效果" : u8"点击装备"), x + 62, y + 45, 12.0f, equipped ? 0x7DE3D8 : (ACCESSORIES[id].effect ? ACCESSORIES[id].color : 0x7A8AA0), 0.86f, 500, 0, 104.0f);
+            push_hit(x, y, 168, 69, HA_EQUIP_ITEM, id);
         } else {
-            stroke_rrect(cr, x, y, 154, 94, 8, 0x263244, 1.0f, 0.8f);
-            draw_text(cr, u8"— 未收集 —", x + 77, y + 40, 11.5f, 0x4A5A70, 0.8f, 500, 1);
+            pixel::kite(cr,x+84,y+34,13,0x7d99af,.5f);
+            pixel::kite(cr,x+84,y+34,11,pixel::black);
+            pixel::kite(cr,x+84,y+34,4,pixel::gold,.48f);
         }
+    }
+    if (n > 0) {
+        const auto& a = ACCESSORIES[owned[g.equipSel]];
+        fill_rrect(cr, 452, 522, 702, 56, 6, 0x152237, 0.95f);
+        rect(cr, 452, 527, 3, 46, a.color, 1);
+        draw_text(cr, a.name, 468, 527, 14, a.color, 1, 700);
+        draw_text(cr, a.effect ? a.effect : a.desc, 468, 550, 15, 0xEBF3FF, 1, 500);
+    } else {
+        draw_text(cr, u8"完成第一章后，获得第一件工附纪念物。", 452, 540, 15, 0xB3CDE2);
     }
     // 总加成与操作
     float atk = (equip_atk_mul() - 1.0f) * 100.0f, hp = (equip_hp_mul() - 1.0f) * 100.0f, spd = (equip_speed_mul() - 1.0f) * 100.0f;
     char total[160]; snprintf(total, sizeof(total), u8"当前总加成：伤害 +%.0f%%  ·  共享生命 +%.0f%%  ·  移速 +%.0f%%", atk, hp, spd);
-    draw_text(cr, total, 452, 580, 15.0f, 0xFFE2B0, 0.96f, 700);
-    ui_menu_button(cr, 452, 614, 230, 46, u8"卸下当前槽位", u8"", false, HA_EQUIP_UNEQUIP, 0, "Backspace", 0xFFB07A, g.save.equipSlots[g.equipSlot] >= 0, (float)time);
-    draw_text(cr, u8"← → 切换槽位 · ↑ ↓ 选择饰品 · Enter 装备 · Esc 返回", 1190, 678, 11.5f, 0x9AAAC0, 0.82f, 400, 2);
+    draw_text(cr, total, 452, 584, 15.0f, 0xFFE2B0, 0.96f, 700);
+    ui_menu_button(cr, 452, 614, 230, 46, u8"卸下当前槽位", u8"", false, HA_EQUIP_UNEQUIP, 0, "⌫", 0xFFB07A, g.save.equipSlots[g.equipSlot] >= 0, (float)time);
+    draw_text(cr, u8"← → 切换槽位 · ↑ ↓ 选择饰品 · Enter 装备 · Esc 返回", 1154, 672, 11.5f, 0x9AAAC0, 0.82f, 400, 2);
     if (g.equipMsgT > 0.0f && !g.equipMsg.empty()) draw_text(cr, g.equipMsg, 700, 632, 14.0f, 0x9FE4D8, std::min(1.0f, g.equipMsgT * 1.5f), 600);
     push_hit(0, 0, 1280, 720, HA_NONE);
 }
@@ -8648,6 +8069,28 @@ void render_design(cairo_t* cr, double time) {
     // 背景底色（防止任何缝隙）
     cairo_set_source_rgb(cr, 0.015f, 0.022f, 0.04f); cairo_paint(cr);
     double rp0 = rp_now();
+    bool pausedDialogue=g.state==GS_PAUSE && g.pauseFrom==GS_DIALOGUE;
+    if(g.state==GS_DIALOGUE||pausedDialogue){
+        auto* frame=cairo_image_surface_create(CAIRO_FORMAT_RGB24,480,270);
+        auto* layer=cairo_create(frame);cairo_set_antialias(layer,CAIRO_ANTIALIAS_NONE);
+        cairo_translate(layer,0,-48);renderDialoguePixels(layer);cairo_destroy(layer);
+        pixel::blit(cr,frame,0,0,1280,720);cairo_surface_destroy(frame);
+        draw_dialogue_box(cr,time);
+        if(g.fadeBlack>0)rect(cr,0,0,1280,720,pixel::black,g.fadeBlack);
+        if(pausedDialogue){
+            rect(cr,0,0,1280,720,pixel::black,.65f);
+            ui_panel(cr,403,200,474,288,.99f,pixel::gold);
+            draw_text(cr,u8"对话暂停",640,230,30,pixel::paper,1,800,1);
+            for(int i=0;i<2;i++)ui_menu_button(cr,453,298+i*74,374,55,
+                i?u8"返回标题":u8"继续对话","",g.pauseIdx==i,i?HA_BACK_TITLE:HA_RESUME,0,"",pixel::gold,true,time);
+        }else{
+            push_hit(0,0,1280,720,HA_DIALOGUE_ADVANCE);
+            ui_panel(cr,1176,22,73,55,.9f,pixel::gold);
+            for(int x:{1201,1217})rect(cr,x,38,8,22,pixel::paper);
+            push_hit(1164,10,98,80,HA_PAUSE);
+        }
+        return;
+    }
     if (g.state == GS_CG) { draw_cg_screen(cr, time); g_rprof[0] = (rp_now() - rp0) * 1000.0; return; }
     if (g.state == GS_CHEST) { draw_chest_screen(cr, time); g_rprof[0] = (rp_now() - rp0) * 1000.0; return; }
     if (g.state == GS_EQUIP) { draw_equip_screen(cr, time); g_rprof[0] = (rp_now() - rp0) * 1000.0; return; }
@@ -8656,34 +8099,27 @@ void render_design(cairo_t* cr, double time) {
     if (g.state == GS_HELP) { draw_help_screen(cr, time); g_rprof[0] = (rp_now() - rp0) * 1000.0; return; }
     if (g.state == GS_ENDING) { draw_ending_screen(cr, time); g_rprof[0] = (rp_now() - rp0) * 1000.0; return; }
     if (g.state == GS_CREDITS) { draw_credits_screen(cr, time); g_rprof[0] = (rp_now() - rp0) * 1000.0; return; }
-    // 全屏氛围：两侧像素背景延展 + 中央 960×720 像素场景（删除常驻右侧栏）
-    if (g.state == GS_PLAY || g.state == GS_PAUSE || g.state == GS_CLEAR || g.state == GS_GAMEOVER) draw_combat_wings(cr, g.sceneId);
-    else { ensure_wings(g.sceneId); draw_wings(cr); }
-    // 2 倍超采样场景层（960×720，逻辑坐标仍为 480×360）：角色、刀光与技能演出从「方块像素」升级为平滑高分辨率绘制
-    if (!g_sceneSurf) g_sceneSurf = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 960, 720);
-    cairo_t* sc = cairo_create(g_sceneSurf);
-    cairo_set_operator(sc, CAIRO_OPERATOR_SOURCE); cairo_set_source_rgba(sc, 0, 0, 0, 1); cairo_paint(sc);
-    cairo_set_operator(sc, CAIRO_OPERATOR_OVER);
-    cairo_scale(sc, 2.0, 2.0);
-    cairo_set_antialias(sc, CAIRO_ANTIALIAS_NONE);
-    if (g.state == GS_FX && g.fxId >= 0) renderFxPixels(sc);
-    else if (g.state == GS_DIALOGUE && g.dlgId >= 0) renderDialoguePixels(sc);
-    else renderWorldPixels(sc);
-    cairo_destroy(sc);
-    double rp1 = rp_now(); g_rprof[1] = (rp1 - rp0) * 1000.0;
-    // 960×720 场景 1:1 合成，水平居中于 1280×720 全屏画面
-    cairo_save(cr);
-    cairo_rectangle(cr, 160, 0, 960, 720); cairo_clip(cr);
-    float shx = (g.state == GS_PLAY || g.state == GS_PAUSE) ? g.shakeX : 0.0f;
-    float shy = (g.state == GS_PLAY || g.state == GS_PAUSE) ? g.shakeY : 0.0f;
-    cairo_translate(cr, 160.0f + shx, shy);
-    cairo_set_source_surface(cr, g_sceneSurf, 0, 0);
-    cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_NEAREST);
-    cairo_rectangle(cr, -20, -20, 1000, 760); cairo_fill(cr);
-    cairo_restore(cr);
-    double rp2 = rp_now(); g_rprof[2] = (rp2 - rp1) * 1000.0;
+    if(!g_sceneSurf)g_sceneSurf=cairo_image_surface_create(CAIRO_FORMAT_RGB24,640,360);
+    cairo_t* layer=cairo_create(g_sceneSurf);
+    cairo_set_antialias(layer,CAIRO_ANTIALIAS_NONE);
+    rect(layer,0,0,640,360,pixel::black);
+    if(g.state==GS_FX&&g.fxId>=0){
+        pixel::scene(layer,g.sceneId,0,0,640,360);
+        rect(layer,0,0,640,360,pixel::black,.67f);
+        cairo_translate(layer,80,0);
+        cairo_rectangle(layer,0,0,480,360);cairo_clip(layer);
+        renderFxPixels(layer);
+    }else{
+        cairo_translate(layer,80,0);renderWorldPixels(layer);
+    }
+    cairo_destroy(layer);
+    pixel::grade(g_sceneSurf);
+    pixel::blit(cr,g_sceneSurf,g.shakeX,g.shakeY,1280,720);
+    double rp1=rp_now(),rp2=rp1;
+    g_rprof[1]=(rp1-rp0)*1000;g_rprof[2]=0;
+
     // 全局闪白 / 受击红（全屏）
-    if (g.flashWhite > 0.005f) rect(cr, 0, 0, DESIGN_W, DESIGN_H, 0xFFFFFF, clampf(g.flashWhite, 0.0f, 0.86f));
+    if (g.flashWhite > 0.005f) rect(cr, 0, 0, DESIGN_W, DESIGN_H, 0xFFFFFF, clampf(g.flashWhite, 0.0f, g.state==GS_PLAY?.15f:.86f));
     if (g.flashRed > 0.005f) rect(cr, 0, 0, DESIGN_W, DESIGN_H, 0xFF2A2A, clampf(g.flashRed * 0.72f, 0.0f, 0.5f));
     // 设计层不再叠加全屏暗角混合层：像素场景已有暗角，节省约 13ms/帧
     double rp3 = rp_now(); g_rprof[3] = (rp3 - rp2) * 1000.0;
@@ -8691,8 +8127,7 @@ void render_design(cairo_t* cr, double time) {
     if (g.state == GS_PLAY) {
         draw_world_tags(cr);
         draw_play_hud(cr, time);
-        if (g.castFxT > 0.001f) draw_cast_fx_overlay(cr, time);
-        if (g.comboHandoffT > 0.0f) drawComboHandoffHud(cr, time);
+
         if (g.redQteActive || g.redQteFxT > 0.0f) drawRedQteOverlay(cr, time);
         if (g.slowmoT > 0.0f) drawSlowmoOverlay(cr, time);
         if (g.rosterOpen) draw_roster_popup(cr, time);
@@ -8704,8 +8139,7 @@ void render_design(cairo_t* cr, double time) {
         draw_fx_overlay(cr, time);
     } else if (g.state == GS_PAUSE) {
         draw_pause_overlay(cr, time);
-    } else if (g.state == GS_CLEAR) {
-        draw_clear_overlay(cr, time);
+
     } else if (g.state == GS_GAMEOVER) {
         draw_gameover_overlay(cr, time);
     }
@@ -8715,8 +8149,7 @@ void render_design(cairo_t* cr, double time) {
     if (g.state == GS_DIALOGUE) push_hit(0, 0, DESIGN_W, DESIGN_H, HA_DIALOGUE_ADVANCE);
     // 连续剧情过场：章节收束时只做短暂黑场淡出，不显示结算菜单；切入新场景时再淡入
     if (g.state == GS_CLEAR) {
-        float et = g.titleT * 0.001f;
-        rect(cr, 0, 0, DESIGN_W, DESIGN_H, 0x03060C, clampf((et - 0.04f) / 0.38f, 0.0f, 1.0f));
+        draw_clear_overlay(cr, time);
     } else if (g.fadeBlack > 0.004f) {
         rect(cr, 0, 0, DESIGN_W, DESIGN_H, 0x03060C, clampf(g.fadeBlack, 0.0f, 1.0f));
     }
@@ -8898,167 +8331,6 @@ bool dump_shots(const char* dir) {
 }
 
 // ============================ 应用图标（512 传统图标 + 432 自适应前景/背景） ============================
-static void icon_sky(cairo_t* cr, float S) {
-    // 深蓝夜空 → 紫红 → 破晓金橙 → 暗地
-    cairo_pattern_t* sky = cairo_pattern_create_linear(0, 0, 0, S);
-    cairo_pattern_add_color_stop_rgb(sky, 0.00, 0x05 / 255.0, 0x08 / 255.0, 0x16 / 255.0);
-    cairo_pattern_add_color_stop_rgb(sky, 0.32, 0x0D / 255.0, 0x14 / 255.0, 0x32 / 255.0);
-    cairo_pattern_add_color_stop_rgb(sky, 0.56, 0x2E / 255.0, 0x17 / 255.0, 0x3A / 255.0);
-    cairo_pattern_add_color_stop_rgb(sky, 0.72, 0x76 / 255.0, 0x2A / 255.0, 0x25 / 255.0);
-    cairo_pattern_add_color_stop_rgb(sky, 0.86, 0x1C / 255.0, 0x10 / 255.0, 0x1C / 255.0);
-    cairo_pattern_add_color_stop_rgb(sky, 1.00, 0x07 / 255.0, 0x09 / 255.0, 0x12 / 255.0);
-    cairo_set_source(cr, sky); cairo_rectangle(cr, 0, 0, S, S); cairo_fill(cr); cairo_pattern_destroy(sky);
-    cairo_save(cr); cairo_scale(cr, S / 512.0, S / 512.0);
-    Rng rng(0x5A17C0DEu);
-    // 星点
-    for (int i = 0; i < 70; i++) {
-        float x = rng.r(8, 504), y = rng.r(8, 280), s = rng.f() < 0.78f ? 2.0f : 3.0f;
-        rect(cr, floorf(x / 2) * 2, floorf(y / 2) * 2, s, s, rng.f() < 0.3f ? 0xFFF0C8 : 0xBFD4F2, rng.r(0.25f, 0.8f));
-    }
-    // 像素云带（靠近地平线）
-    struct CB { float x, y, w, h; uint32_t c; float a; };
-    static const CB cbs[] = {
-        { 24, 286, 96, 10, 0x3B2140, 0.72f }, { 8, 300, 54, 8, 0x4E2940, 0.65f }, { 380, 270, 108, 10, 0x42223C, 0.7f },
-        { 420, 286, 70, 8, 0x552A3C, 0.62f }, { 160, 316, 160, 9, 0x6A2E36, 0.52f }, { 300, 330, 140, 8, 0x7C3630, 0.46f }
-    };
-    for (const CB& b : cbs) { rect(cr, b.x, b.y, b.w, b.h, b.c, b.a); rect(cr, b.x + 10, b.y - 5, b.w * 0.55f, 6, lighter(b.c, 0.12f), b.a * 0.8f); }
-    // 远山两重
-    static const float m1[] = { 0, 356, 0, 328, 38, 310, 72, 326, 108, 300, 146, 330, 188, 306, 226, 332, 270, 312, 310, 336, 354, 306, 398, 332, 440, 304, 482, 328, 512, 314, 512, 356 };
-    poly(cr, m1, 16, 0x0B1022, 0.96f);
-    static const float m2[] = { 0, 365, 0, 344, 52, 330, 96, 348, 150, 326, 212, 350, 280, 334, 330, 350, 390, 328, 448, 346, 500, 332, 512, 338, 512, 365 };
-    poly(cr, m2, 13, 0x070B17, 0.98f);
-    // 工附校园剪影：钟楼 + 教学楼 + 校门
-    rect(cr, 54, 336, 190, 54, 0x070B15, 0.98f);                 // 左教学楼
-    rect(cr, 54, 332, 190, 6, 0x111A2C, 1.0f);                  // 屋檐
-    for (int i = 0; i < 7; i++) for (int j = 0; j < 2; j++) { if ((i * 3 + j) % 4 == 0) continue; rect(cr, 66 + i * 24, 345 + j * 17, 10, 8, 0xFFB45C, 0.78f); }
-    rect(cr, 100, 310, 46, 26, 0x080C17, 1.0f);                  // 钟楼塔身
-    rect(cr, 94, 308, 58, 5, 0x111A2C, 1.0f);
-    static const float roof[] = { 94, 308, 123, 286, 152, 308 };
-    poly(cr, roof, 3, 0x080C17, 1.0f);
-    circ(cr, 123, 328, 6.2f, 0xFFD890, 0.92f); circ(cr, 123, 328, 4.2f, 0x1B1420, 0.95f);
-    line(cr, 123, 328, 123, 325, 0xFFE6B0, 1.2f, 0.9f); line(cr, 123, 328, 126, 330, 0xFFE6B0, 1.2f, 0.9f);
-    rect(cr, 330, 326, 160, 64, 0x070B15, 0.98f);                // 右教学楼
-    rect(cr, 330, 322, 160, 6, 0x111A2C, 1.0f);
-    for (int i = 0; i < 6; i++) for (int j = 0; j < 3; j++) { if ((i * 5 + j * 2) % 5 == 0) continue; rect(cr, 340 + i * 24, 335 + j * 17, 10, 8, 0xFFB45C, j == 2 ? 0.55f : 0.78f); }
-    rect(cr, 300, 358, 30, 32, 0x070B15, 0.98f);                 // 校门柱
-    rect(cr, 296, 354, 38, 5, 0x111A2C, 1.0f);
-    rect(cr, 462, 344, 34, 44, 0x070B15, 0.98f);                 // 右门柱
-    rect(cr, 458, 340, 42, 5, 0x111A2C, 1.0f);
-    // 零星窗光与地面雾光
-    for (int i = 0; i < 8; i++) rect(cr, rng.r(20, 490), rng.r(370, 392), rng.r(16, 44), 2, 0xB35A3C, rng.r(0.18f, 0.4f));
-    cairo_restore(cr);
-}
-
-static void icon_emblem(cairo_t* cr) {
-    // 以太阳圆心为原点（512 基准坐标，约 320×350）
-    // 外层光晕
-    glow_radial(cr, 0, 0, 248, 0xFF8A3C, 0.42f);
-    // 放射光芒（像素三角楔形）
-    for (int i = 0; i < 24; i++) {
-        float ang = i * (6.2831853f / 24.0f) + 0.065f;
-        float len = (i % 2 == 0) ? 50.0f : 30.0f;
-        float r0 = 162.0f, r1 = r0 + len, hw = 0.085f;
-        float x1 = cosf(ang - hw) * r0, y1 = sinf(ang - hw) * r0;
-        float x2 = cosf(ang + hw) * r0, y2 = sinf(ang + hw) * r0;
-        float x3 = cosf(ang) * r1, y3 = sinf(ang) * r1;
-        tri(cr, x1, y1, x2, y2, x3, y3, (i % 3 == 0) ? 0xFFE2A0 : 0xFFB454, (i % 2 == 0) ? 0.55f : 0.38f);
-    }
-    circ_o(cr, 0, 0, 160.5f, 0xFFE0A0, 2.4f, 0.55f);
-    // 阶梯色带太阳（像素光环）
-    circ(cr, 0, 0, 154, 0xB8341E);
-    circ(cr, 0, 0, 148, 0xEB5B26);
-    circ(cr, 0, 0, 135, 0xFF7E32);
-    circ(cr, 0, 0, 119, 0xFFA544);
-    circ(cr, 0, 0, 100, 0xFFC25C);
-    circ(cr, 0, 0, 78, 0xFFD97C);
-    circ(cr, 0, 0, 52, 0xFFEEB4);
-    // 几道横向云遮断，增强像素落日感
-    rect(cr, -132, 38, 108, 7, 0xC63E22, 0.55f); rect(cr, 54, 54, 92, 6, 0xD84722, 0.5f);
-    rect(cr, -156, -76, 84, 6, 0xFFB454, 0.42f); rect(cr, 76, -92, 76, 5, 0xFFB454, 0.36f);
-    // 狼/犬首徽记（正面、长耳、颊毛、金色狼眼）
-    static const float wolf[] = {
-        -130, -152,  -78, -70,  -36, -88,  0, -92,  36, -88,  78, -70,  130, -152,
-        160, -28,  142, 14,  176, 42,  128, 48,  106, 80,  76, 82,  74, 124,
-        40, 154,  36, 188,  0, 178,  -36, 188,  -40, 154,  -74, 124,  -76, 82,
-        -106, 80,  -128, 48,  -176, 42,  -142, 14,  -160, -28
-    };
-    const int wn = sizeof(wolf) / sizeof(wolf[0]) / 2;
-    // 背后金色偏移轮廓，让徽记在亮日上依旧清晰
-    cairo_save(cr); cairo_translate(cr, 5, 6);
-    poly(cr, wolf, wn, 0xFFD890, 0.34f);
-    cairo_restore(cr);
-    // 主体渐变
-    cairo_pattern_t* wg = cairo_pattern_create_linear(0, -150, 0, 190);
-    cairo_pattern_add_color_stop_rgb(wg, 0.0, 0x1D2C4E / 255.0, 0x2A3E66 / 255.0, 0x58 / 255.0);
-    cairo_pattern_add_color_stop_rgb(wg, 0.55, 0x0C1426 / 255.0, 0x14203A / 255.0, 0x34 / 255.0);
-    cairo_pattern_add_color_stop_rgb(wg, 1.0, 0x04 / 255.0, 0x07 / 255.0, 0x10 / 255.0);
-    col(cr, 0, 1); cairo_move_to(cr, wolf[0], wolf[1]); for (int i = 1; i < wn; i++) cairo_line_to(cr, wolf[i * 2], wolf[i * 2 + 1]); cairo_close_path(cr);
-    cairo_set_source(cr, wg); cairo_fill_preserve(cr); cairo_pattern_destroy(wg);
-    col(cr, 0xFFD890, 0.72f); cairo_set_line_width(cr, 3.0f); cairo_stroke(cr);
-    // 耳内
-    static const float earL[] = { -118, -126, -86, -78, -138, -52 };
-    static const float earR[] = { 118, -126, 86, -78, 138, -52 };
-    poly(cr, earL, 3, 0x3A1A2C, 0.95f); poly(cr, earR, 3, 0x3A1A2C, 0.95f);
-    static const float earL2[] = { -112, -112, -94, -84, -124, -68 };
-    static const float earR2[] = { 112, -112, 94, -84, 124, -68 };
-    poly(cr, earL2, 3, 0xFF8E4A, 0.36f); poly(cr, earR2, 3, 0xFF8E4A, 0.36f);
-    // 颊侧暗面与额头亮面
-    static const float cheekL[] = { -146, 20, -126, 46, -104, 78, -78, 80, -70, 38, -112, 6 };
-    static const float cheekR[] = { 146, 20, 126, 46, 104, 78, 78, 80, 70, 38, 112, 6 };
-    poly(cr, cheekL, 6, 0x15233D, 0.9f); poly(cr, cheekR, 6, 0x101B30, 0.9f);
-    static const float forehead[] = { -62, -44, 0, -68, 62, -44, 46, 10, 22, -8, 0, 2, -22, -8, -46, 10 };
-    poly(cr, forehead, 8, 0x223A60, 0.85f);
-    static const float browL[] = { -102, 2, -32, -6, -22, 22, -84, 32 };
-    static const float browR[] = { 102, 2, 32, -6, 22, 22, 84, 32 };
-    poly(cr, browL, 4, 0x050912, 0.95f); poly(cr, browR, 4, 0x050912, 0.95f);
-    // 鼻梁与吻部
-    static const float bridge[] = { -16, -12, 0, -32, 16, -12, 22, 48, 0, 72, -22, 48 };
-    poly(cr, bridge, 6, 0x1B3154, 0.95f);
-    static const float muzzle[] = { -60, 62, -22, 48, 0, 72, 22, 48, 60, 62, 46, 106, 0, 130, -46, 106 };
-    poly(cr, muzzle, 8, 0x243D64, 0.95f);
-    static const float muzzleHi[] = { -44, 64, -20, 54, 0, 74, 20, 54, 44, 64, 32, 86, 0, 100, -32, 86 };
-    poly(cr, muzzleHi, 8, 0x2E4B78, 0.72f);
-    // 鼻头
-    static const float nose[] = { -19, 76, 0, 58, 19, 76, 0, 96 };
-    poly(cr, nose, 4, 0x04060C, 1.0f);
-    ell(cr, -5, 70, 5, 2.2f, 0xA8C4E8, 0.35f);
-    // 嘴线
-    line(cr, 0, 96, 0, 111, 0x04060C, 2.4f, 0.95f);
-    line(cr, -25, 113, 0, 105, 0x04060C, 2.2f, 0.9f); line(cr, 25, 113, 0, 105, 0x04060C, 2.2f, 0.9f);
-    // 金色狼眼（外发光 + 斜瞳）
-    glow_radial(cr, -53, 22, 30, 0xFFB43C, 0.6f); glow_radial(cr, 53, 22, 30, 0xFFB43C, 0.6f);
-    static const float eyeL[] = { -86, 16, -34, 4, -21, 24, -74, 34 };
-    static const float eyeR[] = { 86, 16, 34, 4, 21, 24, 74, 34 };
-    poly(cr, eyeL, 4, 0xFFD65C, 1.0f); poly(cr, eyeR, 4, 0xFFD65C, 1.0f);
-    static const float eyeL2[] = { -68, 17, -42, 11, -34, 22, -58, 27 };
-    static const float eyeR2[] = { 68, 17, 42, 11, 34, 22, 58, 27 };
-    poly(cr, eyeL2, 4, 0xFFF6C8, 0.92f); poly(cr, eyeR2, 4, 0xFFF6C8, 0.92f);
-    // 瞳孔竖瞳
-    static const float pupilL[] = { -53, 12, -47, 26, -55, 28 };
-    static const float pupilR[] = { 53, 12, 47, 26, 55, 28 };
-    poly(cr, pupilL, 3, 0x1E0E04, 0.96f); poly(cr, pupilR, 3, 0x1E0E04, 0.96f);
-    // 额头族徽：菱形金印
-    static const float mark[] = { 0, -56, 9, -40, 0, -24, -9, -40 };
-    poly(cr, mark, 4, 0xFFD890, 0.95f);
-    static const float mark2[] = { 0, -49, 4, -40, 0, -31, -4, -40 };
-    poly(cr, mark2, 4, 0x1A1020, 0.9f);
-    // 胸口毛流亮线
-    line(cr, -30, 150, -18, 166, 0xFFD890, 2.2f, 0.42f); line(cr, 30, 150, 18, 166, 0xFFD890, 2.2f, 0.42f);
-    line(cr, 0, 140, 0, 164, 0xFFD890, 2.0f, 0.35f);
-}
-
-static void icon_ground_band(cairo_t* cr) {
-    // 底部暗色渐变与前景地面
-    cairo_pattern_t* gp = cairo_pattern_create_linear(0, 372, 0, 512);
-    cairo_pattern_add_color_stop_rgba(gp, 0, 0.03f, 0.04f, 0.08f, 0.0f);
-    cairo_pattern_add_color_stop_rgba(gp, 0.30f, 0.03f, 0.04f, 0.08f, 0.78f);
-    cairo_pattern_add_color_stop_rgba(gp, 0.62f, 0.02f, 0.025f, 0.055f, 0.96f);
-    cairo_pattern_add_color_stop_rgba(gp, 1, 0.012f, 0.016f, 0.035f, 1.0f);
-    cairo_set_source(cr, gp); cairo_rectangle(cr, 0, 372, 512, 140); cairo_fill(cr); cairo_pattern_destroy(gp);
-    rect(cr, 0, 404, 512, 3, 0xFFB85C, 0.22f);
-    // 金色地面反光横条
-    for (int i = 0; i < 8; i++) rect(cr, 40 + i * 56, 416 + (i % 3) * 5, 24 + (i % 4) * 16, 2, 0xFFB85C, 0.10f + (i % 3) * 0.03f);
-}
 
 static void icon_write_png(cairo_surface_t* surf, const std::string& path) {
     std::string cmd = "mkdir -p '" + path.substr(0, path.find_last_of('/')) + "'";
@@ -9070,57 +8342,28 @@ static void icon_write_png(cairo_surface_t* surf, const std::string& path) {
 void render_icon_to_png(const char* dir) {
     register_fonts();
     std::string d(dir ? dir : "apk_build/icons");
-    // ---------- 1) 传统图标 512×512（含标题） ----------
-    {
-        cairo_surface_t* s = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 512, 512);
-        cairo_t* cr = cairo_create(s);
-        cairo_set_antialias(cr, CAIRO_ANTIALIAS_NONE);
-        icon_sky(cr, 512);
-        cairo_save(cr); cairo_translate(cr, 256, 222); cairo_scale(cr, 1.0, 1.0);
-        icon_emblem(cr);
-        cairo_restore(cr);
-        icon_ground_band(cr);
-        // 顶部金色边线
-        rect(cr, 24, 18, 464, 2, 0xFFD890, 0.5f); rect(cr, 24, 22, 180, 1, 0xFFD890, 0.28f);
-        // 主标题：狗族
-        draw_text_stroked(cr, u8"狗族", 42, 378, 92.0f, 0xFFCC66, 0x120A0C, 8.0f, 0.5f, 900, 0);
-        draw_text_stroked(cr, u8"狗族", 38, 372, 92.0f, 0xFFF4DC, 0x120A0C, 8.5f, 1.0f, 900, 0);
-        // 副标题：工附晨曦
-        draw_text_stroked(cr, u8"工附晨曦", 476, 448, 34.0f, 0xFFD890, 0x120A0C, 5.0f, 0.98f, 700, 2);
-        draw_text(cr, u8"2D PIXEL ACTION", 476, 484, 12.0f, 0xE8D4B0, 0.78f, 600, 2);
-        draw_text(cr, u8"狗 族 · 工 附 晨 曦", 42, 482, 12.0f, 0xC8B490, 0.8f, 500, 0);
-        icon_write_png(s, d + "/ic_launcher_512.png");
-        cairo_destroy(cr); cairo_surface_destroy(s);
-    }
-    // ---------- 2) 自适应背景 432×432（满幅天空/校园剪影） ----------
-    {
-        cairo_surface_t* s = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 432, 432);
-        cairo_t* cr = cairo_create(s);
-        cairo_set_antialias(cr, CAIRO_ANTIALIAS_NONE);
-        icon_sky(cr, 432);
-        cairo_save(cr); cairo_translate(cr, 0, 432 - 432.0f);
-        cairo_restore(cr);
-        // 底部地面收口
-        cairo_pattern_t* gp = cairo_pattern_create_linear(0, 330, 0, 432);
-        cairo_pattern_add_color_stop_rgba(gp, 0, 0.02f, 0.03f, 0.06f, 0.0f);
-        cairo_pattern_add_color_stop_rgba(gp, 0.5f, 0.02f, 0.03f, 0.06f, 0.60f);
-        cairo_pattern_add_color_stop_rgba(gp, 1, 0.012f, 0.016f, 0.035f, 0.98f);
-        cairo_set_source(cr, gp); cairo_rectangle(cr, 0, 330, 432, 102); cairo_fill(cr); cairo_pattern_destroy(gp);
-        icon_write_png(s, d + "/ic_launcher_bg_432.png");
-        cairo_destroy(cr); cairo_surface_destroy(s);
-    }
-    // ---------- 3) 自适应前景 432×432（透明底，仅太阳+狼首徽记，位于安全区） ----------
-    {
-        cairo_surface_t* s = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 432, 432);
-        cairo_t* cr = cairo_create(s);
-        cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE); cairo_set_source_rgba(cr, 0, 0, 0, 0); cairo_paint(cr);
-        cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
-        cairo_set_antialias(cr, CAIRO_ANTIALIAS_NONE);
-        cairo_save(cr); cairo_translate(cr, 216, 210); cairo_scale(cr, 0.60, 0.60);
-        icon_emblem(cr);
-        cairo_restore(cr);
-        icon_write_png(s, d + "/ic_launcher_fg_432.png");
-        cairo_destroy(cr); cairo_surface_destroy(s);
+    for(int layer=0;layer<3;++layer){
+        int size=layer?432:512;
+        auto s=cairo_image_surface_create(CAIRO_FORMAT_ARGB32,size,size);
+        auto cr=cairo_create(s);
+        cairo_set_antialias(cr,CAIRO_ANTIALIAS_NONE);
+        if(layer!=2){
+            rect(cr,0,0,size,size,0x204797);
+            rect(cr,0,size*.6f,size,size*.4f,0x3484cd);
+        }
+        if(layer!=1){
+            float scale=layer?12.f:22.f;
+            cairo_translate(cr,size/2,layer?336:434);cairo_scale(cr,scale,scale);
+            pixel::sprite({cr},H_QYD,0,false);
+            cairo_identity_matrix(cr);
+            if(!layer){
+                cairo_scale(cr,4,4);
+                pixel::logotype({cr},26,91,0x0c0e26);
+                pixel::logotype({cr},24,88,0xffedbe);
+            }
+        }
+        const char* names[]={"/ic_launcher_512.png","/ic_launcher_bg_432.png","/ic_launcher_fg_432.png"};
+        icon_write_png(s,d+names[layer]);cairo_destroy(cr);cairo_surface_destroy(s);
     }
     // ---------- 4) 传统 192×192 备用 ----------
     {
@@ -9129,7 +8372,7 @@ void render_icon_to_png(const char* dir) {
             cairo_surface_t* out = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 192, 192);
             cairo_t* cr = cairo_create(out);
             cairo_scale(cr, 192.0 / 512.0, 192.0 / 512.0);
-            cairo_set_source_surface(cr, in, 0, 0); cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_BEST); cairo_paint(cr);
+            cairo_set_source_surface(cr, in, 0, 0); cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_NEAREST); cairo_paint(cr);
             cairo_destroy(cr);
             icon_write_png(out, d + "/ic_launcher_192.png");
             cairo_surface_destroy(out);
