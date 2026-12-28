@@ -812,6 +812,22 @@ static int run_uitest() {
     bool snow=HEROES[H_CSJ].skills[2].name==u8"刹那·十二倍音速";
     start_stage(0,false,0);
     check("Shana: snowline title restored on replay",snow && HEROES[H_CSJ].skills[2].name==u8"三十二倍音速");
+    bool arrivals=true;
+    int walks=0;
+    for(auto& stage:STAGES)for(int i=0;i<int(stage.beats.size());++i){
+        if(stage.beats[i].kind!=BEAT_DIALOGUE)continue;
+        start_stage(stage.id,false,i);
+        if(!g.route.walkIn)continue;
+        ++walks; float start=g.playerX,hp=g.sharedHp;
+        update_game(.04f);arrivals &= g.playerX==start && g.state==GS_PLAY;
+        g.keyDown[K_RIGHT]=true;
+        for(int j=0;j<440&&g.route.walkIn;j++)update_game(1.f/60);
+        g.keyDown[K_RIGHT]=false;
+        arrivals &= g.state==GS_DIALOGUE && g.sharedHp==hp && g.dlgId==stage.beats[i].dialogueId;
+        g.state=GS_TITLE;trigger_action(HA_MENU_CONTINUE);
+        arrivals &= g.state==GS_DIALOGUE && !g.route.walkIn;
+    }
+    check("six playable approaches: no auto-walk, right reaches scene, resume without retracing",arrivals&&walks==6);
     // 17. 12 张剧情 CG 全部可渲染并登记继续热区
     game_init(); bool cgRenderOk = true;
     for (int id = 0; id < CG_COUNT; id++) { g.state = GS_CG; g.cgId = id; g.cgT = 0.5f; layout_hits_offscreen(); if (g.hits.empty()) cgRenderOk = false; }
@@ -854,6 +870,11 @@ static int run_uitest() {
         auto& b=stage.beats[n];
         if(b.kind!=BEAT_DIALOGUE) continue;
         start_stage(stage.id,false,n);
+        if(g.route.walkIn){
+            g.autoBot=true;
+            for(int step=0;step<480&&g.route.walkIn;step++)update_game(1.f/60);
+            g.autoBot=false;
+        }
         auto& lines=DIALOGUES[b.dialogueId].lines;
         for(int j=0;j<int(lines.size());j++)if(lines[j].shot!=Shot::Wide){
             g.dlgLine=j;g.dlgChars=999;g.beatT=.86f;
@@ -893,6 +914,22 @@ static int run_uitest() {
     take_damage(9999,g.playerX+20,true);bool aliveOnce=g.story.saved&&g.sharedHp>0;
     g.hurtInvuln=0;take_damage(9999,g.playerX+20,true);
     check("guard charm: no second rescue in one fight",aliveOnce&&g.sharedHp<=0);
+    prepareFight();grant_accessory(ACC_H145);equip_accessory_slot(0,ACC_H145);
+    g.redQteActive=true;g.redQteT=.4f;trigger_action(HA_DODGE);
+    check("flight watch: perfect dodge grants sight",g.sonarT>=1.59f);
+    prepareFight();grant_accessory(ACC_OWL);equip_accessory_slot(0,ACC_OWL);
+    spawn_boss_phase(BOSS_WYVERN);g.enemies[0].spawnT=0;
+    g.enemies[0].x=g.playerX+81;g.enemies[0].y=g.playerY;
+    sendTestRound(18);trigger_action(HA_NEXT_HERO);
+    check("owl: timed entry marks counter target, four seconds still apply",g.enemies[0].markT>=1.79f && g.quickCd==4.f);
+    prepareFight(ALLEY);grant_accessory(ACC_PURE);equip_accessory_slot(0,ACC_PURE);
+    g.active=H_LPY;cast_skill(0);g.projs.clear();
+    float fullCd=g.heroes[H_LPY].cd[0];
+    for(int j=0;j<4;j++)sendTestRound(44+j);
+    update_projectiles(.01f);
+    bool noRefund=g.heroes[H_LPY].cd[0]==fullCd;
+    sendTestRound(44);sendTestRound(45);update_projectiles(.01f);
+    check("pure wrist: fifth reflection only",noRefund && fullCd>1.2f && fabsf(g.heroes[H_LPY].cd[0]-fullCd+1.2f)<.001f);
     prepareFight();g.timeZeroT=3;
     for(int j=0;j<7;j++)sendTestRound(72+j*3);
     update_projectiles(.01f);

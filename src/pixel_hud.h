@@ -210,7 +210,7 @@ static void pixelStatus(cairo_t* c,float t){
     }else{
         std::string obj=g.curBeat?g.curBeat->objective:"";
         if(g.interactPromptKind==0&&g.exitGateActive&&!g.exitGateOpen)obj=u8"启动控制台";
-        if(g.exitGateOpen||g.route.passage)obj=g.route.walkIn?u8"地下二层 · 排风竖井":u8"向前推进";
+        if(g.exitGateOpen||g.route.passage)obj=g.route.walkIn&&g.route.goal?g.route.goal:u8"向前推进";
         draw_text(c,obj,443,23,18,paper,1,600,1,430,23,true);
         if(g.route.active){
             float k=clampf((g.playerX-g.route.start)/(g.route.finish-g.route.start),0,1);

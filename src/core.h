@@ -62,7 +62,7 @@ void init_sequel_data();
 
 // ============================ 永久成长：饰品与天赋球 ============================
 // 存档的饰品位序固定。沿用四个原本没有获取途径的槽位。
-enum KeepsakeId { ACC_EARPIECE = 1, ACC_BRACER = 3, ACC_EMBER = 5, ACC_BELL = 7, ACC_GUARD = 2, ACC_MIRROR = 12, ACC_THUNDER = 13, ACC_FEATHER = 15, ACC_SHEATH = 16 };
+enum KeepsakeId { ACC_OWL = 4, ACC_PURE = 6, ACC_H145 = 11, ACC_EARPIECE = 1, ACC_BRACER = 3, ACC_EMBER = 5, ACC_BELL = 7, ACC_GUARD = 2, ACC_MIRROR = 12, ACC_THUNDER = 13, ACC_FEATHER = 15, ACC_SHEATH = 16 };
 struct AccessoryDef {
     int id;
     const char* name;
@@ -593,6 +593,7 @@ struct SaveData {
     int resumeStage = 0;
     int resumeBeat = 0;
     int resumeDlgLine = 0;
+    bool arrived = false;
     bool hasResume = false;
 };
 
@@ -745,6 +746,7 @@ struct Game {
     float sceneT = 0;
     struct Route {
         bool active=false, passage=false, walkIn=false;
+        const char* goal=nullptr;
         float start=0, finish=0, next=0;
         int stretches=1, speaker=-1;
         static constexpr float leg=312;

@@ -409,7 +409,8 @@ void load_save(SaveData& s) {
         auto eq = line.find('='); if (eq == std::string::npos) continue;
         std::string k = line.substr(0, eq), v = line.substr(eq + 1);
         int iv = atoi(v.c_str());
-        if (k == "version") { fileVer = iv; s.version = iv; }
+        if (k == "arrived") s.arrived=iv!=0;
+        else if (k == "version") { fileVer = iv; s.version = iv; }
         else if (k == "unlockedStage") s.unlockedStage = std::max(0, std::min(stage_cap(), iv));
         else if (k == "cleared") s.cleared = iv != 0;
         else if (k == "lyzUnlocked") s.lyzUnlocked = iv != 0;
@@ -472,6 +473,7 @@ void load_save(SaveData& s) {
 void write_save(const SaveData& s) {
     std::ofstream out(save_path());
     if (!out) return;
+    out << "arrived=" << int(s.arrived) << "\n";
     out << "version=6\n" << "unlockedStage=" << s.unlockedStage << "\n" << "cleared=" << (s.cleared ? 1 : 0) << "\n"
         << "lyzUnlocked=" << (s.lyzUnlocked ? 1 : 0) << "\n" << "screenButtons=" << (s.screenButtons ? 1 : 0) << "\n"
         << "resumeStage=" << s.resumeStage << "\n" << "resumeBeat=" << s.resumeBeat << "\n" << "resumeDlgLine=" << s.resumeDlgLine << "\n"
@@ -490,6 +492,7 @@ void game_save_checkpoint() {
         if (STAGES[st].beats[bt].kind != BEAT_END) {
             g.save.hasResume = true; g.save.resumeStage = st; g.save.resumeBeat = bt;
             bool dialogue = g.state==GS_DIALOGUE || (g.state==GS_PAUSE && g.pauseFrom==GS_DIALOGUE);
+            g.save.arrived=dialogue && g.route.goal;
             g.save.resumeDlgLine = (dialogue && g.dlgId >= 0) ? std::max(0, g.dlgLine) : 0;
             g.save.unlockedStage = std::max(g.save.unlockedStage, st);
         }
@@ -789,6 +792,17 @@ static int forced_hero_for_beat(int st, int bt) {
     }
     return -1;
 }
+// Short approaches reuse the movement controls, with no timer or fight.
+static const char* approach_goal() {
+    int d=g.curBeat->dialogueId;
+    if(d==DLG_TUNNEL_DESCEND)return u8"排风竖井 · 靠近光栅";
+    if(d==DLG_BRONZE_DOOR)return u8"中转大厅 · 找到青铜门";
+    if(g.stageIdx==INTERLUDE+1 && g.beatIdx==2)return u8"倒悬古城 · 检查排水沟";
+    if(g.stageIdx==TOWERS+4 && g.beatIdx==0)return u8"光塔三十二层 · 找配电箱";
+    if(g.stageIdx==TOWERS+5 && g.beatIdx==0)return u8"尘塔三十四层 · 追踪爪痕";
+    if(g.stageIdx==MANOR+3 && g.sceneId==SC_GLACIER_GATE)return u8"勃朗峰 · 沿冰脊靠近巨门";
+    return nullptr;
+}
 void begin_beat() {
     if (STAGES.empty()) init_data();
     if (g.stageIdx < 0 || g.stageIdx >= (int)STAGES.size()) return;
@@ -799,17 +813,25 @@ void begin_beat() {
     g.sceneId = g.curBeat->scene; g.sceneT = 0; g.curBeat = &beats[g.beatIdx];
     if (!g_restoringBeat && g.curBeat->kind != BEAT_END) {
         // 每次进入新节拍静默存档，玩家退出后可从当前位置继续
+        g.save.arrived=false;
         g.save.hasResume = true; g.save.resumeStage = g.stageIdx; g.save.resumeBeat = g.beatIdx; g.save.resumeDlgLine = 0;
         g.save.unlockedStage = std::max(g.save.unlockedStage, g.stageIdx);
         write_save(g.save);
     }
     if (g.curBeat->kind == BEAT_DIALOGUE) {
         // 竖井落地后仍能控制角色，靠近第一道光栅才开始本段原有对白。
-        if(g.curBeat->dialogueId==DLG_TUNNEL_DESCEND){
+        if(const char* goal=approach_goal()){
+            g.route.goal=goal;
+            g.props.clear();g.pickups.clear();
             g.state=GS_PLAY;g.camX=360;g.dlgId=-1;
             g.playerX=g.arenaL+36;g.playerY=206;g.playerFacing=1;
             g.route.active=g.route.passage=g.route.walkIn=true;
-            g.arenaR+=116;g.route.finish=g.arenaR;
+            g.arenaR+=116;g.route.finish=g.arenaR;g.route.start=g.playerX;
+            if(g.sceneId==SC_GATE)radio(H_HZX,u8"烟散了。看大厅尽头，门上有龙文。");
+            if(g.sceneId==SC_INVERTED)radio(H_FZX,u8"先别追霍燃。沟边有个人，一直没动。");
+            if(g.sceneId==SC_TOWER_LIGHT_32)radio(H_QYD,u8"听，墙根有马达声。顺着线走。");
+            if(g.sceneId==SC_TOWER_DARK_34)radio(H_LHX,u8"灰里这几道印，快赶上我的胳膊了。");
+            if(g.sceneId==SC_GLACIER_GATE)radio(H_LJZ,u8"飞机留在裂谷。沿冰脊走，别露头。");
             g.route.next=g.arenaR-64;
             g.interactPrompt=false;g.interactPromptKind=0;
             g.liuSummonT=0;g.playerMoving=false;g.comboCount=0;
@@ -918,10 +940,11 @@ void trigger_action(HitAction a, int arg) {
                 if (g.save.hasResume) {
                     int st = std::max(0, std::min(last_stage(), g.save.resumeStage));
                     int bt = std::max(0, std::min((int)STAGES[st].beats.size() - 1, g.save.resumeBeat));
+                    bool arrived=g.save.arrived;
                     int dl = g.save.resumeDlgLine;
                     start_stage(st, false, bt);
-                    if(dl>0 && g.route.walkIn){
-                        g.route.walkIn=false;
+                    if((dl>0 || arrived) && g.route.walkIn){
+                        g.route.passage=g.route.walkIn=false;
                         start_dialogue(g.curBeat->dialogueId);
                     }
                     if (dl > 0 && g.state == GS_DIALOGUE && g.dlgId >= 0 && g.dlgId < (int)DIALOGUES.size()) {
@@ -1396,7 +1419,7 @@ void switch_hero(int slot, bool force) {
         g.story.counterCd=4.f;g.story.counterT=.37f;
         g.castFxHero=target;g.castFxSlot=0;g.castFxT=.31f;
         if(auto* t=nearest_enemy(g.playerX,g.playerY,260)){
-            if(target==H_CSJ)t->markT=1.8f;
+            if(target==H_CSJ||wearing(ACC_OWL)) t->markT=std::max(t->markT,1.8f);
             if(target==H_WMQ||target==H_LYZ){t->burnT=2;t->burnDps=4;}
             if(target==H_LJZ||target==H_FZX)t->slowT=.85f;
             if(target==H_LPY)add_shield(9,1.5f);
@@ -2808,7 +2831,11 @@ void update_projectiles(float dt) {
            (p.kind==PK_ENEMY_BULLET || p.kind==PK_ENEMY_SNIPER) &&
            dist2(p.x,p.y,g.playerX,g.playerY)<=60 &&
            (p.x-g.playerX)*p.vx+(p.y-g.playerY)*p.vy<0) {
-            --g.story.deflections;
+            if(--g.story.deflections==0 && wearing(ACC_PURE)){
+                auto& cd=g.heroes[H_LPY].cd[0];
+                cd=std::max(0.f,cd-1.2f);
+                fx_ring(g.playerX,g.playerY,.25f,0x86ffce,60);
+            }
             if(wearing(ACC_FEATHER)){
                 ++g.story.caught;p.dead=true;continue;
             }
@@ -4404,6 +4431,7 @@ static void resolve_red_qte_success() {
     for (int i = 1; i <= 6; i++) add_ghost(g.playerX - g.dodgeVX / dl * i * 15.0f, g.playerY - g.dodgeVY / dl * i * 10.0f, g.active, 0.45f + i * 0.05f, 0.55f - i * 0.05f, g.playerFacing);
     for (int i = 0; i < 12; i++) { float a = atan2f(g.dodgeVY, g.dodgeVX) + (i - 5.5f) * 0.16f; add_particle(g.playerX, g.playerY - 12.0f, frandRange(8, 34), cosf(a) * 260.0f, sinf(a) * 150.0f, 0, 0.34f, 2.2f, i % 2 ? 0x9FF4FF : 0xFFFFFF, 2, 0); }
     add_text(g.playerX, g.playerY - 60.0f, u8"完美闪避", 0x9FF4FF, 20.0f, true);
+    if(wearing(ACC_H145))g.sonarT=std::max(g.sonarT,1.6f);
     if(wearing(ACC_MIRROR))g.story.echoT=3;
     if (wearing(ACC_BELL)) {
         combo_clear_bullets(g.playerX, g.playerY, 72.0f);
@@ -4702,6 +4730,8 @@ void update_play(float dt) {
     if (g.keyPressed[K_TAB] || g.keyPressed[K_QUICK_SWAP]) trigger_action(HA_NEXT_HERO);
     for (int i = 0; i < 9; i++) if (g.keyPressed[K_SLOT1 + i]) { switch_hero(i); break; }
     if(g.route.walkIn){
+        g.route.voiceT=std::max(0.f,g.route.voiceT-dt);
+        g.quickCd=std::max(0.f,g.quickCd-dt);
         float x=float(g.keyDown[K_RIGHT])-float(g.keyDown[K_LEFT])+g.joyX;
         float y=float(g.keyDown[K_DOWN])-float(g.keyDown[K_UP])+g.joyY;
         if(g.autoBot){x=1;y=0;}
@@ -4717,7 +4747,8 @@ void update_play(float dt) {
             g.joyHeld=false;g.joyX=g.joyY=0;
             audio_sfx(SFX_BLIP);
             start_dialogue(g.curBeat->dialogueId);
-            g.dlgLine=1; // 第一行的走廊行进由玩家亲自完成。
+            if(g.dlgId==DLG_TUNNEL_DESCEND) g.dlgLine=1;
+            game_save_checkpoint();
         }
         return;
     }

@@ -127,7 +127,38 @@ static void waypoints(cairo_t* c,float t){
     float x=g.exitGateActive?g.exitGateX:g.route.next,y=g.exitGateActive?g.exitGateY:206;
     if(console)for(auto &p:g.props)if(p.kind==9){x=p.x+p.w*.5f;y=p.y+p.h*.5f;}
     x-=g.camX;
-    if(g.route.walkIn){
+    if(g.route.walkIn&&g.sceneId!=SC_TUNNEL){
+        float v=x+36;
+        if(g.sceneId==SC_GATE || g.sceneId==SC_GLACIER_GATE){
+            bool cold=g.sceneId==SC_GLACIER_GATE;
+            for(int d:{-1,1}){
+                float a=v+d*39;
+                rect(c,a-38,57,74,136,black);
+                rect(c,a-35,62,69,126,cold?0x2e5376:0x754539);
+                rect_o(c,a-31,67,60,115,cold?cyan:gold,2);
+                for(int j=0;j<6;j++){
+                    float b=80+j*15;
+                    line(c,a-21*d,b,a+16*d,b+12,cold?0x658bbb:0xb68042,5);
+                    rect(c,a+18*d,b,5,5,cold?0xc2fcff:gold);
+                }
+            }
+            circ_o(c,v,126,39,cold?cyan:gold,4);kite(c,v,126,13,paper);
+            rect(c,v-2,60,4,132,cold?cyan:ink);
+        }else if(g.sceneId==SC_INVERTED){
+            for(int i=0;i<13;i++)rect(c,v-71+8*i,187,6,22,ink);
+            actor(c,H_LHX,v-21,187,3,-1,t,.56f+.17f*sinf(t*7));
+            line(c,v+94,115,v-5,159,0xf84756,3);
+        }else if(g.sceneId==SC_TOWER_LIGHT_32){
+            line(c,v-345,172,v,172,ink,6);rect(c,v-23,115,46,62,ink);
+            rect_o(c,v-23,115,46,62,cyan,3);
+            for(int j=0;j<4;j++)rect(c,v-15,124+11*j,30,6,j==int(t*4)%4?gold:cyan);
+        }else{
+            for(int j=0;j<5;j++)for(int i=0;i<3;i++){
+                float a=v-80*j+i*7,b=162+(j%2)*39;
+                line(c,a,b,a-12,b+26,ink,4);line(c,a+2,b,a-10,b+26,0x9b8471,1);
+            }
+        }
+    }else if(g.route.walkIn){
         float k=clampf(1-(g.route.next-g.playerX)/160,0,1);
         for(int j=1;j<=3;++j){
             float v=x+7*j;
