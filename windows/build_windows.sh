@@ -8,9 +8,11 @@ mkdir -p "$B"
 cd "$B"
 mkdir -p runtime
 unzip -oq "$RUNTIME_ZIP" -d runtime
+python3 "$SRC/windows/icon.py"
+"$LLVM/bin/x86_64-w64-mingw32-windres" watch.rc -O coff -o watch.o
 "$LLVM/bin/x86_64-w64-mingw32-clang++" -std=c++17 -O2 -I"$SRC/src" \
  -I"$P/include" -I"$P/include/gtk-3.0" -I"$P/include/glib-2.0" -I"$P/lib/glib-2.0/include" -I"$P/include/cairo" -I"$P/include/pango-1.0" -I"$P/include/harfbuzz" -I"$P/include/atk-1.0" -I"$P/include/gdk-pixbuf-2.0" -I"$P/include/freetype2" -I"$P/include/libpng16" -I"$P/include/pixman-1" \
- "$SRC"/src/{main,game,data,sequel_data,sequel_part2,sequel_part3,render}.cpp "$SRC/windows/audio_windows.cpp" -o runtime/gouzu.exe \
+ "$SRC"/src/{main,game,data,sequel_data,sequel_part2,sequel_part3,render}.cpp "$SRC/windows/audio_windows.cpp" watch.o -o runtime/gouzu.exe \
  -L"$P/lib" -lgtk-3 -lgdk-3 -lpangocairo-1.0 -lpango-1.0 -lharfbuzz -latk-1.0 -lcairo-gobject -lcairo -lgdk_pixbuf-2.0 -lgio-2.0 -lgobject-2.0 -lglib-2.0 -lfontconfig -lfreetype -lshlwapi -lwinmm -mwindows
 cp "$LLVM"/x86_64-w64-mingw32/bin/{libc++.dll,libunwind.dll} runtime/
 cp "$SRC/windows/操作说明.txt" "$SRC/windows/启动游戏.bat" runtime/
