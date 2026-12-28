@@ -809,9 +809,9 @@ static int run_uitest() {
     check("Indra: one cut still conducts",covered && g.enemies[0].gridLive() && !g.enemies[0].duel.broken);
     hitBy(H_CSJ);hitBy(H_CSJ);
     check("Indra: two severed, no third cut",g.enemies[0].feeders==1 && g.story.sweepT==0 && g.enemies[0].duel.broken);
-    bool snow=!strcmp(HEROES[H_CSJ].skills[2].name,u8"刹那·十二倍音速");
+    bool snow=HEROES[H_CSJ].skills[2].name==u8"刹那·十二倍音速";
     start_stage(0,false,0);
-    check("Shana: snowline title restored on replay",snow && !strcmp(HEROES[H_CSJ].skills[2].name,u8"三十二倍音速"));
+    check("Shana: snowline title restored on replay",snow && HEROES[H_CSJ].skills[2].name==u8"三十二倍音速");
     // 17. 12 张剧情 CG 全部可渲染并登记继续热区
     game_init(); bool cgRenderOk = true;
     for (int id = 0; id < CG_COUNT; id++) { g.state = GS_CG; g.cgId = id; g.cgT = 0.5f; layout_hits_offscreen(); if (g.hits.empty()) cgRenderOk = false; }

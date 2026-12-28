@@ -1,3 +1,4 @@
+#include "pixel_chapter.h"
 // Cutaways use the same 480 x 270 pixel layer as the cast. Derive every
 // pose from the current line, so resuming a checkpoint needs no hidden state.
 namespace pixel {
@@ -225,12 +226,7 @@ static bool cut(cairo_t* c,const DLine& l) {
             circ(c,1,y,8,0xab1c31);rect(c,-2,y-4,3,4,0xff9781);
         }
         break;}
-    case Shot::White:{
-        back(SC_GLACIER_ICE,.1f);
-        int ids[]={H_LJZ,H_LPY,H_CSJ,H_WMQ,H_LHX,H_HZX,H_FZX,H_QYD,SP_MIAO,SP_LIN};
-        for(int i=0;i<10;i++)actor(c,ids[i],38+i*45,214-(i%3)*9,3,i==9?-1:1,0);
-        int remaining=int(DIALOGUES[g.dlgId].lines.size())-g.dlgLine-1;
-        rect(c,-80,0,640,266,0xfffdf2,clampf(1-(remaining+1-u)*.2f,0,1));break;}
+    default:chapter(c,k,t,u);break;
     case Shot::Wide:break;
     }
     cairo_restore(c);

@@ -422,7 +422,7 @@ void init_sequel_part2() {
     int dP2BeastEnd = P2D({H_LHX,H_WMQ,H_HZX,H_LPY}, {
         {SP_NARR, u8"巨兽临死前横扫，刘浩翔扔掉弯折的钢板，赤手空拳扑进它怀里，以青铜御座锁死双臂，硬把半吨重的怪物钉在原地。", Gesture::Talk, Shot::Grip},
         {H_LHX, u8"鹏宇！快点——胖爷我快抱不住这孙子了！", Gesture::Talk, Shot::Grip},
-        {SP_NARR, u8"李鹏宇走到距巨兽两步处，托着蓄满离垢净土排斥重压的黑色篮球，几乎贴着被君焰炸开的颈侧创口，向前一推。", Gesture::Talk, Shot::Grip}
+        {SP_NARR, u8"李鹏宇走到距巨兽两步处，托着蓄满离垢净土排斥重压的黑色篮球，几乎贴着被君焰炸开的颈侧创口，向前一推。", Gesture::Talk, Shot::Grip},
         {SP_NARR, u8"乳白色压缩气浪柱从掌心喷薄而出，黑色篮球如地狱射出的黑铁炮弹，顺着颈侧创口斜向上贯入。半吨重的重甲巨兽连同上半截颈椎在贴脸引爆的压缩动能中崩碎。", Gesture::Talk, Shot::Recoil},
         {SP_NARR, u8"李鹏宇垂臂捡起微微发烫的篮球，克制地呼出一口白气。刘浩翔瘫坐在黑灰里大笑：“妈的……这大块头，比老子在体育馆扛过的最重杠铃还沉……”"},
         {H_WMQ, u8"干得漂亮。一个没少。"},
