@@ -10,7 +10,10 @@ static void chapter(cairo_t* c,Shot k,float t,float u) {
     auto poseAt=[&](int id,float x,float y,float size,int dir,int frame,float angle=0.f){
         cairo_save(c);cairo_translate(c,roundf(x),roundf(y));
         cairo_rotate(c,angle);cairo_scale(c,dir*size,size);
-        blit(c,pose(id,frame),-24,-29,48,32);cairo_restore(c);
+        if(k==Shot::Relay||k==Shot::Lift||k==Shot::Carry||k==Shot::Support||
+           k==Shot::White||k==Shot::Retreat||k==Shot::Buried||k==Shot::Rescue)
+            sprite({c},id,frame,false);
+        else blit(c,pose(id,frame),-24,-29,48,32);cairo_restore(c);
     };
     auto sparks=[&](float x,float y,float f,unsigned color){
         for(int i=0;i<29;i++){
@@ -302,17 +305,18 @@ static void chapter(cairo_t* c,Shot k,float t,float u) {
         }break;}
     case Shot::Relay:case Shot::Support:case Shot::Buried:case Shot::Lift:
     case Shot::Carry:case Shot::Retreat:case Shot::White:{
-        back(SC_GLACIER_GATE,.32f);
+        back(g.sceneId,.32f);
         auto carry=[&](float x,float y,float s){
             poseAt(SP_ZHANG,x-s*8,y-s*13,s,-1,0,1.14f);
             poseAt(H_LPY,x,y,s,1,run,.18f);
         };
         auto relay=[&](float x,float y,float s){
-            poseAt(SP_MIAO,x+s*12,y-s*7,s,-1,0,-1.13f);
             poseAt(H_CSJ,x,y,s,1,run);
+            poseAt(SP_MIAO,x-s*6,y-s*4,s,-1,0,1.14f);
         };
         auto brace=[&](float x,float y,float s){
-            poseAt(H_LHX,x,y+5,s,1,1,-.12f);
+            if(g.sceneId==SC_ABYSS)poseAt(H_LHX,x-12*s,y-7*s,s,1,0,1.5f);
+            else poseAt(H_LHX,x,y+5,s,1,1,-.12f);
             poseAt(H_HZX,x-s*10,y,s,1,run);poseAt(H_WMQ,x+s*10,y,s,1,run);
         };
         if(k==Shot::Buried||k==Shot::Lift){
@@ -327,13 +331,125 @@ static void chapter(cairo_t* c,Shot k,float t,float u) {
         else{
             int dx=23*u;
             poseAt(H_QYD,389+dx,212,3,1,run);poseAt(H_LJZ,415+dx,176,3,1,run);
-            poseAt(H_FZX,46+dx,188,3,1,run);
+            poseAt(H_FZX,36+dx,170,3,1,run);
             brace(116+dx,211,3);relay(202+dx,179,3);carry(287+dx,218,4);
             int n=int(DIALOGUES[g.dlgId].lines.size())-g.dlgLine-1;
             float light=k==Shot::White?clampf(1-(n+1-u)*.22f,0,1):.16f*u;
             rect(c,0,40,480,220,0xfffdf5,light);
         }
-        snow();break;}
+        if(g.sceneId==SC_GLACIER_GATE||g.sceneId==SC_GLACIER_ICE)snow();break;}
+    case Shot::AlarmOff:{
+        back(SC_PROLOGUE,.53f);
+        actor(c,SP_ZHANG,122,217,7,1,t);
+        rect(c,215,84,207,128,ink);rect_o(c,215,84,207,128,0x716075,5);
+        for(int i=0;i<8;i++){
+            int x=231+i*23;bool on=u*9<i+1;
+            rect(c,x,104,15,91,0x313543);rect(c,x+2,109,11,7,on?hot:black);
+            rect(c,x+6,131,3,47,ink);rect(c,x+1,on?131:173,13,8,on?gold:0x8c8690);
+            if(on)circ(c,x+7,113,16,hot,.17f);
+        }
+        break;}
+    case Shot::Flight:case Shot::Eyes:{
+        back(g.sceneId,.83f);
+        for(int i=0;i<21;i++){
+            int x=18+59*i%446,y=76+63*i%88;
+            for(int d:{1,-1})line(c,x+4*d,y+3,x+9*d,y,gold,2,.76f);
+        }
+        Enemy e;e.animT=t;e.facing=-1;
+        if(k==Shot::Flight){
+            cairo_save(c);cairo_translate(c,306-24*u,210);cairo_scale(c,2.25,2.25);
+            drawWyvernSprite(c,e,0,0,1,0);cairo_restore(c);actor(c,H_LYZ,96,226,5,1,t);
+        }else{
+            e.phaseId=BOSS_REN_1;drawRenSprite(c,e,312,214,1,0);
+            actor(c,H_QYD,87,222,4,1,t);actor(c,H_LJZ,151,226,5,1,t);
+        }break;}
+    case Shot::Rhine:case Shot::RhineEnd:case Shot::After:{
+        bool dark=k==Shot::After,end=k==Shot::RhineEnd;
+        back(dark?SC_ABYSS:SC_PROLOGUE,.66f);
+        if(!dark){
+            float f=end?(g.dlgLine+1==int(DIALOGUES[g.dlgId].lines.size())?1:u):0;
+            rect(c,181,41,146,197,0xffdb93,.28f+.38f*f);
+            actor(c,H_LYZ,248,221,8,1,0,1-f);
+            for(int i=0;i<90;i++){
+                float r=end?fmodf(i*.716f+t*.4f,1):1-fmodf(i*.16f+t*.77f,1);
+                float x=245+(end?r*128-51:(24+r*209)*sinf(i*2.39f));
+                float y=end?230-r*184:157+(18+r*92)*cosf(i*2.39f);
+                rect(c,x,y,2+i%3,1+i%5,i%3?gold:paper,1-.65f*f);
+            }
+        }else{
+            rect(c,0,42,480,203,paper,.64f*(1-u));
+            for(int i=0;i<70;i++)rect(c,fmodf(53*i+37*t,480),61+i*43%160,4,1,paper,.63f);
+        }
+        actor(c,H_QYD,92,244,6,1,0);break;}
+    case Shot::Radar:case Shot::Rush:{
+        back(SC_FACTORY,.43f);actor(c,H_QYD,94,218,5,1,t);
+        for(int i=0;i<3;i++){
+            float r=318*fmodf(t*.52f+i*.33f,1);
+            circ_o(c,94,151,r,ice,1,.7f-r/500);
+            int x=231+i*79,y=105+i%2*59;
+            rect(c,x-4,y-12,9,22,black);circ(c,x,y-15,5,ink);rect(c,x-23,y-7,22,3,ink);
+            circ_o(c,x,y-6,19,hot,2,u);
+        }
+        if(k==Shot::Rush){
+            float x=129+256*u;
+            line(c,127,169,x,132,jade,4);poseAt(H_CSJ,x,166,4,1,12);
+        }break;}
+    case Shot::DoorLift:{
+        back(SC_GATE,.6f);float h=g.dlgLine==1?0:clampf((g.dlgLine-3)+u,0,1);
+        for(int d:{1,-1}){
+            int x=240+d*(123+43*h);
+            rect(c,x-120,44,240,194,0x442623);rect_o(c,x-103,46,206,181,0xad692e,7);
+            for(int i=0;i<6;i++)for(int j=0;j<4;j++)circ(c,x-79+i*32,73+41*j,4,0xb07639);
+            circ_o(c,x,133,59,gold,6);kite(c,x,133,42,0x934622);kite(c,x,133,26,gold);
+        }
+        actor(c,H_LHX,240,238,6,1,t);
+        for(int d:{1,-1}){
+            line(c,240+d*24,192,240+d*(28+31*h),165,ink,22);
+            line(c,240+d*24,192,240+d*(28+31*h),165,0xd99442,15);
+        }break;}
+    case Shot::Shards:{
+        back(SC_ABYSS,.48f);actor(c,H_LJZ,124,222,6,1,t);
+        for(int i=0;i<44;i++){
+            float a=i*2.4f,v=fmodf(i*.63f+t*.88f,1.f);
+            float x=407-263*v,y=139+sinf(a)*(38+48*(1-v));
+            tri(c,x,y,x+23,y-2,x+17,y+3,i%2?paper:ice);
+        }break;}
+    case Shot::Loop:case Shot::Rescue:{
+        back(SC_INVERTED,.52f);
+        int x=222-(k==Shot::Rescue?57*u:0);
+        for(int i=0;i<18;i++)rect(c,97+i*17,192,12,35,black);
+        actor(c,H_LHX,x,208,6,1,0);
+        float p=k==Shot::Loop?fmodf(t*.85f,1):.8f;
+        int tip=410-168*p;
+        line(c,503,85,tip,150,hot,9);line(c,503,84,tip,149,paper,2);
+        tri(c,tip-14,157,tip+26,133,tip+33,150,gold);
+        if(k==Shot::Rescue){
+            poseAt(H_WMQ,94+40*u,228,5,1,run);
+            poseAt(H_HZX,273-48*u,222,5,-1,run);
+            circ_o(c,267,140,45,ice,3);
+        }break;}
+    case Shot::Parcel:{
+        back(g.sceneId,.5f);
+        if(g.sceneId==SC_INVERTED)actor(c,H_LHX,324,203,7,-1,t);
+        rect(c,0,187,510,60,0x3e2f3d);
+        int x=156+(g.sceneId==SC_INVERTED?49*u:0);
+        rect(c,x,136,146,74,0xa7592d);rect(c,x+7,143,129,59,0xe59549);
+        rect(c,x-6,134,153,18,0xffc476);
+        for(int i=0;i<3;i++)circ(c,x+32+i*20,183,14-i*3,0x824322,.58f);
+        for(int i=0;i<2;i++){
+            int a=65+i*39;rect(c,a,119,31,78,0x96262c);rect(c,a,117,31,6,paper);
+            rect(c,a+4,126,6,68,0xff7c3a);line(c,a,177,a+30,141,gold,7);
+        }break;}
+    case Shot::Ruler:{
+        back(SC_RESONANCE,.61f);
+        for(int d:{-1,1}){
+            cairo_save(c);cairo_translate(c,243+d*21*u,133+55*u*u);
+            cairo_rotate(c,.25f*d*u);
+            rect(c,d*92-92,-17,184,34,0x7695ad);rect(c,d*92-92,-17,184,5,paper);
+            for(int i=1;i<14;i++)rect(c,d*i*13,-12,2,i%4?9:17,ink);
+            cairo_restore(c);
+        }
+        line(c,119,253,353,47,ice,3);sparks(239,130,u,gold);break;}
     default:break;
     }
 }

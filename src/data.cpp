@@ -56,7 +56,7 @@ void init_data() {
     D(DLG_PROLOGUE_OPEN, {H_QYD, H_LYZ}, {
         {SP_NARR, u8"这世上总有一场雨，需要有人用余生去等它停下来。"},
         {SP_NARR, u8"很多年后，曲以达依然记得那个夏夜里，工附庄园的栀子花被高温烤焦的味道。", Gesture::Talk, Shot::Garden},
-        {SP_NARR, u8"暴雨砸在青石板路上，却在离地半尺处被热浪蒸成滚烫的白雾。天穹之上没有星辰，只有一双双熔金般冰冷的黄金瞳。"},
+        {SP_NARR, u8"暴雨落下来以前，张子牧亲手关掉了工附庄园的炼金警报。死侍跨进大门，屋里的人没听到一声警铃。", Gesture::Talk, Shot::AlarmOff},
         {H_QYD, u8"昀泽——！", Gesture::Pinned},
         {SP_NARR, u8"左腿被断裂的石柱死死压住。前方，是数十头嘶吼着扑来的死侍，以及雨幕深处缓缓张开双翼的纯血亚龙。", Gesture::Pinned},
         {H_LYZ, u8"走！别回头！", Gesture::Cover},
@@ -73,29 +73,29 @@ void init_data() {
     });
 
     D(DLG_PROLOGUE_LAST, {H_QYD, H_LYZ}, {
-        {SP_NARR, u8"纯血亚龙哀鸣着坠落，可更深的黑暗中，更多黄金瞳正在亮起。"},
+        {SP_NARR, u8"雨幕里的翅膀终于展开了。那双黄金瞳后面，还有一双。又一双。", Gesture::Talk, Shot::Flight},
         {H_LYZ, u8"够了。到这里就够了。"},
         {H_QYD, u8"昀泽！别做傻事——！"},
         {H_LYZ, u8"走！别回头！"},
-        {SP_NARR, u8"方圆百米内所有的风、雨、雷电与火元素，仿佛被一只无形的巨手攥紧，疯狂地朝着那个瘦削的少年体内坍缩。"}
+        {SP_NARR, u8"雨水忽然倒着飞向李昀泽。曲以达认得这个起手。言灵·莱茵，拿自己的身体做容器，一旦引爆，施术者也活不了。", Gesture::Talk, Shot::Rhine},
     });
 
     D(DLG_PROLOGUE_END, {H_QYD}, {
         {SP_NARR, u8"刺目到令天地失色的纯白强光吞没了整个工附庄园。"},
         {SP_NARR, u8"冲击波如海啸般席卷，将扑面而来的龙类与死侍连同半座庄园一起化为齑粉。"},
         {SP_NARR, u8"在彻底失去意识的前一秒，曲以达只看到那道冲天而起的光柱里，少年单薄的身影如灰烬般散开，再也没有落下。"},
-        {SP_NARR, u8"“帮我活下去啊，以达。”"},
-        {SP_NARR, u8"那是李昀泽留在这个世界上的最后一句话。"}
+        {SP_NARR, u8"光柱里那个人散成了灰。曲以达等着灰烬落下来。", Gesture::Talk, Shot::RhineEnd},
+        {SP_NARR, u8"一片也没有落下。", Gesture::Talk, Shot::RhineEnd},
     });
 
     // ================= 俱乐部 / 车库 =================
     D(DLG_CLUB_1, {H_QYD, H_CSJ, H_LJZ, H_LPY, H_LHX, H_WMQ, H_HZX, H_FZX}, {
-        {SP_NARR, u8"多年后。城市旧街区深处的私人俱乐部顶层，午后三点的阳光穿过落地窗，照得微尘清晰可见。"},
+        {SP_NARR, u8"“咔哒。”蜘蛛切磕在刀鞘上。多年后，私人俱乐部，下午三点。曲以达手里还攥着擦刀的布。", Gesture::Talk, Shot::Blade},
         {H_CSJ, u8"喂，我说达哥，你这擦刀的频率比我换女伴还勤，蜘蛛切都要被你盘出包浆了。"},
         {SP_NARR, u8"才盛杰陷在真皮沙发里，银丝边眼镜，满身 Chrome Hearts 的银饰，全金 Rolex Daytona 在阳光里晃得人眼疼。", Gesture::Talk, Shot::Watch},
         {H_QYD, u8"……"},
         {H_CSJ, u8"你要是实在手痒，今晚我包下城东地下靶场，给你找五十个移动标靶砍个够。对了李佳铮，你能不能别每次出门都搞得像华强北搞批发的？"},
-        {H_LJZ, u8"不懂别乱说。你那块全金 Rolex 只能看时间；我这四块表，能测心率、看气压、同步定位，关键时候还能救命。"},
+        {H_LJZ, u8"不懂别乱说。你那块全金 Rolex 只能看时间；我这四块表，能测心率、看气压、同步定位，关键时候还能救命。", Gesture::Talk, Shot::Four},
         {H_LHX, u8"哈哈哈哈！佳铮这叫时间管理大师！"},
         {SP_NARR, u8"刘浩翔提着两大袋冰镇饮料晃进来，少白头，黑框眼镜，笑起来眼睛眯成两条缝。他一把勾住王鸣谦的肩膀。", Gesture::Shoulder},
         {H_LHX, u8"明谦你看杰哥今天这身行头，闪得我眼睛疼，晚上去夜店都不用开射灯！", Gesture::Banter},
@@ -143,14 +143,14 @@ void init_data() {
 
     D(DLG_FACTORY_ARRIVE, {H_QYD, H_CSJ, H_LJZ, H_LPY, H_LHX, H_WMQ, H_HZX}, {
         {SP_NARR, u8"暴雨砸在红星第七炼钢厂锈迹斑斑的彩钢瓦顶上，发出万马奔腾般的轰鸣。铁锈、腐草，还有一丝硫磺与福尔马林的气味。"},
-        {H_FZX, u8"常规安防我已经接管了，但三号高炉和西侧配电房有热成像盲区。宗希在三百米外的货车里——祝你们好运。"},
-        {SP_NARR, u8"曲以达单膝点地，闭眼两秒后猛然睁开，狭长冷冽的黄金瞳在雨夜中点亮。"},
-        {H_QYD, u8"言灵·镰鼬。三号高炉二层平台，两点钟方向，三个狙击手。西侧配电房后藏着十二个人，拿冲锋枪和炼金震爆弹。大门正后方埋了六颗定向地雷。"},
-        {H_CSJ, u8"狙击手和配电房那帮杂鱼全归我。达哥，报点。"},
-        {H_QYD, u8"三、二、一——三号高炉右侧钢架，顺风无遮挡。"},
-        {SP_NARR, u8"才盛杰双瞳金光轰然炽烈。言灵·刹那——最纯粹、最暴烈的加速言灵。空气爆鸣，他的身影从原地抹去，只留下一道拖曳着雨雾与幽绿刀光的残影。"},
-        {H_WMQ, u8"这就搞定了？喂，给哥几个留点热身运动啊。"},
-        {H_LJZ, u8"别分心。绕过雷区，从西侧排风竖井下去。真正的硬仗在地下。"}
+        {H_FZX, u8"我在三百米外的车里。外围监控我接到了，三号高炉和西侧配电房那边，热成像看不见。", Gesture::Talk, Shot::Radio},
+        {SP_NARR, u8"曲以达单膝点地，闭眼两秒后猛然睁开，狭长冷冽的黄金瞳在雨夜中点亮。", Gesture::Talk, Shot::Radar},
+        {H_QYD, u8"言灵·镰鼬。三号高炉二层平台，两点钟方向，三个狙击手。西侧配电房后藏着十二个人，拿冲锋枪和炼金震爆弹。大门正后方埋了六颗定向地雷。", Gesture::Talk, Shot::Radar},
+        {H_CSJ, u8"狙击手和配电房那帮杂鱼全归我。达哥，报点。", Gesture::Talk, Shot::Close, H_QYD, H_CSJ},
+        {H_QYD, u8"三、二、一——三号高炉右侧钢架，顺风无遮挡。", Gesture::Talk, Shot::Radar},
+        {SP_NARR, u8"才盛杰双瞳金光轰然炽烈。言灵·刹那——最纯粹、最暴烈的加速言灵。空气爆鸣，他的身影从原地抹去，只留下一道拖曳着雨雾与幽绿刀光的残影。", Gesture::Talk, Shot::Rush},
+        {H_WMQ, u8"喂！给我们留几个啊！", Gesture::Talk, Shot::Close, H_WMQ},
+        {H_LJZ, u8"先清掉外围。西侧有条排风竖井，我们从那里下去。", Gesture::Talk, Shot::Radar},
     });
 
     // ================= 地下二层 =================
@@ -160,9 +160,9 @@ void init_data() {
         {H_FZX, u8"所有人别动！你们踏进了独立供电的炼金自毁机关区！防爆闸门马上落下，里面会灌注高压水银蒸汽！", Gesture::Halt},
         {SP_NARR, u8"刺耳的警报红灯瞬间将通道染成血色。两扇厚达半米的精钢闸门轰然砸落，天花板上弹出密密麻麻的暗红色激光网格。", Gesture::Alarm},
         {H_LHX, u8"操！阴沟里翻船了！", Gesture::Alarm},
-        {H_HZX, u8"别慌。宗希，斜上方三十米，激光网死角里的红色液压阀——那是总控开关？"},
+        {H_HZX, u8"别慌。宗希，斜上方三十米，激光网死角里的红色液压阀——那是总控开关？", Gesture::Talk, Shot::Close, H_FZX, H_LPY},
         {H_FZX, u8"是！纯机械死人开关，我黑不进去！必须在三秒内切断连杆，激光网太密，盛杰冲不过去！"},
-        {H_LPY, u8"……交给我。"},
+        {H_LPY, u8"……交给我。", Gesture::Talk, Shot::Close, H_LPY},
         {H_CSJ, u8"鹏宇哥？篮球还能比我的刹那快？"},
         {H_LJZ, u8"看他的。"}
     });
@@ -177,7 +177,7 @@ void init_data() {
 
     D(DLG_HALL_HORDE, {H_QYD, H_CSJ, H_LJZ, H_LPY, H_LHX, H_WMQ, H_HZX}, {
         {SP_NARR, u8"大厅尽头的高台上，两挺自动索敌的重型炼金机枪正缓缓调转枪口。"},
-        {H_CSJ, u8"两挺机枪归我拆了！"},
+        {H_CSJ, u8"两挺机枪归我拆了！", Gesture::Talk, Shot::Close, H_CSJ},
         {H_QYD, u8"死侍群交给我们。镰鼬的领域让我看得清每一头死侍的扑击轨迹。"},
         {H_LHX, u8"喂喂喂，给胖爷留口汤啊！"},
         {H_LJZ, u8"保持阵型。一个都别掉队。"}
@@ -185,11 +185,11 @@ void init_data() {
 
     D(DLG_BRONZE_DOOR, {H_QYD, H_CSJ, H_LJZ, H_LPY, H_LHX, H_WMQ, H_HZX}, {
         {SP_NARR, u8"烟尘散去，大厅深处，一扇刻满繁复龙文浮雕的暗红色青铜大门静静矗立。"},
-        {H_HZX, u8"高约六米，内部纯炼金机械配重锁死。常规办法打不开。"},
+        {H_HZX, u8"高约六米，内部纯炼金机械配重锁死。常规办法打不开。", Gesture::Talk, Shot::DoorLift},
         {H_LHX, u8"常规办法？那就不用常规办法。让让，看胖爷的。"},
-        {SP_NARR, u8"刘浩翔催动青铜御座，双臂覆上一层冷硬的青铜光泽，双脚在水泥地上犁出裂纹。"},
+        {SP_NARR, u8"刘浩翔催动青铜御座，双臂覆上一层冷硬的青铜光泽，双脚在水泥地上犁出裂纹。", Gesture::Talk, Shot::DoorLift},
         {H_WMQ, u8"翔哥，悠着点！别把腰闪了！"},
-        {H_LHX, u8"放屁！你胖爷的腰，比这破门结实多了！"}
+        {H_LHX, u8"放屁！你胖爷的腰，比这破门结实多了！", Gesture::Talk, Shot::DoorLift}
     });
 
     // ================= 高炉车间 =================
@@ -201,7 +201,7 @@ void init_data() {
     });
 
     D(DLG_ZHANG_TAUNT, {H_QYD, H_CSJ, H_LJZ, H_LPY, H_LHX, H_WMQ, H_HZX, SP_ZHANG}, {
-        {SP_NARR, u8"最高处的铁桥上，左颊带着灼伤疤痕的张子牧扶着栏杆，居高临下地俯视着他们。"},
+        {SP_NARR, u8"最高处的铁桥上，左颊带着灼伤疤痕的张子牧扶着栏杆，居高临下地俯视着他们。", Gesture::Talk, Shot::Bridge},
         {SP_ZHANG, u8"哟，真是好久不见啊，工附庄园的漏网之鱼们。当年李昀泽拼着命发动「莱茵」把你们捞出来，今天又急着来送死？"},
         {SP_NARR, u8"曲以达没有看那些死侍，视线死死钉在张子牧身上。"},
         {H_QYD, u8"明谦，梓轩。清场。"},
@@ -232,26 +232,26 @@ void init_data() {
 
     D(DLG_BLACKOUT, {H_QYD, H_CSJ, H_LJZ, H_LPY, H_LHX, H_WMQ, H_HZX}, {
         {SP_NARR, u8"就在众人彻底松弛下来、准备迎接久违胜利的这一秒——头顶所有的防爆应急灯毫无征兆地闪烁两下，彻底熄灭。"},
-        {H_FZX, u8"快跑！！我的天演……把地下三层的能量背景当成了死物……因为它太大了！！张子牧根本不是目标……你们踩进了一头纯血龙王的巢穴里了！！"},
+        {H_FZX, u8"快跑！！我的天演……把地下三层的能量背景当成了死物……因为它太大了！！张子牧根本不是目标……你们踩进了一头纯血龙王的巢穴里了！！", Gesture::Talk, Shot::Radio},
         {SP_NARR, u8"通讯彻底中断。一股沉重到仿佛整片天穹都在向下坍塌的恐怖威压，从黑暗深处苏醒。"},
-        {SP_NARR, u8"一声带着太古洪荒戾气、宛如炼狱巨犬苏醒般的低哮缓缓响起。绝对的黑暗中，两轮足有卡车车灯大小、炽烈得令人无法直视的暗金色瞳孔，缓缓睁开了。"}
+        {SP_NARR, u8"一声带着太古洪荒戾气、宛如炼狱巨犬苏醒般的低哮缓缓响起。绝对的黑暗中，两轮足有卡车车灯大小、炽烈得令人无法直视的暗金色瞳孔，缓缓睁开了。", Gesture::Talk, Shot::Eyes}
     });
 
     // ================= 大狗与哮之王 =================
     D(DLG_REN_INTRO, {H_QYD, H_CSJ, H_LJZ, H_LPY, H_LHX, H_WMQ, H_HZX, SP_REN}, {
-        {SP_NARR, u8"沉重的金属锁链拖曳着地面，一尊庞大到几乎顶破三十米高穹顶的轮廓缓缓站起。巨犬形的龙兽，玄铁般的龙鳞，脊背上一排锯齿战戟般的骨刺。"},
+        {SP_NARR, u8"沉重的金属锁链拖曳着地面，一尊庞大到几乎顶破三十米高穹顶的轮廓缓缓站起。巨犬形的龙兽，玄铁般的龙鳞，脊背上一排锯齿战戟般的骨刺。", Gesture::Talk, Shot::Eyes},
         {SP_REN, u8"一群连龙血都稀薄得像掺了水的杂种，也敢踩进我的王座之下，杀我的狗？"},
         {SP_NARR, u8"狂风灌进衣领，吹得李佳铮的风衣下摆疯狂翻卷。他沉默了两秒，转过头，看向身旁握紧双刀的修长身影。"},
-        {H_LJZ, u8"以达，你说，人到底能为正义付出多少代价？"},
-        {H_QYD, u8"全部。"},
+        {H_LJZ, u8"以达，你说，人到底能为正义付出多少代价？", Gesture::Talk, Shot::Close, H_LJZ, H_QYD},
+        {H_QYD, u8"全部。", Gesture::Talk, Shot::Close, H_LJZ, H_QYD},
         {H_CSJ, u8"疯子！等等我——刹那全开！！"},
         {H_LHX, u8"想让我们跪下？它配吗！"}
     });
 
     D(DLG_REN_P1_END, {H_QYD, H_CSJ, H_LJZ, H_LPY, H_LHX, H_WMQ, H_HZX, SP_REN}, {
         {SP_REN, u8"王权之下，皆为蝼蚁。你们连站直都做不到，拿什么与我为敌？"},
-        {H_HZX, u8"它的重力场……在压缩空气！明谦，还能点火吗？"},
-        {H_WMQ, u8"能！只要风眼还在——"},
+        {H_HZX, u8"它的重力场……在压缩空气！明谦，还能点火吗？", Gesture::Talk, Shot::Close, H_HZX, H_WMQ},
+        {H_WMQ, u8"能！只要风眼还在——", Gesture::Talk, Shot::Close, H_HZX, H_WMQ},
         {SP_NARR, u8"任禹翰微微张开巨口，一团仿佛能将世界焚烧殆尽的炽白光球骤然亮起。"},
         {SP_REN, u8"言灵·烛龙。"},
         {H_LJZ, u8"退到熔炉底座后面！"}
@@ -273,7 +273,7 @@ void init_data() {
     });
 
     D(DLG_TIME_INTRO, {H_QYD, H_CSJ, H_LJZ, H_LPY, H_WMQ, H_HZX, SP_REN}, {
-        {SP_NARR, u8"灰色的帆布包被拉开。御神刀·村正悍然出鞘，刀身布满密密麻麻、宛如蛛网般的细微裂纹。"},
+        {SP_NARR, u8"灰色的帆布包被拉开。御神刀·村正悍然出鞘，刀身布满密密麻麻、宛如蛛网般的细微裂纹。", Gesture::Talk, Shot::Blade},
         {SP_REN, u8"一把碎刀？你以为凭这种破烂，就能伤到我？"},
         {H_LJZ, u8"试试看。"},
         {SP_NARR, u8"滚烫的龙血轰然沸腾。坠落的碎石停在半空，王鸣谦眼角的泪水凝固如水晶，连任禹翰鼻腔里喷出的白气也僵硬地悬停在虚空里。"},
@@ -281,27 +281,27 @@ void init_data() {
     });
 
     D(DLG_LJZ_RISES, {H_QYD, H_CSJ, H_LJZ, H_LPY, H_WMQ, H_HZX, SP_REN}, {
-        {SP_NARR, u8"碎片在离龙鳞不到一寸的地方停住了。一片，两片。刃口转向了排水沟。"},
+        {SP_NARR, u8"碎片在离龙鳞不到一寸的地方停住了。一片，两片。刃口转向了排水沟。", Gesture::Talk, Shot::Shards},
         {H_LJZ, u8"我改过村正。矩阵只认龙血……", Gesture::Talk, Shot::Close, H_LJZ},
         {SP_REN, u8"那它的主人，当然应该是我！"},
         {H_QYD, u8"佳铮，快退！"},
-        {SP_NARR, u8"数万片寒刃齐齐倒卷。李佳铮的风衣被绞成碎布，整个人砸进钢铁废墟。"},
+        {SP_NARR, u8"数万片寒刃齐齐倒卷。李佳铮的风衣被绞成碎布，整个人砸进钢铁废墟。", Gesture::Talk, Shot::Shards},
         {H_QYD, u8"佳铮！！"},
         {SP_REN, u8"闹剧到此为止了。没有人会记得你们来过。"},
-        {SP_NARR, u8"就在这彻底封死生路的绝境里，一只沾满鲜血却异常沉稳的手，轻轻按在了曲以达肩上。李佳铮推开兄弟，一步步从血泊中站了起来。"},
-        {H_LJZ, u8"别怕。有我在，你们一个都不会死。"},
-        {SP_REN, u8"你到底是什么东西？！"},
-        {SP_NARR, u8"李佳铮眼底的黄金瞳彻底熄灭。没有龙威，没有元素沸腾，那双普通黑色眼眸里，只剩下一种超越人类与龙族的、深邃而悲悯的死寂。"},
-        {H_LJZ, u8"Something for nothing."}
+        {SP_NARR, u8"就在这彻底封死生路的绝境里，一只沾满鲜血却异常沉稳的手，轻轻按在了曲以达肩上。李佳铮推开兄弟，一步步从血泊中站了起来。", Gesture::Talk, Shot::Close, H_QYD, H_LJZ},
+        {SP_NARR, u8"李佳铮抬起左手。俱乐部里拿来开玩笑的四块表，这会儿全都亮着。每一块，是他四分之一的命。", Gesture::Talk, Shot::Four},
+        {SP_NARR, u8"他再抬眼时，瞳孔里的金色已经褪尽。任禹翰的前爪停了一瞬。", Gesture::Talk, Shot::Close, H_LJZ},
+        {SP_REN, u8"你到底是什么东西？！", Gesture::Talk, Shot::Close, SP_REN},
+        {H_LJZ, u8"以达，退后。", Gesture::Talk, Shot::Close, H_QYD, H_LJZ},
     });
 
     D(DLG_AFTER_ERASE, {H_QYD, H_CSJ, H_LJZ, H_LPY, H_WMQ, H_HZX}, {
-        {SP_NARR, u8"没有龙尸，没有龙骨十字，第五位龙王彻底灰飞烟灭，仿佛从未存在过。"},
+        {SP_NARR, u8"风从空荡荡的废墟里穿过去。曲以达拼命回想刚才那一刻。想不起来。眼前连一根龙骨都没有。", Gesture::Talk, Shot::After},
         {H_QYD, u8"佳铮！你怎么样——"},
-        {H_LJZ, u8"没事……我还没打算去陪翔哥吃烤腰子呢。"},
-        {SP_NARR, u8"趁着众人低头的间隙，李佳铮极其自然地垂下左手。最外侧那块 Apple Watch 的蓝宝石表盘上，毫无征兆地绽开一道蛛网状裂纹，幽蓝微光闪了两下，彻底熄灭。"},
-        {SP_NARR, u8"四分之一。他平静地拉下袖口，没有告诉任何人。"},
-        {H_WMQ, u8"……把翔哥背起来。我们回家。"},
+        {H_LJZ, u8"没事……我还没打算去陪翔哥吃烤腰子呢。", Gesture::Talk, Shot::Close, H_QYD, H_LJZ},
+        {SP_NARR, u8"王鸣谦和黄梓轩低头去背刘浩翔。就在这时，传来很轻的一声“咔嚓”。", Gesture::Talk, Shot::Support},
+        {SP_NARR, u8"最外侧的表盘碎了。四分之一。李佳铮拉下袖口，没让他们看见。", Gesture::Talk, Shot::Broken},
+        {H_WMQ, u8"翔哥，咱们回家。", Gesture::Talk, Shot::Support},
         {H_HZX, u8"天快亮了。"}
     });
 
@@ -314,7 +314,7 @@ void init_data() {
     // ================= 终章 · 墓园 =================
     D(DLG_CEMETERY_1, {H_QYD, H_CSJ, H_LJZ, H_LPY, H_WMQ, H_HZX, H_FZX}, {
         {SP_NARR, u8"红星炼钢厂那一夜过去半个月后，城市迎来了入秋以来最晴朗的一个周末。西山半山腰的墓园，松林间吹来干燥的清香。"},
-        {SP_NARR, u8"黑曜石墓碑擦得一尘不染。碑前没有白菊，只有两罐冰红茶、一盒刚出炉还冒着热气的烤腰子，以及一瓶被才盛杰硬塞在旁边的年份清酒。"},
+        {SP_NARR, u8"黑曜石墓碑擦得一尘不染。碑前没有白菊，只有两罐冰红茶、一盒刚出炉还冒着热气的烤腰子，以及一瓶被才盛杰硬塞在旁边的年份清酒。", Gesture::Talk, Shot::Parcel},
         {H_WMQ, u8"翔哥，还是老城西那家大排档的，老板手艺没退步，给你多放了双倍孜然。就是没你在旁边吹牛逼，我跟梓轩昨晚去吃的时候，总觉得少点味儿。"},
         {H_HZX, u8"以后每年今天，我们都给你带过来。"},
         {H_FZX, u8"张子牧名下所有的暗网账户和残余势力，我已经全部抹干净了。工附庄园的账，彻底平了。"},
@@ -427,7 +427,7 @@ void init_data() {
     };
     STAGES.push_back({ INTERLUDE, u8"神犬之渊 · 第一章", u8"褪色的合照与雨夜高架", u8"那块写着红星路三公里的牌子，我们已经过了三次。", false, {
         talk(SC_CLUB, u8"半年后 · 俱乐部", {H_HZX,H_WMQ,H_QYD,H_CSJ,H_LJZ,H_FZX}, {
-        {SP_NARR, u8"油又洇透了一层牛皮纸。两瓶冰红茶，一包没拆封的烟。每个月去西山，桌上都得凑齐这几样。"},
+        {SP_NARR, u8"油又洇透了一层牛皮纸。两瓶冰红茶，一包没拆封的烟。每个月去西山，桌上都得凑齐这几样。", Gesture::Talk, Shot::Parcel},
         {H_HZX, u8"明谦，再晚墓园该关门了。"},
         {H_WMQ, u8"等一下。你看，去年咱们在教学楼底下拍的。翔哥一手搂我，一手搂你。梓轩，你放大点。"},
         {SP_NARR, u8"梧桐叶金灿灿的。两只胳膊还搭在他们肩上。中间那张脸，却和灰白的教学楼融在了一起。"},
@@ -457,34 +457,34 @@ void init_data() {
     STAGES.push_back({ INTERLUDE + 1, u8"神犬之渊 · 第二章", u8"倒悬废墟与鸣啸猎场", u8"风托住了七个人，脚下却是工附庄园的屋顶。", true, {
         talk(SC_INVERTED, u8"倒悬古城", {H_HZX,H_QYD,H_CSJ,H_LPY,SP_HUO}, {
             {H_HZX, u8"都落地了？……那是庄园的罗马柱。高炉怎么倒挂在天上？"},
-            {H_QYD, u8"霍燃的鸣啸顺着我的声呐灌进来，我听不见了。"},
-            {SP_HUO, u8"那就听听猎犬的脚步吧。"},
+            {H_QYD, u8"霍燃的鸣啸顺着我的声呐灌进来，我听不见了。", Gesture::Talk, Shot::Close, H_QYD},
+            {SP_HUO, u8"那就听听猎犬的脚步吧。", Gesture::Talk, Shot::Close, SP_HUO},
             {H_CSJ, u8"达哥低头！柱子上那个交给我！", Gesture::Duck},
             {H_LPY, u8"宗希，专心找路。你背后有我。"}
         }),
         WB(SC_INVERTED, W_HOUNDS, u8"倒悬猎场"),
         talk(SC_INVERTED, u8"排水沟", {H_FZX,H_CSJ,H_WMQ,H_LJZ}, {
             {H_CSJ, u8"那小子借着雨雾溜了。手都给我震麻了。"},
-            {H_FZX, u8"别追。排水沟那边有个人，十分钟里做了两遍一模一样的动作。"},
-            {H_WMQ, u8"少白头，黑框眼镜……翔哥？"},
-            {H_LJZ, u8"他还在替我们挡那一枪。每十分钟，重新死一次。"}
+        {H_FZX, u8"别追。排水沟旁边那个人，十分钟里做了两遍一模一样的动作。", Gesture::Talk, Shot::Loop},
+            {H_WMQ, u8"少白头，黑框眼镜……翔哥？", Gesture::Talk, Shot::Close, H_WMQ},
+        {H_LJZ, u8"他还在替你们挡那一枪。每十分钟，重新死一次。", Gesture::Talk, Shot::Loop},
         }), EB(SC_INVERTED, u8"十分钟")
     }});
     STAGES.push_back({ INTERLUDE + 2, u8"神犬之渊 · 第三章", u8"因果的囚徒", u8"这次，换我们挡在你前面。", false, {
         talk(SC_INVERTED, u8"循环尽头", {H_HZX,H_WMQ,H_LJZ,H_LHX}, {
-            {H_HZX, u8"佳铮，截住枪影！明谦，跟我把他扑倒！"},
-            {H_LHX, u8"咳……轻点儿！你俩怎么也下来了？下来陪胖爷啊？"},
-            {H_WMQ, u8"陪你个头！赢了，傻子。咱们半年前就赢了。"},
+        {H_HZX, u8"佳铮，截住枪影！明谦，跟我把他扑倒！", Gesture::Talk, Shot::Loop},
+        {H_LHX, u8"咳……轻点儿！你俩怎么也下来了？下来陪胖爷啊？", Gesture::Talk, Shot::Rescue},
+        {H_WMQ, u8"陪你个头！赢了，傻子。咱们半年前就赢了。", Gesture::Talk, Shot::Close, H_WMQ, H_LHX},
             {H_LHX, u8"啊？赢了？那这儿是哪儿？"}
         }),
         talk(SC_INVERTED, u8"最后的锚", {H_FZX,H_LHX,H_LJZ,H_QYD}, {
-        {H_LJZ, u8"别往外走。门那头还是半年前的排水沟。只要那柄枪和你还连着，你一出去，它就会穿过你的心脏。"},
-        {H_LHX, u8"那我就不出去了呗。你们走。"},
+        {H_LJZ, u8"你每往外走一步，那柄枪就跟着动一下。门那头还是半年前的排水沟。枪尾连着你，跨过去，它就会再穿过你的心脏。", Gesture::Talk, Shot::Loop},
+        {H_LHX, u8"那我就不出去了呗。你们走。", Gesture::Talk, Shot::Close, H_LHX},
         {H_WMQ, u8"你知不知道，咱们刚说过的这些话，过十分钟你就全忘了？再过十分钟呢？", Gesture::Talk, Shot::Close, H_WMQ, H_LHX},
         {H_LHX, u8"我本来就该死那天。白捡了半年，还能见你们一回。够本了。", Gesture::Talk, Shot::Close, H_WMQ, H_LHX},
-        {SP_NARR, u8"李佳铮从风衣里掏出一样东西，往他怀里一塞。纸袋早凉透了。刘浩翔低头嗅了嗅，没再催他们走。"},
+        {SP_NARR, u8"李佳铮往他怀里塞了样东西。刘浩翔隔着纸袋嗅了一下。腰子早凉透了。他没再催他们走。", Gesture::Talk, Shot::Parcel},
         {H_LJZ, u8"你看这块表。你都肯替他俩挨一枪了，我们七个就只能在外面给你上坟？", Gesture::Talk, Shot::Broken},
-        {H_LJZ, u8"咱们从里面把那条线斩断。让那一枪从来没打中过你。"},
+        {H_LJZ, u8"残王在另一头攥着那柄枪。我们进去，先把那条线斩断，叫那一枪从来没打中过你。", Gesture::Talk, Shot::Close, H_LJZ, H_LHX},
 
             {H_QYD, u8"胖子，能站起来吗？"},
             {H_LHX, u8"……好嘞！胖爷这条命今天就交给各位哥哥了！"}
@@ -504,8 +504,8 @@ void init_data() {
             {H_HZX, u8"就是现在！鹏宇！"},
             {SP_NARR, u8"球撞上斜拉钢索，折回来的时候，正落在霍燃视线的死角。铁格尺上最深的那道凹槽，歪了半分。", Gesture::Talk, Shot::Ricochet},
             {SP_HUO, u8"那颗球……怎么会从钢索后面……"},
-            {H_LJZ, u8"一道裂口就够了。"},
-            {SP_NARR, u8"雨停在半空。李佳铮摘下眼镜，高碳合金刀顺着裂纹切了进去。"},
+        {H_LJZ, u8"一道裂口就够了。", Gesture::Talk, Shot::Close, H_LJZ},
+            {SP_NARR, u8"雨停在半空。李佳铮摘下眼镜，高碳合金刀顺着裂纹切了进去。", Gesture::Talk, Shot::Ruler},
             {SP_NARR, u8"咔嚓。两截铁尺还没落地，曲以达已经从他身后穿了过去。", Gesture::Talk, Shot::Close, H_QYD, SP_HUO},
             {SP_HUO, u8"你们以为……杀了我就能救回那个胖子吗？听啊……吾主，已经醒了……"}
         }), EB(SC_RESONANCE, u8"寂静")
@@ -516,9 +516,9 @@ void init_data() {
             {H_LHX, u8"大狗东西，你再扔一次试试？这回胖爷身后有人。"},
         {H_LJZ, u8"他要倒着走，就让他倒着走。时间零，这一次往外推。"},
         {SP_NARR, u8"两股相反的时间在枪尖咬死。刘浩翔眼前，那一点暗红还在打转，却再也近不了半寸。", Gesture::Talk, Shot::Lance},
-        {H_LJZ, u8"三秒！宗希！"},
+        {H_LJZ, u8"三秒！宗希！", Gesture::Talk, Shot::Close, H_LJZ},
         {H_FZX, u8"枪尾往里三寸！看到那个红点没有？另一头连着它的心脏！", Gesture::Talk, Shot::Radio},
-        {H_LPY, u8"给我留一条传球的路。"}
+        {H_LPY, u8"给我留一条传球的路。", Gesture::Talk, Shot::Close, H_LPY}
 
         }),
         BB(SC_THRONE, BOSS_REMNANT, u8"任禹翰 · 残魂"),

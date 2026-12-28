@@ -245,7 +245,8 @@ enum class Shot { Wide, Close, Drop, Radio, Smoke, Tin, Watch, Bed, Map, Cellar,
     Valve, Breath, Glass, Short, Bandage, Ash, Grip, Recoil,
     Ridge, Static, Needle, Ledge, IceFog, Step, Conduit, Edge,
     Severed, Inject, Shatter, Relay, Buried, Lift, Carry, Retreat,
-    Support };
+    Support, AlarmOff, Flight, Rhine, RhineEnd, Four, Radar, Rush, DoorLift,
+    Eyes, Shards, After, Loop, Rescue, Parcel, Ruler };
 struct DLine {
     int speaker; const char* text;
     Gesture gesture=Gesture::Talk;
@@ -621,6 +622,7 @@ struct Game {
     bool quitRequested = false;
     bool autoBot = false;         // 自测 / 演示用
     bool testMode = false;
+    bool quickBot = false; // Test driver must use the same Q action as touch.
     uint64_t rngState = 0x9E3779B97F4A7C15ULL;
 
     // 菜单

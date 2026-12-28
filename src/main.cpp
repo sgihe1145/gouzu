@@ -790,6 +790,8 @@ static int run_uitest() {
     g.story.bloodT=0;cast_skill_hero(H_QYD,0);
     check("spillway: one blood burst per fight",blood && g.story.bloodT==0);
     start_stage(PART_TWO+8,false,1);spawn_boss_phase(BOSS_BLIND_BEAST);
+    check("blind beast: start with ball, wind next",g.active==H_LPY && g.roster[next_hero_slot()]==H_HZX);
+    trigger_action(HA_NEXT_HERO);
     g.enemies[0].spawnT=0;cast_skill(0);update_zones(.02f);
     check("blind beast: ash exposes armour",g.enemies[0].openingT>0);
     auto hitBy=[](int hero){
@@ -828,6 +830,18 @@ static int run_uitest() {
         arrivals &= g.state==GS_DIALOGUE && !g.route.walkIn;
     }
     check("six playable approaches: no auto-walk, right reaches scene, resume without retracing",arrivals&&walks==6);
+    bool cycles=true;
+    for(int st:{TOWERS+4,TOWERS+5,SNOWLINE,MANOR+5,MANOR+6}){
+        game_init();start_stage(st,false,st==SNOWLINE?4:st==MANOR+5?2:1);
+        unsigned used=0;int original=g.active;
+        for(int i=0;i<g.rosterCount;i++){
+            unsigned bit=1u<<g.active;cycles &= !(used&bit);used|=bit;
+            g.quickCd=0;int next=g.roster[next_hero_slot()];trigger_action(HA_NEXT_HERO);
+            cycles &= g.active==next && g.quickCd==4;
+        }
+        cycles &= original==g.active && g.roster[0]==H_QYD && g.roster[1]==H_CSJ;
+    }
+    check("boss quick cycles match portrait, cover roster, preserve number keys",cycles);
     // 17. 12 张剧情 CG 全部可渲染并登记继续热区
     game_init(); bool cgRenderOk = true;
     for (int id = 0; id < CG_COUNT; id++) { g.state = GS_CG; g.cgId = id; g.cgT = 0.5f; layout_hits_offscreen(); if (g.hits.empty()) cgRenderOk = false; }

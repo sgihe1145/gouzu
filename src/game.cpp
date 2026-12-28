@@ -103,7 +103,7 @@ static void radio(int id,const char* line) {
 }
 static void route_voice(int wave, int step) {
     switch(wave) {
-        case W_MERC_OUTER: if(!step) radio(H_QYD,u8"烟囱下面，两个狙击手。"); else radio(H_FZX,u8"竖井开了！沿管线往里走！"); break;
+        case W_MERC_OUTER: if(!step) radio(H_QYD,u8"高炉二层，三个狙击手。"); else radio(H_FZX,u8"竖井开了！沿管线往里走！"); break;
         case W_HALL_HORDE: if(!step) radio(H_WMQ,u8"一股铁锈味。都往我身后站！"); else if(step==2)radio(H_LHX,u8"听见没？那扇门后面还有动静。");break;
         case W_HALL_TURRETS: if(!step)radio(H_CSJ,u8"两挺机枪归我拆了！"); break;
         case W_HEAVY_1: if(!step)radio(H_HZX,u8"鸣谦，等风眼合上！");break;
@@ -457,7 +457,7 @@ void load_save(SaveData& s) {
             ++b;
         }
         // Restart just the rewritten conversations, keeping all other bookmarks.
-        if ((st==PART_TWO+1 && (b==0 || b==3)) ||
+        if ((st==PART_TWO+1 && (b==0 || b==3)) || (st==TOWERS && (b==0 || b==2)) ||
             (st==ALLEY && b==5) || (st==TOWERS+1 && b==0) ||
             (st>=TOWERS+3 && st<=TOWERS+5 && (b==0 || b==2)) ||
             (st==SNOWLINE && (b==0 || b==3)) ||
@@ -763,8 +763,10 @@ static int forced_hero_for_beat(int st, int bt) {
     }
     if (b.kind == BEAT_BOSS) {
         switch (b.bossId) {
-            case BOSS_BLIND_BEAST: return H_HZX;
-            case BOSS_LINLI_1: return H_FZX;
+            case BOSS_OPTIC_GUARD: return H_LJZ;
+            case BOSS_ZHANG_GLACIER: return H_QYD;
+            case BOSS_BLIND_BEAST: return H_LPY;
+            case BOSS_LINLI_1: return H_HZX;
             case BOSS_LINLI_2: return H_LPY;
             case BOSS_ZHANG_CAVE: return H_LJZ;
             default: break;
@@ -1432,8 +1434,25 @@ void switch_hero(int slot, bool force) {
     }
 }
 int next_hero_slot() {
-    for (int step = 1; step <= g.rosterCount; step++) {
-        int slot = (g.activeSlot + step) % g.rosterCount;
+    // The five cooperative bosses use a stable cycle. Keep the full party,
+    // numeric shortcuts and combo slots intact, even during the opening.
+    int order[HERO_COUNT],count=0;
+    auto append=[&](int hero){
+        for(int j=0;j<count;j++)if(g.roster[order[j]]==hero)return;
+        for(int j=0;j<g.rosterCount;j++)if(g.roster[j]==hero){order[count++]=j;return;}
+    };
+    if(g.curBeat && g.curBeat->kind==BEAT_BOSS)switch(g.curBeat->bossId){
+        case BOSS_ZHANG_GLACIER:case BOSS_OPTIC_GUARD:append(H_QYD);append(H_LJZ);append(H_CSJ);break;
+        case BOSS_BLIND_BEAST:append(H_LPY);append(H_HZX);break;
+        case BOSS_LINLI_1:append(H_HZX);append(H_LPY);break;
+        case BOSS_LINLI_2:append(H_LPY);append(H_CSJ);break;
+        default:break;
+    }
+    for(int i=0;i<g.rosterCount;i++)append(g.roster[i]);
+    int position=0;
+    for(int j=0;j<count;j++)if(order[j]==g.activeSlot)position=j;
+    for (int step = 1; step <= count; step++) {
+        int slot = order[(position+step)%count];
         int id = g.roster[slot];
         if (id != g.active && hero_usable(id)) return slot;
     }
@@ -4935,9 +4954,13 @@ void run_auto_bot(float dt) {
         if(cue.input=='L'){if(g.liuSummonT<=0)trigger_action(HA_SUMMON_LIU);return;}
         if(cue.input=='>')return;
         if(cue.hero>=0&&cue.hero!=g.active){
+            if(g.quickBot){trigger_action(HA_NEXT_HERO);return;}
             for(int i=0;i<g.rosterCount;i++)if(g.roster[i]==cue.hero){switch_hero(i,true);break;}
             return;
         }
+        // Wait for the handoff before starting a shorter time-zero window.
+        if(g.quickBot && cue.hero==H_LJZ && cue.input=='U' && g.quickCd>.1f &&
+            (e.phaseId==BOSS_ZHANG_GLACIER||e.phaseId==BOSS_REMNANT))return;
         if(r<near+22 || (!box&&(cue.hero==H_LPY||cue.hero==H_HZX))){
             if(cue.input=='U'||cue.input=='O')cast_skill(cue.input=='U'?0:2);
             if(cue.input=='J'||e.phaseId==BOSS_OPTIC_GUARD)basic_attack();
@@ -5095,6 +5118,8 @@ void run_auto_bot(float dt) {
         do_dodge();
     }
     // 切换角色（剧情指定出战节拍内不换人；共享血条下低血不再靠换人续命，只做输出循环轮换）
+    // 首领入场前保留剧情指定的首发队员，避免空场轮换消耗四秒快切。
+    if (!target && g.curBeat && g.curBeat->kind == BEAT_BOSS) return;
     g.autoSwitchT--;
     bool low = false;
     if (g.autoSwitchT <= 0) g.autoSwitchT = 400 + irand(0, 200);
@@ -5113,7 +5138,7 @@ void run_auto_bot(float dt) {
                 if (hid != g.active && hero_usable(hid)) { pick = slot; break; }
             }
         }
-        if (pick >= 0) switch_hero(pick, true);
+        if(pick>=0){if(g.quickBot)trigger_action(HA_NEXT_HERO);else switch_hero(pick,true);}
     }
 }
 

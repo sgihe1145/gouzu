@@ -49,6 +49,21 @@ static void sprite(Pen p,int id,int frame,bool armed=true){
     p.box(-4,-8,9,6,ink);p.box(-3,-7,7,4,d.coat);p.box(-3,-4,7,1,shade);
     p.box(1,-6,1,3,ink);p.dot(1,-4,0xffce66);
     p.box(-4,-8,9,2,d.scarf);
+    // Costumes remain readable even at dialogue scale without nameplates.
+    if(id==SP_LIN){
+        p.box(-6,-7,13,5,ink);p.box(-5,-7,11,4,0x252035);
+        p.box(-3,-7,7,5,0xbc8531);p.box(-3,-6,7,1,0x281d2c);
+        p.box(-2,-4,6,1,0x281d2c);p.box(-6,-4,3,3,ink);
+        p.box(4,-7,2,5,ink);p.dot(3,-6,cream);
+    }else if(id==SP_ZHANG){
+        p.box(-5,-8,10,6,0x15172c);
+        for(int j=0;j<3;j++)p.box(-4,-8+2*j,9,1,0x38405a);
+        p.box(2,-8,1,6,ink);p.dot(3,-6,cream);
+        p.box(-3,-3,2,1,0x466c97);
+    }else if(id==SP_HUO){
+        for(int j=0;j<4;j++)p.box(-3,-7+j,6-j,1,j%2?0x45627b:0x8cc7dc);
+        p.box(1,-7,1,5,ink);p.dot(0,-5,cream);
+    }
     if(id==H_CSJ){p.box(-1,-6,1,3,cream);p.box(-2,-5,3,1,cream);}
     if(id==H_LPY){p.box(-1,-6,3,1,cream);p.box(1,-6,1,3,cream);}
     if(id==H_LJZ||id==H_LYZ){p.box(0,-7,3,2,cream);p.box(1,-6,1,3,0xbc4141);}
@@ -62,12 +77,15 @@ static void sprite(Pen p,int id,int frame,bool armed=true){
             constexpr int dx[]={-5,4,12,10},dy[]={-10,-12,-2,3};
             int u=attack?dx[j]:dash?-10:run?10:8,v=attack?dy[j]:dash?1:run?-2:-7;
             bool heavy=id==H_WMQ||id==SP_LIN;
-            sword(p,a+(u<0?-2:2),b+(v<0?-1:0),u,v,heavy,heavy?0x483654:id==H_LJZ?0xffce67:0x86d5ff);
+            if(id==SP_LIN){
+                sword(p,a+(u<0?-2:2),b+(v<0?-1:0),u,v,true,0x202036);
+                p.path(0x70ccff,{a,b,a+u,b+v});p.dot(a+1,b,gold);
+            }else sword(p,a+(u<0?-2:2),b+(v<0?-1:0),u,v,heavy,heavy?0x483654:id==H_LJZ?0xffce67:0x86d5ff);
         }else if(id==H_LPY){
             int h=a+4,l=b-2+(run?lift[i]:frame%2);
             p.box(h-2,l-3,5,7,ink);p.box(h-3,l-2,7,5,ink);
-            p.box(h-2,l-2,5,5,0xff8333);p.box(h-2,l+1,5,2,0xce4724);
-            p.box(h-2,l,5,1,0x63273a);p.box(h,l-2,1,5,0x63273a);p.dot(h-1,l-2,cream);
+            p.box(h-2,l-2,5,5,0x383b56);p.box(h-2,l+1,5,2,0x141326);
+            p.box(h-2,l,5,1,0x83778d);p.box(h,l-2,1,5,0x83778d);p.dot(h-1,l-2,cream);
         }else if(id==H_FZX){
             p.box(a+1,b-5,7,6,ink);p.box(a+2,b-4,5,4,0x15638a);
             p.box(a+2,b-4,4,1,0x5ffeff);p.box(a+3,b-2,2,1,0x5ffeff);p.dot(a+6,b-1,cream);

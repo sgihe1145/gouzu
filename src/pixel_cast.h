@@ -26,6 +26,78 @@ static void vortex(cairo_t* c,float x,float y,float radius,float time,float alph
         shard(c,u,w,-6*sinf(v),-7+3*cosf(v),1.6f,i%3?ramp.hot:ramp.core,alpha*(1-k*k));
     }
 }
+// Each finisher has a distinct silhouette. Draw in the existing half-second
+// action window, behind the hit sparks and hostile projectiles.
+static void signature(cairo_t* c,int id,float k,float a){
+    const float r=27+65*(1-(1-k)*(1-k));
+    if(id==H_LJZ){
+        // Four watch faces, the last dial fractures first.
+        for(int i=0;i<4;i++){
+            float x=(i-1.5f)*39,y=-38-13*sinf(i*1.05f)-k*9;
+            if(i==3&&k>.45f){
+                float d=44*(k-.45f);
+                for(int j=0;j<6;j++)shard(c,x+d*cosf(j),y+d*sinf(j),6*cosf(j),9*sinf(j),3,0x9adfff,a);
+                continue;
+            }
+            circ(c,x,y,15,black,a*.82f);circ_o(c,x,y,14,i==3?0xff6e44:gold,1.7f,a);
+            line(c,x,y,x+11*cosf(k*12),y-11*sinf(k*12),paper,1.5f,a);
+            line(c,x,y,x-5,y-4,gold,2,a);
+        }
+    }else if(id==H_LHX){
+        for(int j=0;j<14;j++){
+            float v=j*.4488f,x=r*cosf(v),y=17+r*.35f*sinf(v);
+            shard(c,x,y,4*cosf(v),-31*a,7,j%3?0xf39a44:paper,a);
+        }
+        ell_o(c,0,16,r,r*.36f,0xffbf54,4,a);
+    }else if(id==H_LPY){
+        if(g.stageIdx>=ALLEY){
+            for(int j=0;j<5;j++){
+                float x=(k*142-j*22);
+                if(x<0)continue;
+                ell_o(c,x,0,6,24-3*j,0x8ffde7,2,a*(1-j*.15f));
+            }
+            shard(c,12,0,156*k,0,8,0xccfff7,a);
+        }else for(int j=0;j<5;j++){
+            float v=k*2+j*1.2566f;
+            line(c,r*cosf(v),r*sinf(v)*.68f,r*cosf(v+2.513f),r*sinf(v+2.513f)*.68f,0xc9acff,1.5f,a);
+            kite(c,r*cosf(v),r*sinf(v)*.68f,7,paper,a);
+        }
+    }else if(id==H_FZX){
+        for(int i=0;i<4;i++){
+            float x=(i-1.5f)*47;
+            rect(c,x-9,11,18,3,0x63fdff,a);
+            shard(c,x,10,0,-111*a,6,0x2295fb,a);shard(c,x,10,0,-95*a,2,paper,a);
+        }
+    }else if(id==H_HZX){
+        for(int j=0;j<3;j++){
+            float v=k*8+j*2.0944f;
+            for(int i=0;i<19;i++){
+                float h=r*(.26f+.045f*i),x=h*cosf(v+i*.18f),y=h*sinf(v+i*.18f)*.65f;
+                shard(c,x,y,-8*sinf(v+i*.18f),6*cosf(v+i*.18f),i%4?2:4,i%4?0x61ffd7:paper,a);
+            }
+        }
+    }else if(id==H_QYD||id==H_CSJ){
+        int blades=id==H_QYD?2:3;
+        for(int j=0;j<blades;j++){
+            float p=clampf(2.1f*k-j*.29f,0,1);
+            if(p==0||p==1)continue;
+            float x=-57+34*p,y=-52+j*16;
+            float vy=blades==2?(j?-95:95):54;
+            if(blades==2&&j)y=46;
+            float z=sinf(p*3.14159f);
+            shard(c,x,y,171,vy,9*z,blades==2?0x167aff:0x1ad780,.78f*z);
+            shard(c,x,y,171,vy,3*z,paper,z);
+        }
+    }else{
+        bool sun=id==H_LYZ;
+        for(int j=0;j<19;j++){
+            float x=(j-9)*10,y=12+7*sinf(j*1.67f),h=(15+j*7%43)*a;
+            if(sun){float z=j*2.4f;x=cosf(z)*r;y=sinf(z)*r;}
+            shard(c,x,y,sun?-x*.27f:15*k,sun?-y*.27f:-h,5,0xff692d,a);
+            shard(c,x,y,sun?-x*.19f:12*k,sun?-y*.19f:-h*.76f,2,0xffef94,a);
+        }
+    }
+}
 static void cast(cairo_t* c){
     int id=g.castFxHero;
     if(id<0||id>=HERO_COUNT||g.castFxT<=0)return;
@@ -42,6 +114,7 @@ static void cast(cairo_t* c){
     }
     cairo_save(c);cairo_translate(c,g.playerX-g.camX,g.playerY-18);
     cairo_scale(c,g.playerFacing<0?-1:1,1);
+    if(g.castFxSlot==2)signature(c,id,k,a);
     if(id==H_QYD){
         sweep(c,Gale,0,3,r+10,-.2f,1,k,.77f);
         sweep(c,Gale,-5,7,r+3,.35f,-1,(k-.21f)*1.27f,.69f);

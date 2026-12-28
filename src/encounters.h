@@ -16,7 +16,7 @@ BossCue boss_cue(const Enemy& e){
         BossCue{H_LJZ,'O',u8"举起手腕，用 Something for Nothing 抹去王座。"};
     case BOSS_HUO:return {H_CSJ,'J',u8"银尺蓄力时，贴近挥刀打断鸣啸。才盛杰能提前切入。"};
     case BOSS_REMNANT:return d.step?BossCue{H_LPY,'J',u8"钟面停摆只有三秒。用篮球击中红线相连的残王。"}:
-        BossCue{H_LJZ,'U',u8"用时间零抵消倒流，再切李鹏宇，用审判击断红线。"};
+        BossCue{H_LJZ,'U',u8"等快切就绪，开时间零，再切李鹏宇击断红线。"};
     case BOSS_OPTIC_GUARD:return d.step?BossCue{H_CSJ,'J',u8"镜墙已碎。才盛杰靠近左侧电箱，普攻切断照明。"}:
         BossCue{H_LJZ,'U',u8"以村雨打碎镜墙。也可近身连斩三次，再由才盛杰断电。"};
     case BOSS_BLIND_BEAST:return d.step?BossCue{H_HZX,'U',u8"巨兽追逐球声时，风眼卷灰封住嗅觉和听觉。"}:
@@ -26,7 +26,7 @@ BossCue boss_cue(const Enemy& e){
         BossCue{e.mirrorHero>=0?e.mirrorHero:H_QYD,'J',u8"同一人连续命中三次引出镜瞳，金眼睁开时换人再击。"};
     case BOSS_ZHANG_GLACIER:
         if(d.step==0)return {H_QYD,'J',u8"曲以达用双刀牵制镜瞳，再由李佳铮压慢他的身体。"};
-        if(d.step==1)return {H_LJZ,'U',u8"镜瞳能看穿轨迹。用时间零压慢张子牧，再由才盛杰切入。"};
+        if(d.step==1)return {H_LJZ,'U',u8"镜瞳能看穿轨迹。等快切就绪，开时间零，再切才盛杰近身。"};
         return {H_CSJ,'J',u8"他看得见却来不及防御。用才盛杰近身截击。"};
     case BOSS_LINLI_1:return d.step?BossCue{H_LPY,'U',u8"冰雾已打乱静电场。撑开净土，开辟绝缘气道。"}:
         BossCue{H_HZX,'U',u8"火焰会导电。黄梓轩卷起冰雾削弱雷云，李鹏宇再开净土。"};

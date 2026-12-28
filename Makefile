@@ -13,7 +13,7 @@ selftest: gouzu
 balance-sweep: tools/balance_sweep.cpp $(filter-out src/main.cpp,$(SRCS)) $(wildcard src/*.h)
 	mkdir -p .build
 	$(CXX) $(CXXFLAGS) $(filter %.cpp,$^) -o .build/balance-sweep $(LDLIBS)
-	.build/balance-sweep
+	.build/balance-sweep $(BALANCE_ARGS)
 clean:
 	rm -f gouzu .build/balance-sweep
 .PHONY: all shots selftest balance-sweep clean

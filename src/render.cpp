@@ -2218,10 +2218,21 @@ static void drawRenSprite(cairo_t* cr, const Enemy& e, float x, float y, float a
 
 static void drawZhangSprite(cairo_t* cr, const Enemy& e, float x, float y, float alpha, float flash) {
     float dir=e.facing<0?-1:1;
+    bool mirror=e.type==ET_ZHANG_MIRROR;
+    if(mirror&&e.mirrorCount>0){
+        for(int d:{-1,1}){
+            float dx=17+5*sinf(e.animT*5);
+            pixel::actor(cr,SP_ZHANG,x+d*dx,y-5,3,dir,e.animT,.2f*alpha);
+        }
+    }
     pixel::actor(cr,SP_ZHANG,x,y,3,dir,e.animT,alpha);
     cairo_save(cr);cairo_translate(cr,x,y);cairo_scale(cr,dir*3,3);
     if(alpha<1)cairo_push_group(cr);
-    pixel::sword({cr},7,-6,7,-8,false,0xb2d2e3);
+    int up=e.act>=0&&e.actStep==0;
+    pixel::sword({cr},6,-6,up?3:8,up?-12:-6,false,mirror?0x80cdeb:0xb2d2e3);
+    rect(cr,-5,-5,2,3,0x17162a,alpha);
+    rect(cr,-5,-4,2,1,0xc9d3c7,alpha);
+    if(mirror)rect(cr,3,-11,2,1,0xffd775,alpha);
     if(alpha<1){cairo_pop_group_to_source(cr);cairo_paint_with_alpha(cr,alpha);}
     if(flash>.01f){col(cr,0xfffafa,alpha*flash);cairo_scale(cr,.5,.5);cairo_mask_surface(cr,pixel::pose(SP_ZHANG,0),-48,-58);}
     cairo_restore(cr);
@@ -2312,33 +2323,39 @@ static void drawZhangMirrorSprite(cairo_t* cr, const Enemy& e, float x, float y,
     }
 }
 static void drawLinliSprite(cairo_t* cr, const Enemy& e, float x, float y, float alpha, float flash) {
-    bool dragon=e.phaseId==BOSS_LINLI_2;
-    float sc=dragon?4:3.5f;
+    bool grid=e.phaseId==BOSS_LINLI_2;
     int dir=e.facing<0?-1:1;
     cairo_save(cr);cairo_translate(cr,x,y);cairo_scale(cr,dir,1);
+    // Both encounters precede the injection. Recoil and arc span follow the live conductors.
+    float power=grid?e.feeders/3.f:.78f;
+    int f=e.act>=0&&e.actStep==0?8:e.act>=0?10:int(e.animT*2)&1;
+    float sc=3.65f;
+    for(int j=0;j<5;j++){
+        float h=-22-j*7;
+        float v=4*sinf(j*1.3f+e.animT*5);
+        line(cr,-8,h,-31-power*9+v,h+6,0x181321,9,alpha);
+        line(cr,-10,h,-32-power*9+v,h+6,0x3c3951,2,alpha);
+    }
     cairo_save(cr);cairo_scale(cr,sc,sc);
-    rect(cr,-8,-1,16,2,pixel::ink,alpha*.6f);
-    int f=int(e.animT*2)&1;
     auto img=pixel::pose(SP_LIN,f);
     pixel::blit(cr,img,-24,-29,48,32,alpha);
     if(flash>.01f){col(cr,0xffffff,alpha*flash);cairo_save(cr);cairo_scale(cr,.5,.5);cairo_mask_surface(cr,img,-48,-58);cairo_restore(cr);}
-    if(dragon){
-        for(int d:{1,-1}){
-            int a=d<0?-8:5;
-            rect(cr,a,-20+f,3,5,pixel::ink,alpha);rect(cr,a+1,-19+f,1,3,0xffb338,alpha);
-            rect(cr,a-d,-16+f,3,2,0x9642bd,alpha);
-        }
-        rect(cr,-3,-11+f,9,2,0x39234f,alpha);
-        for(int u:{-1,4})rect(cr,u,-11+f,1,2,0xffdc58,alpha);
-    }
     cairo_restore(cr);
-    // 因陀罗电浆缠绕
-    if (!dragon) {
-        for (int i = 0; i < 4; i++) { float yy = -19 + i * 7.0f; line(cr, 14 + i * 2, yy, 19 + sinf(e.animT * 8 + i) * 4, yy - 4, 0x8AE8FF, 1.2f, 0.55f * alpha); }
-        if (flash <= 0.01f) glow_radial(cr, 34, -28, 24, 0x5AB8FF, 0.30f * alpha);
-    } else {
-        for (int i = 0; i < 5; i++) { float a = i * 1.256f + e.animT * 2.0f; line(cr, cosf(a) * 14, -20 + sinf(a) * 10, cosf(a) * 30 + sinf(e.animT * 9 + i) * 8, -20 + sinf(a) * 22, i % 2 ? 0x8AE8FF : 0xFFE08A, 1.6f, 0.62f * alpha); }
-        if (flash <= 0.01f) glow_radial(cr, 0, -22, 38, 0x8A6AFF, 0.26f * alpha);
+    if(grid){
+        for(int j=0;j<e.feeders;j++){
+            float a=e.animT*3+j*2.0944f;
+            float x0=cosf(a)*23,y0=-33+sinf(a)*24;
+            float x1=x0*(1.2f+.38f*power),y1=y0-14;
+            line(cr,x0,y0,x1,y1,0x4885ff,4,.72f*alpha);
+            line(cr,x0,y0,x1,y1,0xd9ffff,1.5f,alpha);
+            line(cr,x1,y1,x1-8,y1-8,0x84cdff,2,alpha);
+        }
+        glow_radial(cr,0,-25,58,0x397cff,power*.24f*alpha);
+    }else{
+        for(int j=0;j<12;j++){
+            float a=j*.524f+e.animT*.8f;
+            rect(cr,46*cosf(a),-28+41*sinf(a),2,3,0x9ad9fb,.65f*alpha);
+        }
     }
     cairo_restore(cr);
 }
@@ -2346,7 +2363,17 @@ static void drawLinliSprite(cairo_t* cr, const Enemy& e, float x, float y, float
 static void drawHuo(cairo_t* cr, float x, float y, float scale, int dir, float tilt, float alpha) {
     cairo_save(cr); cairo_translate(cr,x,y); cairo_scale(cr,scale*dir,scale);
     pixel::actor(cr,SP_HUO,0,0,3,1,g.time,alpha);
+    // Loose strips of the blindfold and a tuning scale along the weapon.
+    for(int i=0;i<2;i++){
+        float y0=-28+i*6;
+        line(cr,-10,-31,-28,y0,0x293350,4,alpha);
+        line(cr,-28,y0,-44,y0+5*sinf(g.time*6+i*2),0x61849e,2,alpha);
+    }
     cairo_translate(cr,17,-14);cairo_rotate(cr,tilt);
+    for(int d:{-1,1})for(int i=0;i<3;i++){
+        float r=fmodf(g.sceneT*2+i*.33f,1);
+        line(cr,d*(4+8*r),-34+12*r,d*(4+8*r),-6-r*9,0xbaefff,1,alpha*(1-r)*.8f);
+    }
     rect(cr,-2,-36,5,48,0x7391AD,alpha); rect(cr,-2,-36,1,47,0xE9FFFF,alpha);
     for (int i=1;i<12;i++) rect(cr,-1,9-i*4,i%3 ? 1 : 3,1,0xD2F7FF,alpha);
     rect(cr,-3,-3,6,6,0xEAC6AE,alpha);
@@ -5029,9 +5056,15 @@ static void draw_story_floor(cairo_t* cr) {
     }
     for(auto& e:g.enemies) if(e.alive && e.boss) {
         float x=e.x-g.camX,y=e.y;
-        if(e.phaseId==BOSS_LINLI_2)for(int i=0;i<e.feeders;i++) {
+        if(e.phaseId==BOSS_LINLI_2)for(int i=0;i<3;i++) {
             float x0=221+i*19,y0=g.arenaT;
-            int co=e.exposed ? 0x46FFB7 : 0x7DDFFF;
+            if(i>=e.feeders){
+                line(cr,x0,y0,x0-5,y0+13,0x343942,5);
+                line(cr,x0-4,y0+11,x0-8,y0+17,0xff9043,2);
+                rect(cr,x0-5,y0-12,10,12,0x1e2236);
+                continue;
+            }
+            int co=!e.gridLive()?0xffbc68:e.exposed ? 0x46FFB7 : 0x7DDFFF;
             line(cr,x0,y0,x,y,0x0F2248,4,.86f);line(cr,x0,y0,x,y,co,1.5f,.9f);
             float u=fmodf(t*1.3f+.3f*i,1);
             circ(cr,x0+(x-x0)*u,y0+(y-y0)*u,2.8f,0xFFFFFF);
@@ -5415,6 +5448,11 @@ static void fx_leiyin_draw(cairo_t* cr, float t, float D, float k) {
     paintBg(cr, SC_PROLOGUE, off); drawSceneAtmosphere(cr, SC_PROLOGUE, t, off, false);
     // 氛围压暗
     rect(cr, 0, 0, 480, 360, 0x04050C, 0.34f + 0.18f * ep(k, 0.08f, 0.4f) - 0.42f * ep(k, 0.4f, 0.52f));
+    if (k < .31f) {
+        float u=clampf(k/.27f,0,1);
+        Enemy falling; falling.facing=-1;falling.animT=t;
+        drawWyvernSprite(cr,falling,425-32*u,93+210*u*u,1-u*u,.24f);
+    }
     if (k < 0.54f) {
         // 曲以达
         float qa = 1.0f;
@@ -7067,6 +7105,29 @@ static void draw_world_tags(cairo_t* cr) {
         }
     }
 }
+static const char* dialogue_location(Shot shot){
+    // Only physical places. Beat titles sometimes contain the outcome of a fight.
+    if(shot==Shot::Garden && g.stageIdx>0)return u8"回忆 · 工附庄园";
+    if(shot==Shot::Bridge && g.sceneId!=SC_FURNACE)return u8"回忆 · 红星铁桥";
+    if(shot==Shot::Court)return u8"回忆 · 工附球场";
+    if(shot==Shot::Road||shot==Shot::Pass)return u8"矿区省道";
+    if(shot==Shot::Tap&&g.sceneId==SC_HALF_MOUNTAIN)return u8"半山酒店 · 地下车库";
+    if(shot==Shot::Dark&&g.sceneId==SC_TOWER_LIGHT_25)return u8"同一时刻 · 尘塔";
+    if(g.sceneId==SC_CLUB&&g.stageIdx>=PART_TWO)return u8"河畔老洋楼";
+    if(shot==Shot::Carry||shot==Shot::Retreat||shot==Shot::Buried||shot==Shot::Lift||shot==Shot::White||shot==Shot::Relay)
+        return u8"勃朗峰 · 西南裂谷";
+    if(shot==Shot::Severed)return u8"冰门 · 左侧门框";
+    static const char* names[]={
+        u8"工附庄园",u8"私人俱乐部",u8"车库",u8"红星第七炼钢厂",u8"地下二层 · 排风竖井",u8"中转大厅",
+        u8"青铜门",u8"高炉车间",u8"地下三层",u8"红星 · 黎明",u8"西山墓园",
+        u8"卢布尔雅那 · 龙桥",u8"喀斯特黑市",u8"铁匠巷",u8"半山酒店",
+        u8"光之塔",u8"光之塔 · 中庭",u8"光之塔 · 镜阵",u8"尘之塔",u8"尘之塔 · 铁棺回廊",
+        u8"尘之塔 · 三十四层",u8"双塔连廊",u8"黑松庄园",u8"战备库",u8"停机坪",u8"H145 机舱",
+        u8"勃朗峰 · 冰门",u8"勃朗峰 · 隔离舱",u8"北环高架",u8"倒悬古城",u8"玄铁断桥",u8"碎钟王座",
+        u8"北环 · 清晨",u8"引水渠",u8"二〇七",u8"黑松林"};
+    static_assert(sizeof(names)/sizeof(*names)==SC_COUNT);
+    return names[g.sceneId];
+}
 static void draw_dialogue_box(cairo_t* cr, double time) {
     if (g.dlgId < 0 || g.dlgId >= (int)DIALOGUES.size()) return;
     const auto& dlg = DIALOGUES[g.dlgId];
@@ -7092,6 +7153,7 @@ static void draw_dialogue_box(cairo_t* cr, double time) {
     pixel::slash(cr,56,468,555,52,8,pixel::black,.95f);
     pixel::portrait(cr,sp,62,476,90,accent);
     draw_text(cr,nm,171,473,28,pixel::paper,1,800,0,-1,-1,true);
+    if(narr)draw_text(cr,dialogue_location(dlg.lines[li].shot),264,483,18,accent2,1,500,0,-1,-1,true);
     if(!narr)draw_text(cr,role,194+28*int(nm.size()/3),485,15,accent2,1,500,0,-1,-1,true);
     float px=26,w=0,h=0;
     while(px>13){text_size(cr,full,px,500,988,px*1.42f,0,w,h);if(h<=146)break;--px;}
@@ -7134,6 +7196,7 @@ static void draw_fx_overlay(cairo_t* cr, double time) {
 
     switch (id) {
         case FX_LEIYIN:
+            cap_bottom(cr, k, 0.20f, 0.43f, u8"亚龙坠下。李昀泽松开了最后一点束缚。", u8"言灵 · 莱茵", 0xFFBA69);
             cap_bottom(cr, k, 0.02f, 0.19f, u8"以达。帮我——活下去。", u8"李昀泽", 0xFF9A6A);
             cap_bottom(cr, k, 0.47f, 0.74f, u8"“帮我活下去啊，以达。”", u8"李昀泽 · 最后的嘱托", 0xFFD890);
             break;
@@ -7162,6 +7225,7 @@ static void draw_fx_overlay(cairo_t* cr, double time) {
             cap_bottom(cr, k, 0.84f, 0.985f, u8"别怕。有我在，你们一个都不会死。", u8"李佳铮", 0xFFE2A8);
             break;
         case FX_ERASE:
+            cap_bottom(cr, k, 0.02f, 0.32f, u8"Something for nothing.", u8"李佳铮", 0xFFE2A8);
             cap_bottom(cr, k, 0.72f, 0.985f, u8"四分之一。他平静地拉下袖口，没有告诉任何人。", u8"李佳铮", 0xFFE2A8);
             break;
         case FX_DAWN:

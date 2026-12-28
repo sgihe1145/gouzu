@@ -83,14 +83,14 @@ static bool cut(cairo_t* c,const DLine& l) {
             actor(c,H_FZX,136,263,8,1,t);
         }
         break;
-    case Shot::Watch: case Shot::EmptyWrist: case Shot::Broken:
+    case Shot::Watch: case Shot::EmptyWrist: case Shot::Four: case Shot::Broken:
         back(g.sceneId,.67f);
-        if(k==Shot::Broken){
+        if(k==Shot::Broken||k==Shot::Four){
             for(int i=0;i<4;i++){
                 int x=94+98*i,y=95+i%2*22;
                 rect(c,x+10,y-30,38,145,black);
                 rect(c,x-2,y,62,66,0x7a8390);rect(c,x,y+2,58,62,black);
-                if(i<3){
+                if(i<3||k==Shot::Four){
                     circ(c,x+29,y+31,22,0x134579);
                     circ(c,x+29,y+31,19,0x07172f);
                     line(c,x+29,y+31,x+29+16*cosf(t*.11f),y+31+16*sinf(t*.11f),cyan,2);
@@ -204,7 +204,9 @@ static bool cut(cairo_t* c,const DLine& l) {
         break;
     case Shot::Dark:case Shot::Light:
         back(k==Shot::Dark?SC_TOWER_DARK_11:SC_TOWER_LIGHT_25,.35f);
-        pair(l.left,l.right,6);
+        if(l.left>=0)pair(l.left,l.right,6);
+        else if(k==Shot::Dark)pair(H_LHX,H_WMQ,6);
+        else pair(H_QYD,H_LJZ,6);
         for(int i=0;i<4;i++)line(c,-70,101+33*i,550,37+33*i,k==Shot::Dark?0xf04f53:cyan,2,.66f);
         break;
     case Shot::Drop:case Shot::Blade:case Shot::Lance:{

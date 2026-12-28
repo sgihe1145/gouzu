@@ -22,7 +22,7 @@ rm -f "$LIB/libgouzu.so"
 cd "$BUILD"
 ./android-14/aapt2 compile --dir "$SOURCE/apk/res" -o res.zip
 ./android-14/aapt2 link -o base.apk -I android-34/android.jar --manifest "$SOURCE/apk/AndroidManifest.xml" \
-  -A old/assets --min-sdk-version 26 --target-sdk-version 34 --version-code 24 --version-name 3.3 res.zip
+  -A old/assets --min-sdk-version 26 --target-sdk-version 34 --version-code 25 --version-name 3.4 res.zip
 python3 - <<'PY'
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
