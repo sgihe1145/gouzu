@@ -445,7 +445,25 @@ void load_save(SaveData& s) {
         s.resumeStage = shift(s.resumeStage);
     }
     for (int i = 0; i < 3; i++) if (s.equipSlots[i] < 0 || s.equipSlots[i] >= ACC_COUNT) s.equipSlots[i] = -1;
-    s.version = 5;
+    // v6 splits the auction and the atrium. Never replay fights or move chest bits.
+    if (fileVer > 0 && fileVer < 6 && s.hasResume) {
+        const int st=s.resumeStage;
+        int& b=s.resumeBeat;
+        if(st==PART_TWO+1 && (b==4 || (b==3 && s.resumeDlgLine>=18))) {
+            b=(b==4 ? 5 : 4);
+            s.resumeDlgLine=0;
+        } else if(st==TOWERS+1 && (b==3 || b==4)) {
+            ++b;
+        }
+        // Restart just the rewritten conversations, keeping all other bookmarks.
+        if ((st==PART_TWO+1 && (b==0 || b==3)) ||
+            (st==ALLEY && b==5) || (st==TOWERS+1 && b==0) ||
+            (st>=TOWERS+3 && st<=TOWERS+5 && (b==0 || b==2)) ||
+            (st==SNOWLINE && (b==0 || b==3)) ||
+            (st==MANOR+5 && b==3) || (st==MANOR+6 && (b==0 || b==3)))
+            s.resumeDlgLine=0;
+    }
+    s.version = 6;
     // 只补发已过章节的纪念物，不改旧存档的配装、宝箱和续玩位置。
     for (const auto& a : ACCESSORIES)
         if (a.rewardStage >= 0 && s.unlockedStage > a.rewardStage) s.accOwned |= 1u << a.id;
@@ -454,7 +472,7 @@ void load_save(SaveData& s) {
 void write_save(const SaveData& s) {
     std::ofstream out(save_path());
     if (!out) return;
-    out << "version=5\n" << "unlockedStage=" << s.unlockedStage << "\n" << "cleared=" << (s.cleared ? 1 : 0) << "\n"
+    out << "version=6\n" << "unlockedStage=" << s.unlockedStage << "\n" << "cleared=" << (s.cleared ? 1 : 0) << "\n"
         << "lyzUnlocked=" << (s.lyzUnlocked ? 1 : 0) << "\n" << "screenButtons=" << (s.screenButtons ? 1 : 0) << "\n"
         << "resumeStage=" << s.resumeStage << "\n" << "resumeBeat=" << s.resumeBeat << "\n" << "resumeDlgLine=" << s.resumeDlgLine << "\n"
         << "hasResume=" << (s.hasResume ? 1 : 0) << "\n"
@@ -587,6 +605,7 @@ static void configure_story_skills(int st) {
         auto& s=HEROES[hero].skills[index]; s.name=name; s.desc=desc;
     };
     skill(H_CSJ,0,u8"刹那·残影突袭",u8"追斩标记目标后，1.35 秒内再按一次可追加突进。");
+    if(st>=SNOWLINE) skill(H_CSJ,2,u8"刹那·十二倍音速",u8"翡翠爪刀高速穿过敌阵，折返斩击后以音爆收招。");
     if(st==2) skill(H_LPY,0,u8"审判·折射",u8"篮球击中炼金机枪时延迟其开火，伤害提高一半。");
     if(st>=ALLEY){
         skill(H_LJZ,0,u8"时间零·御刀",u8"减缓敌人和飞弹。村雨离手折返，移动可改变归途，回程可断两弹并留下刀痕。");
@@ -1185,14 +1204,14 @@ static void apply_damage(Enemy& e, float dmg, bool crit, int color, bool big, bo
             if(++e.mirrorCount>3) dmg*=.66f;
         }
         if (e.type==ET_BLIND_BEAST && e.openingT<=0) dmg*=.8f;
-        if (e.type==ET_LINLI && e.phaseId==BOSS_LINLI_2 && e.feeders>0) {
+        if (e.type==ET_LINLI && e.phaseId==BOSS_LINLI_2 && e.gridLive()) {
             if(sourceHero==H_LPY && !e.exposed) {
                 e.exposed=true;
                 add_burst(e.x,e.y,12,0xCCEEFF,200,.32f,1,0);
             } else if(e.exposed && sourceHero==H_CSJ) {
                 --e.feeders;
                 add_burst(e.x,e.y,12,0x74FFC0,160,.35f,1,0);
-                if(!e.feeders) {e.openingT=4; g.story.sweepT=0; audio_sfx(SFX_BOOM);}
+                if(!e.gridLive()) {e.openingT=4; g.story.sweepT=0; audio_sfx(SFX_BOOM);}
             }
             dmg*=1.f-.055f*e.feeders;
         }
@@ -2214,7 +2233,7 @@ static void csj_skill(int slot) {
         add_burst(g.playerX, g.playerY, 24, 0x9BFFD0, 280.0f, 0.5f, 1, 10.0f);
         g.shake = std::max(g.shake, 0.5f);
     } else {
-        fx_text(g.playerX, g.playerY - 62.0f, u8"三十二倍音速", 0xC8FFE0, 21.0f, 1.4f);
+        fx_text(g.playerX, g.playerY - 62.0f, HEROES[H_CSJ].skills[2].name, 0xC8FFE0, 21.0f, 1.4f);
         std::vector<int> ids; for (auto& e : g.enemies) if (e.alive) ids.push_back(e.id);
         if (!ids.empty()) {
             float lastX = g.playerX, lastY = g.playerY;
@@ -4265,7 +4284,7 @@ void spawn_boss_phase(int bossId) {
         case BOSS_LINLI_1:
             e.name = u8"林力 · 因陀罗"; e.maxHp = e.hp = 1120.0f; e.radius = 24.0f; e.speed = 42.0f; e.dmg = 20.0f; e.defense = 0.14f; break;
         case BOSS_LINLI_2:
-            e.name = u8"林力 · 源茧龙化"; e.maxHp = e.hp = 1320.0f; e.radius = 28.0f; e.speed = 54.0f; e.dmg = 23.0f; e.defense = 0.10f; break;
+            e.name = u8"林力 · 雷海斩线"; e.maxHp = e.hp = 1320.0f; e.radius = 28.0f; e.speed = 54.0f; e.dmg = 23.0f; e.defense = 0.10f; break;
         default: break;
     }
     start_boss(e, bossId);
@@ -4532,6 +4551,7 @@ static void update_story_combat(float dt) {
     c.pureT=std::max(0.f,c.pureT-dt);
     for(float* t:{&g.quickCd,&c.ultimateT,&c.echoT,&c.guardT,&c.counterT,&c.counterCd,&c.arcCd,&c.impactT,&c.attackT})
         *t=std::max(0.f,*t-dt);
+    if(g.quickCd<.00001f) g.quickCd=0;
     if(c.caught && (c.pureT<=0||c.deflections<=0)){
         auto* target=nearest_enemy(g.playerX,g.playerY);
         float ang=target?atan2f(target->y-g.playerY,target->x-g.playerX):g.playerFacing<0?3.14159f:0;
@@ -4570,7 +4590,7 @@ static void update_story_combat(float dt) {
     StoryThreat kind=story_threat();
     if(kind==ST_NONE || g.beatClearPending || all_enemies_dead()) {c.sweepT=0;return;}
     const Enemy* boss=g.bossActive ? enemy_by_id(g.bossId) : nullptr;
-    if(kind==ST_GRID && (!boss || !boss->feeders)) {c.sweepT=0;return;}
+    if(kind==ST_GRID && (!boss || !boss->gridLive())) {c.sweepT=0;return;}
     float elapsed=dt*enemy_speed_scale();
     if(c.sweepT<=0) {
         c.sweepT-=elapsed;

@@ -238,7 +238,14 @@ enum class Gesture {
 // Optional cutaways are tied to dialogue progress, including skip and pause.
 enum class Shot { Wide, Close, Drop, Radio, Smoke, Tin, Watch, Bed, Map, Cellar,
     Pine, Water, Lock, Snow, Garden, White, Bridge, Blade, Dark, Light, Case,
-    Wanted, Broken, Lance, Receipt, EmptyWrist, Hatch, Flare, Ricochet, Shoulder };
+    Wanted, Broken, Lance, Receipt, EmptyWrist, Hatch, Flare, Ricochet, Shoulder,
+    Market, Bid, Vial, Raise, Vacant, Road, Pass, Door,
+    Serum, Pulse, Court, Calm, Bread, Drill, Tap, Ambush,
+    BlackBlade, Save, Seal, Listen, Sight, BankA, BankB, BankC,
+    Valve, Breath, Glass, Short, Bandage, Ash, Grip, Recoil,
+    Ridge, Static, Needle, Ledge, IceFog, Step, Conduit, Edge,
+    Severed, Inject, Shatter, Relay, Buried, Lift, Carry, Retreat,
+    Support };
 struct DLine {
     int speaker; const char* text;
     Gesture gesture=Gesture::Talk;
@@ -383,6 +390,7 @@ struct Enemy {
     float openingT = 0, mirrorT = 0;
     int mirrorHero = -1, mirrorCount = 0;
     int feeders = 3;
+    bool gridLive() const { return feeders >= 2; }
     struct Encounter {
         int step=0;
         float age=0, window=0, charge=0, pulse=0, interruptCd=0;
@@ -571,7 +579,7 @@ struct UIHit {
     bool circle;
 };
 struct SaveData {
-    int version = 5;
+    int version = 6;
     int unlockedStage = 0;
     bool cleared = false;
     bool lyzUnlocked = false;

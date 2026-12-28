@@ -30,8 +30,8 @@ BossCue boss_cue(const Enemy& e){
         return {H_CSJ,'J',u8"他看得见却来不及防御。用才盛杰近身截击。"};
     case BOSS_LINLI_1:return d.step?BossCue{H_LPY,'U',u8"冰雾已打乱静电场。撑开净土，开辟绝缘气道。"}:
         BossCue{H_HZX,'U',u8"火焰会导电。黄梓轩卷起冰雾削弱雷云，李鹏宇再开净土。"};
-    case BOSS_LINLI_2:return e.exposed?BossCue{H_CSJ,'J',u8"护槽破裂。才盛杰贴近连斩，切断三根高压馈线。"}:
-        BossCue{H_LPY,'J',u8"黑刃连着三根馈线。先用篮球砸开绝缘护槽。"};
+    case BOSS_LINLI_2:return e.exposed?BossCue{H_CSJ,'J',u8"护槽破裂。才盛杰贴近连斩，切断外侧两根电缆。"}:
+        BossCue{H_LPY,'J',u8"冰门给林力供电。先用篮球砸开绝缘护槽。"};
     default:return {-1,'-',""};
     }
 }
@@ -102,7 +102,7 @@ static void duel_hit(Enemy& e,int id){
         if(!d.step && id==H_QYD)advance_duel(e);
         else if(d.step==2 && id==H_CSJ && g.timeZeroT>0)break_guard(e);
         break;
-    case BOSS_LINLI_2:if(!e.feeders)break_guard(e);break;
+    case BOSS_LINLI_2:if(!e.gridLive())break_guard(e);break;
     default:break;
     }
 }

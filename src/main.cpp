@@ -650,7 +650,7 @@ static int run_uitest() {
       if (f) { fprintf(f,"version=3\nunlockedStage=24\nhasResume=1\nresumeStage=17\nresumeBeat=0\nresumeDlgLine=1\naccOwned=16\nequip0=4\nclaimedChests=260\ntalent0=2\n"); fclose(f); } }
     setenv("GOUZU_SAVE",oldSave.c_str(),1);
     game_init();
-    bool migrated = g.save.version==5 && g.save.resumeStage==MANOR && g.save.unlockedStage==MANOR+7 &&
+    bool migrated = g.save.version==6 && g.save.resumeStage==MANOR && g.save.unlockedStage==MANOR+7 &&
         g.save.resumeDlgLine==1 && g.save.equipSlots[0]==4 && accessory_owned(ACC_BELL) &&
         g.save.claimedChests==260 && g.save.talentLv[0]==2;
     write_save(g.save); game_init();
@@ -661,9 +661,19 @@ static int run_uitest() {
     { FILE* f=fopen(oldSave.c_str(),"w");
       if(f) {fprintf(f,"version=4\nunlockedStage=30\nhasResume=1\nresumeStage=27\nresumeBeat=4\nclaimedChests=512\n");fclose(f);} }
     game_init(); game_save_checkpoint(); game_init();
-    check("save: v4 resumes at the original glacier boss exactly once",g.save.version==5 && g.save.resumeStage==SNOWLINE && g.save.resumeBeat==4 && g.save.claimedChests==512 && g.save.unlockedStage==MANOR+7);
+    check("save: v4 resumes at the original glacier boss exactly once",g.save.version==6 && g.save.resumeStage==SNOWLINE && g.save.resumeBeat==4 && g.save.claimedChests==512 && g.save.unlockedStage==MANOR+7);
+    auto oldScene=[&](int st,int beat,int line,int dest,int pos){
+        FILE* f=fopen(oldSave.c_str(),"w");
+        if(!f)return false;
+        fprintf(f,"version=5\nunlockedStage=34\nhasResume=1\nresumeStage=%d\nresumeBeat=%d\nresumeDlgLine=%d\nclaimedChests=512\n",st,beat,line);
+        fclose(f); game_init();write_save(g.save);game_init();
+        return g.save.resumeStage==st && g.save.resumeBeat==dest && g.save.resumeDlgLine==pos && g.save.claimedChests==512;
+    };
+    check("save: auction and pre-dawn split once",oldScene(PART_TWO+1,3,18,4,0) && oldScene(PART_TWO+1,4,0,5,0));
+    check("save: keep atrium battle, chest and end",oldScene(TOWERS+1,1,0,1,0) && oldScene(TOWERS+1,3,0,4,0) && oldScene(TOWERS+1,4,0,5,0));
+    check("save: reset revised corridor only",oldScene(TOWERS+3,0,16,0,0) && oldScene(MANOR,0,2,0,2));
     std::remove(oldSave.c_str()); setenv("GOUZU_SAVE","/dev/null",1);
-
+    game_init(); g.save.unlockedStage=MANOR+7;
     trigger_action(HA_MENU_CHAPTERS); layout_hits_offscreen();
     bool paged=true;
     for(int tries=0; g.chapterScroll>INTERLUDE && tries<6; ++tries) {
@@ -795,8 +805,13 @@ static int run_uitest() {
     start_stage(MANOR+6,false,1);g.props.clear();spawn_boss_phase(BOSS_LINLI_2);
     hitBy(H_CSJ); bool covered=g.enemies[0].feeders==3 && !g.enemies[0].exposed;
     hitBy(H_LPY);g.story.sweepT=.5f;
-    for(int i=0;i<3;i++)hitBy(H_CSJ);
-    check("Indra: break casing then cut three feeds to stop grid",covered && g.enemies[0].feeders==0 && g.story.sweepT==0);
+    hitBy(H_CSJ);
+    check("Indra: one cut still conducts",covered && g.enemies[0].gridLive() && !g.enemies[0].duel.broken);
+    hitBy(H_CSJ);hitBy(H_CSJ);
+    check("Indra: two severed, no third cut",g.enemies[0].feeders==1 && g.story.sweepT==0 && g.enemies[0].duel.broken);
+    bool snow=!strcmp(HEROES[H_CSJ].skills[2].name,u8"刹那·十二倍音速");
+    start_stage(0,false,0);
+    check("Shana: snowline title restored on replay",snow && !strcmp(HEROES[H_CSJ].skills[2].name,u8"三十二倍音速"));
     // 17. 12 张剧情 CG 全部可渲染并登记继续热区
     game_init(); bool cgRenderOk = true;
     for (int id = 0; id < CG_COUNT; id++) { g.state = GS_CG; g.cgId = id; g.cgT = 0.5f; layout_hits_offscreen(); if (g.hits.empty()) cgRenderOk = false; }
