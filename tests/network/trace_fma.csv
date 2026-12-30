@@ -1,0 +1,33 @@
+stage,beat,different_ticks,first_tick,fields
+0,1,0,-1,
+0,3,0,-1,
+0,5,285,315,hp
+2,0,294,306,first_enemy_x y
+2,5,600,0,first_enemy_x projectiles x
+2,6,396,0,first_enemy_x x
+3,3,525,75,enemies first_enemy_hp first_enemy_x hp projectiles rng
+3,4,393,74,first_enemy_x
+4,2,0,-1,
+4,4,0,-1,
+5,0,0,-1,
+5,4,0,-1,
+8,1,13,216,first_enemy_x
+10,1,285,315,y
+11,1,0,-1,
+15,1,0,-1,
+16,1,349,125,first_enemy_x
+17,1,295,268,first_enemy_x x y
+18,1,194,321,first_enemy_x
+19,1,531,63,first_enemy_x
+20,1,600,0,first_enemy_x x
+21,1,0,-1,
+23,3,0,-1,
+25,1,0,-1,
+26,1,0,-1,
+27,2,364,226,first_enemy_x
+28,1,0,-1,
+29,1,322,278,first_enemy_x y
+31,1,329,200,first_enemy_x x
+31,4,0,-1,
+32,2,0,-1,
+33,1,0,-1,
