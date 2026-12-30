@@ -5,6 +5,9 @@ import android.app.NativeActivity;
 import android.content.*;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.hardware.input.InputManager;
+import android.view.InputDevice;
+import android.view.MotionEvent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -18,17 +21,33 @@ import java.util.Locale;
 import javax.net.ssl.HttpsURLConnection;
 import org.json.JSONObject;
 
-public final class StoryActivity extends NativeActivity {
+public final class StoryActivity extends NativeActivity implements InputManager.InputDeviceListener {
     static { System.loadLibrary("gouzu"); }
     private static native boolean titleReady();
+    private static native void deviceChange(int id, boolean pad, boolean useRx);
+    private InputManager devices;
     private final Handler ui = new Handler();
     private static final int ALLOW_INSTALL = 741;
     private String pending;
     private static final String REPO = "sgihe1145/gouzu";
     private static final String APK_TYPE = "application/vnd.android.package-archive";
 
+    @Override public void onInputDeviceAdded(int id) {
+        InputDevice d=devices.getInputDevice(id);
+        if(d==null || d.isVirtual())return;
+        boolean pad=d.supportsSource(InputDevice.SOURCE_GAMEPAD)||d.supportsSource(InputDevice.SOURCE_JOYSTICK);
+        boolean useRx=d.getMotionRange(MotionEvent.AXIS_Z,InputDevice.SOURCE_JOYSTICK)==null
+                && d.getMotionRange(MotionEvent.AXIS_RX,InputDevice.SOURCE_JOYSTICK)!=null;
+        deviceChange(id,pad,useRx);
+    }
+    @Override public void onInputDeviceChanged(int id) { onInputDeviceAdded(id); }
+    @Override public void onInputDeviceRemoved(int id) { deviceChange(id,false,false); }
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        devices=getSystemService(InputManager.class);
+        devices.registerInputDeviceListener(this,ui);
+        for(int id:devices.getInputDeviceIds())onInputDeviceAdded(id);
         new Thread(() -> {
             try { check(); }
             catch(Exception ignored) { android.util.Log.i("Gouzu","No verified release available"); }
@@ -119,6 +138,7 @@ public final class StoryActivity extends NativeActivity {
     }
     @Override protected void onDestroy(){
         ui.removeCallbacksAndMessages(null);
+        if(devices!=null)devices.unregisterInputDeviceListener(this);
         super.onDestroy();
     }
 }

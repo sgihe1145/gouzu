@@ -14,27 +14,49 @@ void control_action(int arg){
 #ifndef __ANDROID__
         g.editMode=1;
 #endif
+        if(g.input.last==Device::Pad)g.editMode=3;
+        if(g.input.last==Device::Mouse)g.editMode=4;
         std::fill_n(g.keyDown,K_COUNT,false);
         std::fill_n(g.keyPressed,K_COUNT,false);
     }else if(!g.editMode)return;
-    else if(arg==1||arg==2)g.editMode=arg;
+    else if(arg==1||arg==2||arg==7||arg==8)g.editMode=arg>2?arg-4:arg;
+    else if(arg>=40&&arg<40+DA_COUNT&&g.editMode>=3){
+        int count=g.binding>=0?DA_COUNT:g.editMode==3?DA_COUNT:MOUSE_COUNT;
+        int id=arg-40;
+        if(id>=count)return;
+        int* map=g.editMode==3?g.draft.buttons:g.draft.mouse;
+        if(g.binding<0){
+            g.binding=id;
+            g.input.cursor=map[id];
+        }else{
+            int n=g.editMode==3?DA_COUNT:MOUSE_COUNT;
+            for(int i=0;i<n;i++)if(map[i]==id){map[i]=map[g.binding];break;}
+            map[g.binding]=id;
+            g.input.cursor=g.binding;
+            g.binding=-1;
+        }
+        return;
+    }
     else if(arg==3||arg==4){
         if(arg==3){g.save.controls=g.draft;write_save(g.save);}
         g.editMode=0;
     }else if(arg==5){
         if(g.editMode==1)std::copy_n(KEY_DEFAULT,BIND_COUNT,g.draft.keys);
-        else std::copy_n(Controls().pad,7,g.draft.pad);
+        else if(g.editMode==2)std::copy_n(Controls().pad,7,g.draft.pad);
+        else if(g.editMode==3)std::copy_n(Controls().buttons,DA_COUNT,g.draft.buttons);
+        else std::copy_n(Controls().mouse,MOUSE_COUNT,g.draft.mouse);
     }else if(arg==6 && g.editMode==2 && g.binding>=0 && g.binding<7){
         Controls next=g.draft;
         next.pad[g.binding]={int(g.mouseX),int(g.mouseY)};
         if(!next.validPad()){g.padError=true;return;}
         g.draft=next;
-    }else if(arg>=10 && arg<10+(g.editMode==1?BIND_COUNT:7)){
+    }else if(g.editMode<3 && arg>=10 && arg<10+(g.editMode==1?BIND_COUNT:7)){
         g.binding=g.binding==arg-10?-1:arg-10;g.padError=false;return;
     }
-    g.binding=-1;g.padError=false;
+    g.input.cursor=0;g.binding=-1;g.padError=false;
 }
 bool bind_input(int code,bool down){
+    if(down)g.input.last=Device::Keys;
     if(g.editMode){
         if(!down)return true;
         if(code==27){control_action(4);return true;}

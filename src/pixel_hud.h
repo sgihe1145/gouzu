@@ -76,16 +76,16 @@ static void draw_controls(cairo_t* c,double time){
     auto& h=g.heroes[g.active];
     uint32_t co=lighter(HEROES[g.active].color,.34f);
     auto* pad=g.save.controls.pad;
-    pixel::button(c,0,pad[0].x,pad[0].y,57,0,1,pixel::gold,key_name(K_ATTACK).c_str(),HA_BASIC,0,0);
+    pixel::button(c,0,pad[0].x,pad[0].y,57,0,1,pixel::gold,action_prompt(K_ATTACK).c_str(),HA_BASIC,0,0);
 
     for(int j=0;j<3;++j){
         bool recast=j==0&&((g.active==H_CSJ&&g.story.recastT>0)||
             (g.active==H_LJZ&&g.story.bladeT>0&&!g.story.bladeReturning));
         if(recast)glow_radial(c,pad[j+1].x,pad[j+1].y,62,0x1affac,.72f+.18f*sinf(time*25));
-        pixel::button(c,j+3,pad[j+1].x,pad[j+1].y,39,recast?0:h.cd[j],h.cdMax[j],recast?pixel::gold:co,key_name(K_S1+j).c_str(),HA_SKILL,j,j+1);
+        pixel::button(c,j+3,pad[j+1].x,pad[j+1].y,39,recast?0:h.cd[j],h.cdMax[j],recast?pixel::gold:co,action_prompt(K_S1+j).c_str(),HA_SKILL,j,j+1);
     }
-    pixel::button(c,1,pad[4].x,pad[4].y,41,0,1,g.redQteActive?0xff8861:g.stamina>=DODGE_COST?pixel::cyan:0x677589,g.stamina>=DODGE_COST?u8"闪避":u8"力竭",HA_DODGE,0,4);
-    if(can_summon_liu())pixel::button(c,6,pad[5].x,pad[5].y,35,g.liuSummonCd,24,pixel::gold,key_name(K_SUMMON).c_str(),HA_SUMMON_LIU,0,6);
+    pixel::button(c,1,pad[4].x,pad[4].y,41,0,1,g.redQteActive?0xff8861:g.stamina>=DODGE_COST?pixel::cyan:0x677589,g.stamina>=DODGE_COST?(g.input.last==Device::Pad||g.input.last==Device::Mouse?action_prompt(K_DODGE).c_str():u8"闪避"):u8"力竭",HA_DODGE,0,4);
+    if(can_summon_liu())pixel::button(c,6,pad[5].x,pad[5].y,35,g.liuSummonCd,24,pixel::gold,action_prompt(K_SUMMON).c_str(),HA_SUMMON_LIU,0,6);
 }
 static void draw_roster_popup(cairo_t* c,double time){
     if(!g.rosterOpen)return;
@@ -95,7 +95,7 @@ static void draw_roster_popup(cairo_t* c,double time){
     int cols=std::min(3,n),rows=(n+cols-1)/cols;
     float left=640-182*cols,top=382-84*rows;
     draw_text(c,u8"切换出战",left,top-73,31,pixel::paper,1,800);
-    draw_text(c,u8"全队共享生命     /     Esc 返回",1280-left-14,top-53,16,pixel::gold,1,500,2);
+    draw_text(c,g.input.last==Device::Pad?u8"A 确认    B 返回":u8"全队共享生命     /     Esc 返回",1280-left-14,top-53,16,pixel::gold,1,500,2);
     for(int i=0;i<n;i++){
         int id=g.roster[i];
         const HeroDef& h=HEROES[id];
@@ -103,6 +103,7 @@ static void draw_roster_popup(cairo_t* c,double time){
         bool active=id==g.active,usable=hero_usable(id);
         uint32_t co=active?pixel::gold:h.color;
         ui_panel(c,x,y,344,145,.97f,co,16);
+        if(g.input.last==Device::Pad&&i==g.input.roster)rect_o(c,x-3,y-3,350,151,pixel::cyan,4);
         pixel::portrait(c,id,x+6,y+5,134,co,usable?1:.5f);
         draw_text(c,h.name,x+152,y+24,24,pixel::paper,1,700);
         draw_text(c,h.role,x+152,y+62,14,h.color2,.9f,500);
@@ -219,7 +220,7 @@ static void pixelStatus(cairo_t* c,float t){
                 }
             }else if(cue.input!='-'){
                 rect_o(c,504,84,28,28,color,2);
-                draw_text(c,key_name(key),518,86,15,paper,1,700,1);
+                draw_text(c,action_prompt(key),518,88,12,paper,1,700,1);
             }else{
                 for(int j=0;j<3;j++)kite(c,510+j*9,98,2,sinf(t*10-j)>0?gold:color);
             }

@@ -7,7 +7,37 @@ static constexpr char KEY_DEFAULT[]="ADWSJUIO QLFBP123456789";
 constexpr int BIND_COUNT=sizeof(KEY_DEFAULT)-1;
 static_assert(sizeof(BIND_KEYS)/sizeof(int)==BIND_COUNT);
 struct TouchPoint{int x,y;};
+// Slots are physical controls. Values are DeviceAction IDs, stable on disk.
+// The same action cannot occupy two slots on the same device.
+enum DeviceAction {DA_USE,DA_DODGE,DA_ATTACK,DA_SKILL,DA_SWAP,DA_LINK,
+                   DA_SUPPORT,DA_ULT,DA_ROSTER,DA_HUD,DA_COUNT};
+constexpr int DEVICE_KEY[DA_COUNT]={K_INTERACT,K_DODGE,K_ATTACK,K_S1,K_QUICK_SWAP,
+                                  K_S2,K_SUMMON,K_S3,K_COUNT,K_TOGGLE_BTN};
+constexpr const char* DEVICE_NAME[DA_COUNT]={u8"互动",u8"闪避",u8"普攻",u8"第一技能",u8"快切",
+    u8"连携",u8"支援",u8"大招",u8"选择队员",u8"屏幕按键"};
+constexpr const char* PAD_NAME[]={"A","B","X","Y","LB","RB","LT","RT","L3","R3"};
+constexpr const char* MOUSE_NAME[]={u8"左键",u8"右键",u8"中键",u8"侧后",u8"侧前",u8"上滚",u8"下滚"};
+constexpr int MOUSE_COUNT=7;
+enum class Device {Keys,Pad,Mouse,Touch};
+struct DeviceState {
+    Device last=Device::Keys;
+    bool connected=false,padHeld[16]{},mouseHeld[MOUSE_COUNT]{};
+    float lx=0,ly=0,rx=0,ry=0;
+    bool padAttack=false,mouseAttack=false,mouseAim=false;
+    int cursor=0,roster=0,stickDir=-1;
+    float repeat=0;
+};
 struct Controls {
+    int buttons[DA_COUNT]={DA_USE,DA_DODGE,DA_ATTACK,DA_SKILL,DA_SWAP,DA_LINK,DA_SUPPORT,DA_ULT,DA_ROSTER,DA_HUD};
+    int mouse[MOUSE_COUNT]={DA_ATTACK,DA_DODGE,DA_LINK,DA_SKILL,DA_ULT,DA_SWAP,DA_SUPPORT};
+    template<int N> static bool validMap(const int (&map)[N]){
+        bool seen[DA_COUNT]{};
+        for(int id:map){
+            if(id<0||id>=DA_COUNT||seen[id])return false;
+            seen[id]=true;
+        }
+        return true;
+    }
     char keys[BIND_COUNT+1]="ADWSJUIO QLFBP123456789";
     TouchPoint pad[7]={{1167,602},{1036,635},{1069,526},{1171,466},{922,630},{960,500},{1171,370}};
     bool validPad()const{
@@ -41,3 +71,15 @@ struct Controls {
 std::string key_name(int action);
 bool bind_input(int code,bool down);
 void control_action(int arg);
+
+// Controller indices are shared by the SDL and Android adapters.
+// Face buttons A/B/X/Y, LB/RB/LT/RT, L3/R3, Start/Select, Up/Down/Left/Right.
+void gamepad_button(int index,bool down);
+void gamepad_axes(float lx,float ly,float rx,float ry);
+void gamepad_connected(bool connected);
+void mouse_move(float x,float y);
+void mouse_button(int index,bool down,float x,float y);
+void release_inputs();
+void touch_used();
+std::string action_prompt(int key);
+bool device_aim(float& x,float& y);

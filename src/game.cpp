@@ -416,7 +416,18 @@ void load_save(SaveData& s) {
         auto eq = line.find('='); if (eq == std::string::npos) continue;
         std::string k = line.substr(0, eq), v = line.substr(eq + 1);
         int iv = atoi(v.c_str());
-        if(k=="keymap" && v.size()==BIND_COUNT){
+        if(k=="controller"||k=="mouse"){
+            std::istringstream stream(v);
+            Controls next;
+            auto load=[&](auto& slots,auto& dest){
+                for(int& value:slots)if(!(stream>>value))return;
+                std::string extra;
+                if(!(stream>>extra)&&Controls::validMap(slots))
+                    std::copy_n(slots,sizeof(slots)/sizeof(int),dest);
+            };
+            if(k=="controller")load(next.buttons,s.controls.buttons);
+            else load(next.mouse,s.controls.mouse);
+        }else if(k=="keymap" && v.size()==BIND_COUNT){
             std::copy_n(v.data(),BIND_COUNT,s.controls.keys);
             if(!s.controls.validKeys())std::copy_n(KEY_DEFAULT,BIND_COUNT,s.controls.keys);
         }else if(k=="layout"){
@@ -500,6 +511,11 @@ void write_save(const SaveData& s) {
         << "accOwned=" << (unsigned long)s.accOwned << "\n" << "claimedChests=" << (unsigned long long)s.claimedChests << "\n"
         << "equip0=" << s.equipSlots[0] << "\n" << "equip1=" << s.equipSlots[1] << "\n" << "equip2=" << s.equipSlots[2] << "\n";
     for (int i = 0; i < TAL_COUNT; i++) out << "talent" << i << "=" << s.talentLv[i] << "\n";
+    out<<"controller=";
+    for(int id:s.controls.buttons)out<<id<<" ";
+    out<<"\nmouse=";
+    for(int id:s.controls.mouse)out<<id<<" ";
+    out<<"\n";
     out<<"keymap="<<s.controls.keys<<"\nlayout=";
     for(auto p:s.controls.pad)out<<p.x<<" "<<p.y<<" ";
     out<<"\n";
@@ -959,6 +975,7 @@ void finish_stage() {
 
 // ============================ 交互动作 ============================
 #include "control_logic.h"
+#include "device_logic.h"
 void trigger_action(HitAction a, int arg) {
     if(a==HA_BIND){control_action(arg);return;}
     if(g.editMode)return;
@@ -1107,6 +1124,7 @@ void trigger_action(HitAction a, int arg) {
             break;
         case HA_ROSTER_OPEN:
             if (g.state == GS_PLAY && !g.comboSelecting && !g.comboAnimating) {
+                g.input.roster=g.activeSlot;
                 g.rosterOpen = true; g.joyX = 0.0f; g.joyY = 0.0f; g.joyHeld = false; g.pressFx[5] = 1.0f;
             }
             break;
@@ -1426,6 +1444,7 @@ static bool roll_crit(int hero) {
     return frand() < c;
 }
 static void aim_dir(float& dx, float& dy) {
+    if(device_aim(dx,dy))return;
     Enemy* t = nearest_enemy(g.playerX, g.playerY, 600.0f);
     if (t) { dx = t->x - g.playerX; dy = (t->y - g.playerY) * 1.2f; }
     else { dx = (float)g.playerFacing; dy = 0.0f; }
@@ -1444,8 +1463,8 @@ static float segment_dist(float px, float py, float ax, float ay, float bx, floa
 // or behind cover if they were not steering when they changed heroes.
 static void entry_dodge(){
     if(g.state!=GS_PLAY||g.route.walkIn||g.beatClearPending)return;
-    float dx=float(g.keyDown[K_RIGHT])-g.keyDown[K_LEFT]+g.joyX;
-    float dy=float(g.keyDown[K_DOWN])-g.keyDown[K_UP]+g.joyY;
+    float dx=float(g.keyDown[K_RIGHT])-g.keyDown[K_LEFT]+g.joyX+pad_move_x();
+    float dy=float(g.keyDown[K_DOWN])-g.keyDown[K_UP]+g.joyY+pad_move_y();
     float len=std::hypot(dx,dy);
     float speed=len>.18f?345.f/len:0;
     g.dodgeVX=dx*speed;g.dodgeVY=dy*speed*.72f;
@@ -1612,9 +1631,11 @@ void take_damage(float dmg, float srcX, bool ignoreIframe) {
 // ============================ 普攻 / 闪避 ============================
 static void melee_swing(float range, float dmg, int color, float knock, bool burn, int hero) {
     float dx, dy;
-    Enemy* t = nearest_enemy(g.playerX, g.playerY, range + 45.0f);
-    if (t) { dx = t->x - g.playerX; dy = (t->y - g.playerY) * 1.2f; }
-    else { dx = (float)g.playerFacing; dy = 0.0f; }
+    if(!device_aim(dx,dy)){
+        Enemy* t = nearest_enemy(g.playerX, g.playerY, range + 45.0f);
+        if (t) { dx = t->x - g.playerX; dy = (t->y - g.playerY) * 1.2f; }
+        else { dx = (float)g.playerFacing; dy = 0.0f; }
+    }
     float len = sqrtf(dx * dx + dy * dy); if (len < 0.001f) { dx = (float)g.playerFacing; dy = 0; len = 1; }
     dx /= len; dy /= len;
     if (fabsf(dx) > 0.15f) g.playerFacing = dx >= 0 ? 1 : -1;
@@ -1761,8 +1782,8 @@ void basic_attack() {
 void do_dodge() {
     if (g.state != GS_PLAY) return;
     if (g.stamina<DODGE_COST || g.dodging || cur_hero().hp <= 0.0f) return;
-    float ix = ((g.keyDown[K_RIGHT] ? 1.0f : 0.0f) - (g.keyDown[K_LEFT] ? 1.0f : 0.0f)) + g.joyX;
-    float iy = ((g.keyDown[K_DOWN] ? 1.0f : 0.0f) - (g.keyDown[K_UP] ? 1.0f : 0.0f)) + g.joyY;
+    float ix = ((g.keyDown[K_RIGHT] ? 1.0f : 0.0f) - (g.keyDown[K_LEFT] ? 1.0f : 0.0f)) + g.joyX+pad_move_x();
+    float iy = ((g.keyDown[K_DOWN] ? 1.0f : 0.0f) - (g.keyDown[K_UP] ? 1.0f : 0.0f)) + g.joyY+pad_move_y();
     if (g.autoBot && fabsf(ix) + fabsf(iy) < 0.1f) { ix = -1.0f; iy = 0.0f; }
     float len = sqrtf(ix * ix + iy * iy);
     if (len < 0.15f) { ix = (float)(-g.playerFacing); iy = 0.0f; len = 1.0f; }
@@ -4896,8 +4917,8 @@ void update_play(float dt) {
     if(g.route.walkIn){
         g.route.voiceT=std::max(0.f,g.route.voiceT-dt);
         g.quickCd=std::max(0.f,g.quickCd-dt);
-        float x=float(g.keyDown[K_RIGHT])-float(g.keyDown[K_LEFT])+g.joyX;
-        float y=float(g.keyDown[K_DOWN])-float(g.keyDown[K_UP])+g.joyY;
+        float x=float(g.keyDown[K_RIGHT])-float(g.keyDown[K_LEFT])+g.joyX+pad_move_x();
+        float y=float(g.keyDown[K_DOWN])-float(g.keyDown[K_UP])+g.joyY+pad_move_y();
         if(g.autoBot){x=1;y=0;}
         float speed=HEROES[g.active].speed*dt/std::max(1.f,hypotf(x,y));
         g.playerX=clampX(g.playerX+x*speed);
@@ -4937,11 +4958,11 @@ void update_play(float dt) {
         }
     }
     if (g.autoBot) run_auto_bot(dt);
-    if (g.keyDown[K_ATTACK] && cur_hero().atkCd <= 0.0f) basic_attack();
+    if ((g.keyDown[K_ATTACK] || g.input.padAttack || g.input.mouseAttack) && cur_hero().atkCd <= 0.0f) basic_attack();
     update_tutorial_step(dt);
     // 移动输入
-    float ix = ((g.keyDown[K_RIGHT] ? 1.0f : 0.0f) - (g.keyDown[K_LEFT] ? 1.0f : 0.0f)) + g.joyX;
-    float iy = ((g.keyDown[K_DOWN] ? 1.0f : 0.0f) - (g.keyDown[K_UP] ? 1.0f : 0.0f)) + g.joyY;
+    float ix = ((g.keyDown[K_RIGHT] ? 1.0f : 0.0f) - (g.keyDown[K_LEFT] ? 1.0f : 0.0f)) + g.joyX+pad_move_x();
+    float iy = ((g.keyDown[K_DOWN] ? 1.0f : 0.0f) - (g.keyDown[K_UP] ? 1.0f : 0.0f)) + g.joyY+pad_move_y();
     ix = clampf(ix, -1.0f, 1.0f); iy = clampf(iy, -1.0f, 1.0f);
     float ilen = sqrtf(ix * ix + iy * iy);
     if (ilen > 1.0f) { ix /= ilen; iy /= ilen; ilen = 1.0f; }
@@ -4987,8 +5008,12 @@ void update_play(float dt) {
             if (frand() < dt * 26.0f) add_ghost(oldPX, oldPY, g.active, 0.22f, 0.34f, g.playerFacing);
         }
         if (g.state == GS_PLAY) {
-            // 若有目标，静止时保持面向最近敌人
-            if (!g.playerMoving) {
+            // Strafe independently. Movement and auto-facing must not undo
+            // the direction used by a manually aimed swing this frame.
+            float aimX,aimY;
+            if (device_aim(aimX,aimY)) {
+                if (fabsf(aimX)>.15f) g.playerFacing=aimX>0?1:-1;
+            } else if (!g.playerMoving) {
                 Enemy* t = nearest_enemy(g.playerX, g.playerY, 400.0f);
                 if (t && fabsf(t->x - g.playerX) > 4.0f) g.playerFacing = t->x >= g.playerX ? 1 : -1;
             }
@@ -5293,6 +5318,8 @@ void run_auto_bot(float dt) {
 }
 
 void update_game(float dt) {
+    const auto previousState=g.state;
+    device_frame(std::min(.05f,dt));
     if(g.editMode){
         if(g.keyPressed[K_CANCEL])control_action(4);
         return;
@@ -5317,11 +5344,16 @@ void update_game(float dt) {
         case GS_PLAY: update_play(simDt); break;
         case GS_DIALOGUE: update_dialogue(realDt); break;
         case GS_FX: update_fx(realDt); break;
-        case GS_CG: update_cg(realDt); break;
-        case GS_CHEST: update_chest(realDt); break;
+        case GS_CG: update_cg(realDt); if(g.state==GS_CG)update_menu(0); break;
+        case GS_CHEST: update_chest(realDt); if(g.state==GS_CHEST)update_menu(0); break;
         case GS_EQUIP: update_equip(realDt); update_menu(realDt); break;
         default: update_menu(realDt); break;
     }
+    if(g.state!=previousState)g.hits.clear();
+    if(g.state!=GS_PLAY||g.rosterOpen){
+        g.input.padAttack=g.input.mouseAttack=false;
+    }
+    g.input.mouseAim=false;
     // 黑场淡入（连续剧情切场与开场用）
     if (g.state == GS_CLEAR) g.fadeBlack = 0.0f;
     else g.fadeBlack = std::max(0.0f, g.fadeBlack - realDt * 2.4f);

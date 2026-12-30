@@ -15,6 +15,7 @@
 #include <string>
 #include <vector>
 #include <mutex>
+#include <map>
 #include <thread>
 #include <atomic>
 #include <unistd.h>
@@ -99,9 +100,7 @@ static uint8_t* g_rgbaBuf = nullptr;
 static float g_vpX = 0, g_vpY = 0, g_vpW = 1280, g_vpH = 720; // 设计坐标映射参考的视口（屏幕像素）
 static int g_screenW = 1, g_screenH = 1;
 
-struct TouchMsg { int action; int index; int pointerId; float x, y; };
-static std::vector<TouchMsg> g_touchMsgs;
-static std::vector<int> g_keyMsgs;
+struct TouchMsg { int action; int pointerId; float x, y; };
 static std::atomic<bool> titleReady{false};
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_gouzu_chenxi_story_StoryActivity_titleReady(JNIEnv*,jclass) {
@@ -196,6 +195,7 @@ static void handle_touch(const TouchMsg& m) {
     int pid = m.pointerId;
     if (act == AMOTION_EVENT_ACTION_DOWN || act == AMOTION_EVENT_ACTION_POINTER_DOWN) {
         if (!inside) return;
+        touch_used();
         if (g.state == GS_PLAY && !g.rosterOpen && !g.comboSelecting && !g.comboAnimating && g.save.screenButtons && g_joyId < 0 && dx < 560.0f && dy > 230.0f) {
             g_joyId = pid; touch_joystick_begin(dx, dy);
         } else {
@@ -212,13 +212,35 @@ static void handle_touch(const TouchMsg& m) {
         if (pid >= 0 && pid < 16) g_holdBasic[pid] = false;
     }
 }
+#include "android_input.h"
+
+using android_input::Kind;
+using android_input::Event;
+
+// InputManager and the NativeActivity input queue run on the main looper.
+// Keep a device catalogue there so a D-pad key with source KEYBOARD can
+// still be distinguished from an actual keyboard arrow.
+static std::map<int,bool> g_padDevices;
+extern "C" JNIEXPORT void JNICALL
+Java_com_gouzu_chenxi_story_StoryActivity_deviceChange(JNIEnv*,jclass,jint id,jboolean pad,jboolean useRx){
+    if(pad)g_padDevices[id]=useRx;
+    else g_padDevices.erase(id);
+    std::lock_guard<std::mutex> lk(g_inMtx);
+    android_input::messages.push_back({pad?Kind::Added:Kind::Removed,id});
+}
 static void process_input_messages() {
-    std::vector<TouchMsg> tm; std::vector<int> km;
-    { std::lock_guard<std::mutex> lk(g_inMtx); tm.swap(g_touchMsgs); km.swap(g_keyMsgs); }
-    for (auto& m : tm) handle_touch(m);
-    for (int raw:km){
-        bool down=raw>0;
-        int kc=std::abs(raw);
+    std::vector<Event> batch;
+    { std::lock_guard<std::mutex> lk(g_inMtx); batch.swap(android_input::messages); }
+    for(const auto& m:batch){
+        switch(m.kind){
+            case Kind::Touch:handle_touch({m.action,m.code,m.x,m.y});continue;
+            case Kind::Added:case Kind::Removed:android_input::device(m);continue;
+            case Kind::PadMotion:case Kind::PadKey:android_input::pad(m);continue;
+            case Kind::Mouse:case Kind::MouseKey:android_input::mouse(m);continue;
+            case Kind::Key:break;
+        }
+        bool down=m.action==AKEY_EVENT_ACTION_DOWN;
+        int kc=m.code;
         if(kc==AKEYCODE_BACK || kc==AKEYCODE_ESCAPE){
             if(!down)continue;
             if(g.editMode)control_action(4);
@@ -245,38 +267,58 @@ static int32_t input_looper_cb(int fd, int events, void* data) {
     AInputEvent* ev = nullptr;
     while (AInputQueue_getEvent(q, &ev) >= 0) {
         if (AInputQueue_preDispatchEvent(q, ev)) continue;
-        int handled = 0;
-        int32_t type = AInputEvent_getType(ev);
-        if (type == AINPUT_EVENT_TYPE_MOTION) {
-            int32_t action = AMotionEvent_getAction(ev);
-            int32_t masked = action & AMOTION_EVENT_ACTION_MASK;
-            size_t count = AMotionEvent_getPointerCount(ev);
-            if (masked == AMOTION_EVENT_ACTION_MOVE) {
-                std::lock_guard<std::mutex> lk(g_inMtx);
-                for (size_t i = 0; i < count; i++) {
-                    TouchMsg m; m.action = masked; m.index = (int)i; m.pointerId = AMotionEvent_getPointerId(ev, i);
-                    m.x = AMotionEvent_getX(ev, i); m.y = AMotionEvent_getY(ev, i);
-                    g_touchMsgs.push_back(m);
+        int handled=0;
+        const int device=AInputEvent_getDeviceId(ev);
+        const int source=AInputEvent_getSource(ev);
+        auto is=[source](int mask){return (source&mask)==mask;};
+        auto descriptor=g_padDevices.find(device);
+        auto send=[&](const Event& m){
+            std::lock_guard<std::mutex> lk(g_inMtx);
+            android_input::messages.push_back(m);
+        };
+        if(AInputEvent_getType(ev)==AINPUT_EVENT_TYPE_MOTION){
+            const int raw=AMotionEvent_getAction(ev);
+            const int action=raw&AMOTION_EVENT_ACTION_MASK;
+            const size_t count=AMotionEvent_getPointerCount(ev);
+            if(is(AINPUT_SOURCE_JOYSTICK)){
+                Event m{Kind::PadMotion,device,action};
+                if(count){
+                    auto axis=[ev](int a){return AMotionEvent_getAxisValue(ev,a,0);};
+                    bool useRx=descriptor!=g_padDevices.end() && descriptor->second;
+                    m.x=axis(AMOTION_EVENT_AXIS_X);m.y=axis(AMOTION_EVENT_AXIS_Y);
+                    m.rx=axis(useRx?AMOTION_EVENT_AXIS_RX:AMOTION_EVENT_AXIS_Z);
+                    m.ry=axis(useRx?AMOTION_EVENT_AXIS_RY:AMOTION_EVENT_AXIS_RZ);
+                    m.lt=std::max(axis(AMOTION_EVENT_AXIS_LTRIGGER),axis(AMOTION_EVENT_AXIS_BRAKE));
+                    m.rt=std::max(axis(AMOTION_EVENT_AXIS_RTRIGGER),axis(AMOTION_EVENT_AXIS_GAS));
+                    m.hatX=axis(AMOTION_EVENT_AXIS_HAT_X);m.hatY=axis(AMOTION_EVENT_AXIS_HAT_Y);
                 }
-            } else {
-                size_t idx = (masked == AMOTION_EVENT_ACTION_POINTER_DOWN || masked == AMOTION_EVENT_ACTION_POINTER_UP)
-                             ? (size_t)((action & AMOTION_EVENT_ACTION_POINTER_INDEX_MASK) >> AMOTION_EVENT_ACTION_POINTER_INDEX_SHIFT) : 0;
-                if (idx >= count) idx = 0;
-                TouchMsg m; m.action = masked; m.index = (int)idx; m.pointerId = AMotionEvent_getPointerId(ev, idx);
-                m.x = AMotionEvent_getX(ev, idx); m.y = AMotionEvent_getY(ev, idx);
-                std::lock_guard<std::mutex> lk(g_inMtx); g_touchMsgs.push_back(m);
+                send(m);handled=1;
+            }else if(is(AINPUT_SOURCE_MOUSE)){
+                Event m{Kind::Mouse,device,action,AMotionEvent_getButtonState(ev)};
+                if(count){
+                    m.x=AMotionEvent_getX(ev,0);m.y=AMotionEvent_getY(ev,0);
+                    if(action==AMOTION_EVENT_ACTION_SCROLL)m.scroll=AMotionEvent_getAxisValue(ev,AMOTION_EVENT_AXIS_VSCROLL,0);
+                }
+                send(m);handled=1;
+            }else if(is(AINPUT_SOURCE_TOUCHSCREEN)||is(AINPUT_SOURCE_STYLUS)){
+                size_t first=(raw&AMOTION_EVENT_ACTION_POINTER_INDEX_MASK)>>AMOTION_EVENT_ACTION_POINTER_INDEX_SHIFT;
+                const bool all=action==AMOTION_EVENT_ACTION_MOVE||action==AMOTION_EVENT_ACTION_CANCEL;
+                for(size_t i=all?0:first;i<count && (all||i==first);i++)
+                    send({Kind::Touch,device,action,AMotionEvent_getPointerId(ev,i),AMotionEvent_getX(ev,i),AMotionEvent_getY(ev,i)});
+                handled=1;
             }
-            handled = 1;
-        } else if (type == AINPUT_EVENT_TYPE_KEY) {
-            int32_t kc = AKeyEvent_getKeyCode(ev);
-            int32_t act = AKeyEvent_getAction(ev);
-            if(android_binding(kc)||kc==AKEYCODE_BACK||kc==AKEYCODE_ESCAPE||
+        }else if(AInputEvent_getType(ev)==AINPUT_EVENT_TYPE_KEY){
+            int kc=AKeyEvent_getKeyCode(ev),act=AKeyEvent_getAction(ev);
+            int pad=android_input::pad_key(kc,descriptor!=g_padDevices.end()||is(AINPUT_SOURCE_GAMEPAD)||is(AINPUT_SOURCE_JOYSTICK));
+            bool side=is(AINPUT_SOURCE_MOUSE)&&(kc==AKEYCODE_BACK||kc==AKEYCODE_FORWARD);
+            if(pad>=0||side||android_binding(kc)||kc==AKEYCODE_BACK||kc==AKEYCODE_ESCAPE||
                  kc==AKEYCODE_ENTER||kc==AKEYCODE_TAB||kc==AKEYCODE_SHIFT_LEFT||
                  kc==AKEYCODE_SHIFT_RIGHT||(kc>=AKEYCODE_DPAD_UP&&kc<=AKEYCODE_DPAD_CENTER)){
                 handled=1;
                 if(act==AKEY_EVENT_ACTION_UP || (act==AKEY_EVENT_ACTION_DOWN && !AKeyEvent_getRepeatCount(ev))){
-                    std::lock_guard<std::mutex> lk(g_inMtx);
-                    g_keyMsgs.push_back(act==AKEY_EVENT_ACTION_DOWN?kc:-kc);
+                    if(side)send({Kind::MouseKey,device,act,kc==AKEYCODE_BACK?3:4});
+                    else if(pad>=0)send({Kind::PadKey,device,act,pad});
+                    else send({Kind::Key,device,act,kc});
                 }
             }
         }
@@ -454,13 +496,25 @@ static void render_thread_main() {
 
 // ============================ NativeActivity 生命周期 ============================
 static void cb_onStart(ANativeActivity* a) { (void)a; ALOGI("onStart"); }
-static void save_progress_locked() {
-    // 清空可能卡住的触控状态，避免切回前台后摇杆/普攻一直按住
-    { std::lock_guard<std::mutex> ilk(g_inMtx); g_touchMsgs.clear(); g_keyMsgs.clear(); }
-    g_joyId = -1; for (int i = 0; i < 16; i++) g_holdBasic[i] = false;
+static void clear_inputs_locked(){
+    // Keep hotplug changes even if a controller was removed in the background.
+    {
+        std::lock_guard<std::mutex> lk(g_inMtx);
+        auto& q=android_input::messages;
+        q.erase(std::remove_if(q.begin(),q.end(),[](const Event& e){
+            return e.kind!=Kind::Added && e.kind!=Kind::Removed;
+        }),q.end());
+    }
+    android_input::buttons=android_input::axes=android_input::mouseMask=android_input::mouseKeys=0;
+    android_input::wheel=0;
+    g_joyId=-1;
+    std::fill_n(g_holdBasic,16,false);
+    g.joyHeld=false; g.joyX=g.joyY=0;
+    release_inputs();
+}
+static void save_progress_locked(){
     std::lock_guard<std::mutex> lk(g_frameMtx);
-    g.joyHeld = false; g.joyX = 0.0f; g.joyY = 0.0f;
-    std::fill_n(g.keyDown,K_COUNT,false);
+    clear_inputs_locked();
     game_save_checkpoint();
 }
 static void cb_onResume(ANativeActivity* a) {
@@ -484,7 +538,12 @@ static void cb_onStop(ANativeActivity* a) {
     ALOGI("onStop: progress checkpoint saved");
 }
 static void* cb_onSave(ANativeActivity* a, size_t* len) { (void)a; if (len) *len = 0; return nullptr; }
-static void cb_onWindowFocus(ANativeActivity* a, int f) { (void)a; (void)f; }
+static void cb_onWindowFocus(ANativeActivity*, int f) {
+    if(!f){
+        std::lock_guard<std::mutex> lk(g_frameMtx);
+        clear_inputs_locked();
+    }
+}
 static void cb_onWindowCreated(ANativeActivity* a, ANativeWindow* w) {
     (void)a; ANativeWindow_acquire(w);
     std::lock_guard<std::mutex> lk(g_frameMtx); g_window = w; g_winGen++;
@@ -512,8 +571,8 @@ static void cb_onInputDestroyed(ANativeActivity* a, AInputQueue* q) {
     (void)a;
     if (q) AInputQueue_detachLooper(q);
     g_inputQueue = nullptr;
-    { std::lock_guard<std::mutex> lk(g_inMtx); g_touchMsgs.clear(); g_keyMsgs.clear(); }
-    g_joyId = -1; g.joyHeld = false; g.joyX = 0; g.joyY = 0; for (int i = 0; i < 16; i++) g_holdBasic[i] = false;
+    std::lock_guard<std::mutex> lk(g_frameMtx);
+    clear_inputs_locked();
 }
 static void cb_onConfiguration(ANativeActivity* a) { (void)a; }
 static void cb_onLowMemory(ANativeActivity* a) { (void)a; }
@@ -525,6 +584,10 @@ static void cb_onDestroy(ANativeActivity* a) {
     save_progress_locked();
     g_running.store(false);
     if (g_renderThread.joinable()) g_renderThread.join();
+    android_input::controllers.clear();
+    android_input::padId=android_input::mouseId=-1;
+    g_padDevices.clear();
+    android_input::messages.clear();
     audio_shutdown();
     invalidate_bg_cache();
 }

@@ -16,6 +16,10 @@
 static int setenv(const char* name, const char* value, int overwrite) { (void)overwrite; return _putenv_s(name, value); }
 #endif
 
+#include "desktop_input.h"
+static desktop_input::Controller desktopPad;
+static double wheelFraction=0;
+static guint32 lastWheel=0;
 static GtkWidget* g_window = nullptr;
 static GtkWidget* g_area = nullptr;
 static gint64 g_lastTick = 0;
@@ -46,37 +50,67 @@ static void dispatch_click(double dx, double dy) {
     }
     // 标题/菜单空白点击不处理
 }
-static void update_joystick(double dx, double dy) {
-    touch_joystick_update((float)dx, (float)dy);
+static bool touchscreen(GdkEvent* event){
+    GdkDevice* source=gdk_event_get_source_device(event);
+    return source&&gdk_device_get_source(source)==GDK_SOURCE_TOUCHSCREEN;
 }
-static gboolean on_button_press(GtkWidget* widget, GdkEventButton* ev, gpointer data) {
-    (void)widget; (void)data;
-    if (ev->type != GDK_BUTTON_PRESS) return FALSE;
-    double scale = 1.0, dx = 0, dy = 0;
-    widget_to_design(ev->x, ev->y, dx, dy, scale);
-    g.mouseX = (float)dx; g.mouseY = (float)dy;
-    if (!in_design(dx, dy)) return TRUE;
-    if (ev->button == 1) {
-        // 战斗中的虚拟摇杆区域（左下方）
-        if (g.state == GS_PLAY && !g.rosterOpen && !g.comboSelecting && !g.comboAnimating && g.save.screenButtons && dx < 560.0 && dy > 230.0) {
-            g.joyActive = true; touch_joystick_begin((float)dx, (float)dy); return TRUE;
+static gboolean on_mouse_button(GtkWidget*, GdkEventButton* ev, gpointer){
+    if(ev->type!=GDK_BUTTON_PRESS&&ev->type!=GDK_BUTTON_RELEASE)return TRUE;
+    bool down=ev->type==GDK_BUTTON_PRESS;
+    double scale,dx,dy;
+    widget_to_design(ev->x,ev->y,dx,dy,scale);
+    // Always deliver releases, even when a drag ends outside the letterbox.
+    if(down&&!in_design(dx,dy))return TRUE;
+    if(ev->button==1&&touchscreen(reinterpret_cast<GdkEvent*>(ev))){
+        if(down){
+            touch_used();
+            g.mouseX=dx;g.mouseY=dy;
+            if(g.state==GS_PLAY&&!g.rosterOpen&&!g.comboSelecting&&!g.comboAnimating&&
+               g.save.screenButtons&&dx<560&&dy>230){
+                g.joyActive=true;
+                touch_joystick_begin(dx,dy);
+            }else dispatch_click(dx,dy);
+        }else if(g.joyActive){
+            g.joyActive=false;g.joyHeld=false;g.joyX=g.joyY=0;
         }
-        dispatch_click(dx, dy);
+    }else{
+        int i=desktop_input::mouse_index(ev->button);
+        if(i>=0)mouse_button(i,down,dx,dy);
     }
     return TRUE;
 }
-static gboolean on_button_release(GtkWidget* widget, GdkEventButton* ev, gpointer data) {
-    (void)widget; (void)ev; (void)data;
-    if (g.joyActive) { g.joyActive = false; g.joyHeld = false; g.joyX = 0.0f; g.joyY = 0.0f; }
+static gboolean on_motion(GtkWidget*, GdkEventMotion* ev, gpointer){
+    double scale,dx,dy;
+    widget_to_design(ev->x,ev->y,dx,dy,scale);
+    if(touchscreen(reinterpret_cast<GdkEvent*>(ev))){
+        if(g.joyActive&&g.state==GS_PLAY)touch_joystick_update(dx,dy);
+    }else if(in_design(dx,dy))mouse_move(dx,dy);
     return TRUE;
 }
-static gboolean on_motion(GtkWidget* widget, GdkEventMotion* ev, gpointer data) {
-    (void)widget; (void)data;
-    double scale = 1.0, dx = 0, dy = 0;
-    widget_to_design(ev->x, ev->y, dx, dy, scale);
-    g.mouseX = (float)dx; g.mouseY = (float)dy;
-    if (g.joyActive && g.state == GS_PLAY) update_joystick(dx, dy);
+static gboolean on_scroll(GtkWidget*,GdkEventScroll* ev,gpointer){
+    double scale,dx,dy;
+    widget_to_design(ev->x,ev->y,dx,dy,scale);
+    if(!in_design(dx,dy))return TRUE;
+    double delta=ev->direction==GDK_SCROLL_SMOOTH?ev->delta_y:
+                 ev->direction==GDK_SCROLL_UP?-1:ev->direction==GDK_SCROLL_DOWN?1:0;
+    if(!delta)return TRUE;
+    if(ev->time-lastWheel>250||wheelFraction*delta<0)wheelFraction=0;
+    lastWheel=ev->time;
+    wheelFraction+=delta;
+    if(std::abs(wheelFraction)>=1){
+        int button=wheelFraction<0?5:6;
+        wheelFraction=std::fmod(wheelFraction,1.);
+        mouse_button(button,true,dx,dy);
+        mouse_button(button,false,dx,dy);
+    }
     return TRUE;
+}
+static gboolean on_focus_out(GtkWidget*,GdkEventFocus*,gpointer){
+    g_muteHeld=false;
+    wheelFraction=0;
+    release_inputs();
+    desktopPad.poll(false);
+    return FALSE;
 }
 
 // ============================ 键盘 ============================
@@ -149,6 +183,7 @@ static gboolean on_tick(gpointer data) {
     gint64 now = g_get_monotonic_time();
     double dt = (now - g_lastTick) / 1000000.0; g_lastTick = now;
     if (dt <= 0.0 || dt > 0.12) dt = 1.0 / 60.0;
+    desktopPad.poll(gtk_window_has_toplevel_focus(GTK_WINDOW(g_window)));
     update_game((float)dt);
     audio_sync_context();
     for (int i = 0; i < K_COUNT; i++) g.keyPressed[i] = false;
@@ -169,6 +204,7 @@ static int run_gui(int argc, char** argv) {
     gtk_init(&argc, &argv);
     register_fonts();
     game_init();
+    if(!desktopPad.init())g_warning("SDL controller initialization failed: %s",SDL_GetError());
     build_all_bg();
     audio_init();
     audio_sync_context();
@@ -179,15 +215,17 @@ static int run_gui(int argc, char** argv) {
     g_area = gtk_drawing_area_new();
     gtk_widget_set_size_request(g_area, 640, 360);
     gtk_widget_set_can_focus(g_area, TRUE);
-    gtk_widget_add_events(g_area, GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK | GDK_POINTER_MOTION_MASK | GDK_BUTTON_MOTION_MASK | GDK_KEY_PRESS_MASK | GDK_KEY_RELEASE_MASK);
+    gtk_widget_add_events(g_area, GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK | GDK_SCROLL_MASK | GDK_SMOOTH_SCROLL_MASK | GDK_POINTER_MOTION_MASK | GDK_BUTTON_MOTION_MASK | GDK_KEY_PRESS_MASK | GDK_KEY_RELEASE_MASK);
     gtk_container_add(GTK_CONTAINER(g_window), g_area);
     g_signal_connect(g_window, "delete-event", G_CALLBACK(on_delete), nullptr);
     g_signal_connect(g_window, "destroy", G_CALLBACK(on_destroy), nullptr);
+    g_signal_connect(g_window, "focus-out-event", G_CALLBACK(on_focus_out), nullptr);
+    g_signal_connect(g_area, "scroll-event", G_CALLBACK(on_scroll), nullptr);
     g_signal_connect(g_window, "key-press-event", G_CALLBACK(on_key_press), nullptr);
     g_signal_connect(g_window, "key-release-event", G_CALLBACK(on_key_release), nullptr);
     g_signal_connect(g_area, "draw", G_CALLBACK(on_draw), nullptr);
-    g_signal_connect(g_area, "button-press-event", G_CALLBACK(on_button_press), nullptr);
-    g_signal_connect(g_area, "button-release-event", G_CALLBACK(on_button_release), nullptr);
+    g_signal_connect(g_area, "button-press-event", G_CALLBACK(on_mouse_button), nullptr);
+    g_signal_connect(g_area, "button-release-event", G_CALLBACK(on_mouse_button), nullptr);
     g_signal_connect(g_area, "motion-notify-event", G_CALLBACK(on_motion), nullptr);
     gtk_widget_set_events(g_window, gtk_widget_get_events(g_window) | GDK_KEY_PRESS_MASK | GDK_KEY_RELEASE_MASK);
     gtk_widget_show_all(g_window);
@@ -200,6 +238,7 @@ static int run_gui(int argc, char** argv) {
     g_lastTick = g_get_monotonic_time();
     g_timeout_add(16, on_tick, nullptr);
     gtk_main();
+    desktopPad.shutdown();
     game_save_checkpoint();
 #ifdef _WIN32
     update35::launch();
@@ -1094,6 +1133,7 @@ static int run_uitest() {
     check("release: package digest matches standard SHA256",
         update35::checksum("abc")=="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
 #endif
+#include "device_checks.h"
     printf("UI TEST %s (pass=%d fail=%d)\n", fail == 0 ? "OK" : "FAILED", pass, fail);
     return fail == 0 ? 0 : 1;
 }

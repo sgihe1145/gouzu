@@ -618,6 +618,7 @@ struct ArenaPickup {
 };
 
 struct Game {
+    DeviceState input;
     Controls draft;
     int editMode=0,binding=-1;
     bool padError=false;

@@ -6805,7 +6805,7 @@ static void draw_hero_info_block(cairo_t* cr, float x, float y, float w, int her
         circ(cr, cx, cy + 12.0f, 13.0f, 0x0C1422, 0.95f);
         uint32_t cc = hs.cd[j] <= 0.0f ? hd.color : 0x2A3448;
         circ_o(cr, cx, cy + 12.0f, 13.0f, cc, 1.8f, 0.95f);
-        auto key=key_name(K_S1+j);
+        auto key=action_prompt(K_S1+j);
         draw_text(cr, key, cx, cy + 3.5f, 12.0f, hs.cd[j] <= 0.0f ? 0xF4F8FF : 0x8A98AC, 1.0f, 700, 1);
         draw_text(cr, hd.skills[j].name, x + 34.0f, cy - 1.0f, 15.0f, hs.cd[j] <= 0.0f ? 0xFFF0D0 : 0xA0AABC, 1.0f, 700);
         char cdb[32]; if (hs.cd[j] > 0.0f) snprintf(cdb, sizeof(cdb), u8"冷却 %.1fs", hs.cd[j]); else snprintf(cdb, sizeof(cdb), u8"就绪 · %.0fs", hd.skills[j].cd);
@@ -6819,6 +6819,17 @@ static void draw_hero_info_block(cairo_t* cr, float x, float y, float w, int her
 #include "pixel_hud.h"
 #include "pixel_controls.h"
 static void draw_play_hud(cairo_t* cr,double time){
+    float dx,dy;
+    if(!g.rosterOpen&&!g.route.walkIn&&device_aim(dx,dy)){
+        cairo_save(cr);
+        cairo_translate(cr,160+2*(g.playerX-g.camX),2*(g.playerY-14));
+        cairo_rotate(cr,atan2f(dy/1.2f,dx));
+        for(int side:{-1,1}){
+            line(cr,48,side*9,61,0,pixel::black,6);
+            line(cr,48,side*9,61,0,pixel::gold,3);
+        }
+        cairo_restore(cr);
+    }
     pixelStatus(cr,time);
     // 互动按钮（清场后的控制台 / 撤离点，支持触屏与 F 键）
     if (g.interactPrompt && g.interactPromptKind>0) {
@@ -6827,7 +6838,7 @@ static void draw_play_hud(cairo_t* cr,double time){
         ui_panel(cr, bx, by, bw, bh, 0.90f, 0x7AD8FF, 10);
         glow_radial(cr, bx + bw * 0.5f, by + bh * 0.5f, 110, 0x45C8FF, 0.12f * pul);
         const char* lbl = g.interactPromptKind == 1 ? u8"F / 点按 · 启动控制台" : (g.interactPromptKind == 2 ? u8"F / 点按 · 进入撤离点" : u8"F / 点按 · 互动");
-        draw_text(cr, key_name(K_INTERACT)+(lbl+1), bx + bw * 0.5f, by + 14, 17.0f, 0xE8FBFF, 0.96f, 700, 1, -1, -1, true, 0.7f);
+        draw_text(cr, action_prompt(K_INTERACT)+(lbl+1), bx + bw * 0.5f, by + 14, 17.0f, 0xE8FBFF, 0.96f, 700, 1, -1, -1, true, 0.7f);
         push_hit(bx, by, bw, bh, HA_INTERACT);
     }
     draw_controls(cr, time);
@@ -7071,20 +7082,20 @@ static void draw_tutorial_overlay(cairo_t* cr, double time) {
     const int step=std::min(7,g.tutorialStep);
     std::string tips[]={
         u8"别站在包围圈里。推摇杆或按方向键，先绕出去。",
-        key_name(K_ATTACK)+u8"  普攻。贴近了再出刀，两刀蓄满风，第三刀交叉斩。",
-        key_name(K_S1)+u8"  第一技能。朝弹道放风刃，截住一发就能蓄满风。",
-        key_name(K_DODGE)+u8"  闪避。血条下三格体力，每闪耗一格，停下来就能回。",
+        action_prompt(K_ATTACK)+u8"  普攻。贴近了再出刀，两刀蓄满风，第三刀交叉斩。",
+        action_prompt(K_S1)+u8"  第一技能。朝弹道放风刃，截住一发就能蓄满风。",
+        action_prompt(K_DODGE)+u8"  闪避。血条下三格体力，每闪耗一格，停下来就能回。",
         g.redQteActive?u8"就是现在！按闪避穿过红光，慢下来的瞬间就能反击。":
                           u8"看敌人身上的红光。亮起时闪避能回血，还能免费还一招。",
-        key_name(K_S2)+u8"  连携。我们两个接力！出招后由搭档接手，双方等十五秒。",
-        key_name(K_S3)+u8"  大招。等它们排成一线再冲。换我用莱茵时，要留意生命。",
-        key_name(K_QUICK_SWAP)+u8"  快切。等四秒能再换。交接会自动闪避，不花体力。"};
+        action_prompt(K_S2)+u8"  连携。我们两个接力！出招后由搭档接手，双方等十五秒。",
+        action_prompt(K_S3)+u8"  大招。等它们排成一线再冲。换我用莱茵时，要留意生命。",
+        action_prompt(K_QUICK_SWAP)+u8"  快切。等四秒能再换。交接会自动闪避，不花体力。"};
     float y=g.redQteActive?149:93;
     ui_panel(cr,347,y,590,94,.95f,g.redQteActive?0xff9069:pixel::gold,10);
     pixel::portrait(cr,H_LYZ,353,y+11,68,pixel::gold);
     draw_text(cr,u8"李昀泽   /   "+std::to_string(step+1)+" · 8",433,y+8,16,pixel::gold,1,700);
     draw_text(cr,tips[step],433,y+35,16,pixel::paper,1,600,0,488,23);
-    draw_text(cr,u8"跳过教学",916,y+8,14,0x9fc4d4,.98f,600,2);
+    draw_text(cr,g.input.last==Device::Pad?u8"SELECT 跳过":u8"跳过教学",916,y+8,14,0x9fc4d4,.98f,600,2);
     push_hit(827,y,108,40,HA_TUTOR_SKIP);
     (void)time;
 }
@@ -7340,7 +7351,7 @@ static void draw_gameover_overlay(cairo_t* cr, double time) {
     draw_text(cr, u8"雨还没有停。", 640, 258, 18.0f, 0xFFB8A8, 0.9f, 500, 1);
     draw_text(cr, u8"当前目标：" + (g.curBeat ? g.curBeat->objective : std::string(u8"战斗")), 640, 300, 15.0f, 0xE8D8D0, 0.95f, 500, 1);
     draw_text(cr, u8"重试将从当前段落开始时的队伍状态重新出发。", 640, 326, 12.5f, 0x9AA8BA, 0.85f, 400, 1);
-    ui_menu_button(cr, 460, 378, 360, 52, u8"重试当前段落", u8"", true, HA_RETRY_BEAT, 0, "Enter", 0xFFD890, true, (float)time);
+    ui_menu_button(cr, 460, 378, 360, 52, u8"重试当前段落", u8"", true, HA_RETRY_BEAT, 0, g.input.last==Device::Pad?"A":"Enter", 0xFFD890, true, (float)time);
     ui_menu_button(cr, 500, 446, 280, 42, u8"返回标题", u8"", false, HA_BACK_TITLE, 0, "", 0xFFD890, true, (float)time);
     draw_text(cr, u8"提示：点击右上角「换人」可以更简洁地切换角色并分摊伤害。", 640, 512, 12.0f, 0x8A9AB0, 0.85f, 400, 1);
 }
@@ -7378,7 +7389,7 @@ static void draw_chapters_screen(cairo_t* cr, double time) {
     ui_menu_button(cr,71,615,162,51,u8"返回标题","",false,HA_BACK_TITLE,0);
     if(start>0)ui_menu_button(cr,936,615,120,51,u8"上一页","",false,HA_CHAPTER_PAGE,-8);
     if(start+visible<n)ui_menu_button(cr,1074,615,120,51,u8"下一页","",false,HA_CHAPTER_PAGE,8);
-    draw_text(cr,u8"W / S 选择章节     Enter 进入     Esc 返回",281,631,15,pixel::paper,.88f,500);
+    draw_text(cr,g.input.last==Device::Pad?u8"方向键选择章节     A 进入     B 返回":u8"W / S 选择章节     Enter 进入     Esc 返回",281,631,15,pixel::paper,.88f,500);
 }
 static void draw_help_screen(cairo_t* cr, double time) {
     fullscreen_backdrop(cr, SC_ABYSS, time, 0.80f, 0x04050E);
@@ -7428,7 +7439,7 @@ static void draw_help_screen(cairo_t* cr, double time) {
         std::string hstat = (i == H_LHX) ? u8"独立支援 · 青铜守护" : ((i == H_LYZ) ? ((g.save.lyzUnlocked || g.save.cleared) ? u8"第八人 · 可用" : u8"通关整个故事解锁") : u8"可操作");
         draw_text(cr, hstat, cx3 + 336, y + 13, 10.5f, (i == H_LHX) ? 0xD99755 : (i == H_LYZ ? 0xFFC890 : 0x8EA2BC), 0.88f, 500, 2);
     }
-    ui_menu_button(cr, 100, 623, 210, 42, u8"返回标题", u8"", false, HA_BACK_TITLE, 0, "Esc", 0xFFD890, true, (float)time);
+    ui_menu_button(cr, 100, 623, 210, 42, u8"返回标题", u8"", false, HA_BACK_TITLE, 0, g.input.last==Device::Pad?"B":"Esc", 0xFFD890, true, (float)time);
     draw_text(cr, u8"李昀泽通关后加入队伍    /    刘浩翔可在剧情允许时提供场外支援", 1180, 636, 11.5f, 0x8A9AB0, 0.85f, 400, 2);
 }
 static void draw_ending_screen(cairo_t* cr, double time) {
@@ -8039,7 +8050,7 @@ static void draw_chest_screen(cairo_t* cr, double time) {
     ui_panel(cr, 84, 116, 528, 528, 0.88f, rarityCol, 12);
     glow_radial(cr, 348, 350, 170, rarityCol, opened ? 0.26f : 0.12f);
     drawChestGraphic(cr, 348, 370, 1.55f, opened || claimed, rarityCol, (float)time);
-    draw_text(cr, claimed ? u8"该宝箱的强化已领取" : (opened ? u8"宝箱已开启" : u8"点击宝箱 / 按 Enter 开启"), 348, 582, 15.0f, opened || claimed ? 0xC8D6E8 : 0xFFE8B0, 0.92f, 600, 1);
+    draw_text(cr, claimed ? u8"该宝箱的强化已领取" : (opened ? u8"宝箱已开启" : g.input.last==Device::Pad?u8"按 A 开启宝箱":u8"点击宝箱 / 按 Enter 开启"), 348, 582, 15.0f, opened || claimed ? 0xC8D6E8 : 0xFFE8B0, 0.92f, 600, 1);
     // 右侧奖励面板
     ui_panel(cr, 636, 116, 560, 528, 0.92f, rarityCol, 12);
     if (!opened && !claimed) {
@@ -8047,12 +8058,12 @@ static void draw_chest_screen(cairo_t* cr, double time) {
         draw_text(cr, u8"每场关键战斗结束后，三合会据点中遗留的炼金补给箱会出现在战场中央。", 694, 232, 16.0f, 0xDCE6F4, 0.92f, 400, 0, 446.0f, 26.0f);
         draw_text(cr, u8"开启后随机获得一件饰品或一枚天赋球：饰品可装备到三个共享槽位，天赋球永久强化闪避、技能或全队生命。", 694, 318, 16.0f, 0xDCE6F4, 0.92f, 400, 0, 446.0f, 26.0f);
         draw_text(cr, u8"宝箱等级：" + std::to_string(tier) + u8" 阶  ·  越深入原著章节，战利品越强", 916, 430, 16.0f, rarityCol, 0.96f, 600, 1);
-        ui_menu_button(cr, 736, 500, 360, 58, u8"开启宝箱", u8"", true, HA_CHEST_OPEN, 0, "Enter", rarityCol, true, (float)time);
+        ui_menu_button(cr, 736, 500, 360, 58, u8"开启宝箱", u8"", true, HA_CHEST_OPEN, 0, g.input.last==Device::Pad?"A":"Enter", rarityCol, true, (float)time);
         push_hit(84, 116, 528, 528, HA_CHEST_OPEN);
     } else if (claimed) {
         draw_text(cr, u8"已经领取过的宝箱", 916, 220, 26.0f, 0xDCE6F4, 1.0f, 700, 1);
         draw_text(cr, u8"重复挑战不会再次获得同一份永久强化，避免数值膨胀。", 694, 292, 16.0f, 0xC8D6E8, 0.9f, 400, 0, 446.0f, 26.0f);
-        ui_menu_button(cr, 736, 500, 360, 58, u8"继续剧情", u8"", true, HA_CHEST_TAKE, 0, "Enter", rarityCol, true, (float)time);
+        ui_menu_button(cr, 736, 500, 360, 58, u8"继续剧情", u8"", true, HA_CHEST_TAKE, 0, g.input.last==Device::Pad?"A":"Enter", rarityCol, true, (float)time);
     } else if (g.chestRewardKind == 0 && g.chestRewardId >= 0 && g.chestRewardId < ACC_COUNT) {
         const auto& a = ACCESSORIES[g.chestRewardId];
         drawAccessoryIcon(cr, a.id, 720, 236, 60, (float)time);
@@ -8069,8 +8080,8 @@ static void draw_chest_screen(cairo_t* cr, double time) {
             bool sel = (g.chestEquippedSlot == i || (g.chestEquippedSlot < 0 && eq < 0));
             ui_menu_button(cr, 676 + (i % 2) * 246, 450 + (i / 2) * 60, 232, 48, lab, u8"", sel, HA_CHEST_SLOT, i, "", rarityCol, true, (float)time);
         }
-        ui_menu_button(cr, 922, 500, 232, 58, u8"收下并继续", u8"", true, HA_CHEST_TAKE, 0, "Enter", rarityCol, true, (float)time);
-        draw_text(cr, u8"点击槽位可立刻装备；也可稍后在装备界面更换。", 916, 586, 12.0f, 0x9AAAC0, 0.85f, 400, 1);
+        ui_menu_button(cr, 922, 500, 232, 58, u8"收下并继续", u8"", true, HA_CHEST_TAKE, 0, g.input.last==Device::Pad?"A":"Enter", rarityCol, true, (float)time);
+        draw_text(cr, g.input.last==Device::Pad?u8"X / Y / LB 装备到槽位 1 / 2 / 3    A 继续":u8"点击槽位可立刻装备，也可稍后在装备界面更换。", 916, 586, 12.0f, 0x9AAAC0, 0.85f, 400, 1);
     } else if (g.chestRewardKind == 1 && g.chestRewardId >= 0 && g.chestRewardId < TAL_COUNT) {
         const auto& tl = TALENTS[g.chestRewardId]; int lv = talent_lv(g.chestRewardId);
         // 天赋球
@@ -8096,7 +8107,7 @@ static void draw_equip_screen(cairo_t* cr, double time) {
     line(cr,434,90,1177,90,pixel::gold,1,.5f);
     draw_text(cr, u8"装备与天赋", 128, 36, 34.0f, 0xFFF2D8, 1.0f, 800, 0, -1, -1, true, 0.7f);
     draw_text(cr, u8"共享饰品三槽 · 永久天赋成长 · 点击饰品即可装备", 130, 78, 12.5f, 0xD8B070, 0.92f, 500);
-    ui_menu_button(cr, 1024, 36, 134, 38, u8"返回", u8"", false, HA_EQUIP_BACK, 0, "Esc", 0xFFD890, true, (float)time);
+    ui_menu_button(cr, 1024, 36, 134, 38, u8"返回", u8"", false, HA_EQUIP_BACK, 0, g.input.last==Device::Pad?"B":"Esc", 0xFFD890, true, (float)time);
     // 左：三个槽位
     draw_text(cr, u8"饰品槽位", 128, 106, 17.0f, 0xFFE2B0, 0.96f, 700);
     for (int i = 0; i < 3; i++) {
@@ -8165,7 +8176,7 @@ static void draw_equip_screen(cairo_t* cr, double time) {
     float atk = (equip_atk_mul() - 1.0f) * 100.0f, hp = (equip_hp_mul() - 1.0f) * 100.0f, spd = (equip_speed_mul() - 1.0f) * 100.0f;
     char total[160]; snprintf(total, sizeof(total), u8"当前总加成：伤害 +%.0f%%  ·  共享生命 +%.0f%%  ·  移速 +%.0f%%", atk, hp, spd);
     draw_text(cr, total, 452, 584, 15.0f, 0xFFE2B0, 0.96f, 700);
-    ui_menu_button(cr, 452, 614, 230, 46, u8"卸下当前槽位", u8"", false, HA_EQUIP_UNEQUIP, 0, "⌫", 0xFFB07A, g.save.equipSlots[g.equipSlot] >= 0, (float)time);
+    ui_menu_button(cr, 452, 614, 230, 46, u8"卸下当前槽位", u8"", false, HA_EQUIP_UNEQUIP, 0, g.input.last==Device::Pad?"X":"⌫", 0xFFB07A, g.save.equipSlots[g.equipSlot] >= 0, (float)time);
     draw_text(cr, u8"← → 切换槽位 · ↑ ↓ 选择饰品 · Enter 装备 · Esc 返回", 1154, 672, 11.5f, 0x9AAAC0, 0.82f, 400, 2);
     if (g.equipMsgT > 0.0f && !g.equipMsg.empty()) draw_text(cr, g.equipMsg, 700, 632, 14.0f, 0x9FE4D8, std::min(1.0f, g.equipMsgT * 1.5f), 600);
     push_hit(0, 0, 1280, 720, HA_NONE);
@@ -8190,7 +8201,7 @@ void render_design(cairo_t* cr, double time) {
         if(pausedDialogue){
             rect(cr,0,0,1280,720,pixel::black,.65f);
             ui_panel(cr,403,200,474,288,.99f,pixel::gold);
-            binding_button(cr,0,1080,24,156,u8"键位设置");
+            binding_button(cr,0,1056,24,180,g.input.connected?u8"SELECT · 键位":u8"键位设置");
             draw_text(cr,u8"对话暂停",640,230,30,pixel::paper,1,800,1);
             for(int i=0;i<2;i++)ui_menu_button(cr,453,298+i*74,374,55,
                 i?u8"返回标题":u8"继续对话","",g.pauseIdx==i,i?HA_BACK_TITLE:HA_RESUME,0,"",pixel::gold,true,time);
@@ -8205,7 +8216,7 @@ void render_design(cairo_t* cr, double time) {
     if (g.state == GS_CG) { draw_cg_screen(cr, time); g_rprof[0] = (rp_now() - rp0) * 1000.0; return; }
     if (g.state == GS_CHEST) { draw_chest_screen(cr, time); g_rprof[0] = (rp_now() - rp0) * 1000.0; return; }
     if (g.state == GS_EQUIP) { draw_equip_screen(cr, time); g_rprof[0] = (rp_now() - rp0) * 1000.0; return; }
-    if (g.state == GS_TITLE) { render_title_scene(cr); binding_button(cr,0,1080,24,156,u8"键位设置"); g_rprof[0] = (rp_now() - rp0) * 1000.0; return; }
+    if (g.state == GS_TITLE) { render_title_scene(cr); binding_button(cr,0,1056,24,180,g.input.connected?u8"SELECT · 键位":u8"键位设置"); g_rprof[0] = (rp_now() - rp0) * 1000.0; return; }
     if (g.state == GS_CHAPTERS) { draw_chapters_screen(cr, time); g_rprof[0] = (rp_now() - rp0) * 1000.0; return; }
     if (g.state == GS_HELP) { draw_help_screen(cr, time); g_rprof[0] = (rp_now() - rp0) * 1000.0; return; }
     if (g.state == GS_ENDING) { draw_ending_screen(cr, time); g_rprof[0] = (rp_now() - rp0) * 1000.0; return; }
@@ -8250,7 +8261,7 @@ void render_design(cairo_t* cr, double time) {
         draw_fx_overlay(cr, time);
     } else if (g.state == GS_PAUSE) {
         draw_pause_overlay(cr, time);
-        binding_button(cr,0,1080,24,156,u8"键位设置");
+        binding_button(cr,0,1056,24,180,g.input.connected?u8"SELECT · 键位":u8"键位设置");
 
     } else if (g.state == GS_GAMEOVER) {
         draw_gameover_overlay(cr, time);
@@ -8444,6 +8455,14 @@ bool dump_shots(const char* dir) {
     g.tutorialStep=5;g.stamina=48;for(auto& e:g.enemies)e.spawnT=0;shot("51_coach.png");
     game_init();start_stage(MANOR+6,false,1);g.closeDelay=0;spawn_boss_phase(BOSS_LINLI_2);
     g.enemies.back().spawnT=0;g.story.pressure=4;shot("52_cables.png");
+    game_init();gamepad_connected(true);gamepad_button(11,true);gamepad_button(11,false);
+    shot("53_pad.png");control_action(8);shot("54_mouse.png");control_action(4);
+    start_stage(0,false,1);g.closeDelay=0;spawn_wave_now(W_TUTORIAL);
+    for(auto& e:g.enemies)e.spawnT=0;
+    g.tutorialStep=2;g.save.screenButtons=true;gamepad_axes(0,0,1,-.25f);
+    shot("55_pad_aim.png");
+    gamepad_axes(0,0,0,0);gamepad_button(8,true);gamepad_button(8,false);
+    shot("56_pad_party.png");
     printf("[shots] %d screenshots written to %s\n", count, d.c_str());
     return true;
 }

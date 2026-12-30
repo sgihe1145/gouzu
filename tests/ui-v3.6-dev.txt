@@ -1,0 +1,160 @@
+== UI 交互测试 ==
+  PASS  title: click 开始故事 starts prologue
+  PASS  dialogue: full-screen click advances lines
+  PASS  dialogue: pause freezes typing, stage and current line
+  PASS  dialogue: resume returns to unfinished line
+  PASS  dialogue: keyboard pause toggles without advancing
+  PASS  dialogue: pause to title keeps checkpoint
+  PASS  tutorial: prologue first battle shows tutorial and defaults to 曲以达 (not locked)
+  PASS  hud: quick swap centered above O skill with separated on-screen hit areas
+  PASS  hud: relocated quick swap does not overlap other touch controls
+  PASS  hud: early tap blocked without stopping time
+  PASS  hud: quick timer pauses
+  PASS  hud: swap wraps after four seconds
+  PASS  roster: story default hero is not locked; popup pauses battle, pick card 2 -> 李昀泽
+  PASS  hud: click skill casts, cooldown & skill-shaped VFX (no sigil circle)
+  PASS  hud: click basic attack triggers cooldown/projectile & impact star
+  PASS  combo: no accidental quick swap during handoff
+  PASS  combo: incoming hero has landing cue with control restored
+  PASS  combo: single partner LYZ→QYD, 0.3s handoff, 15s cd, no nesting
+  PASS  combo: partner graph is fixed per character (no arbitrary chaining)
+[up2] clock=0.050
+[up2] clock=0.100
+  PASS  combo: 风火轮转 does not carry slow-mo; firestorm is short and realtime resumes
+  PASS  hud: click pause button -> GS_PAUSE
+  PASS  pause: click 继续战斗 -> GS_PLAY
+  PASS  retry: snapshot restores shared HP & forced hero
+  PASS  fx: click screen skips cinematic to next dialogue
+  PASS  chapters: title menu opens chapter select; click unlocked chapter starts it
+  PASS  roster: cleared save has 8 heroes incl. 李昀泽, no 刘浩翔
+  PASS  roster8: popup 8th card switches to 李昀泽
+  PASS  combo: single pair QYD→CSJ, partner 15s cd, cannot nest CSJ→LJZ
+  PASS  combo: without partner it releases solo, no switch, 15s cd
+  PASS  skill: 李佳铮 时间零 restores his signature time-stop and enemy slow
+  PASS  QTE: 0.8s red-light dodge triggers 0.5s slow-mo + free character skill
+  PASS  QTE: perfect dodge heals 8% max shared HP without touching 0.5s slow-mo
+  PASS  switch: Q quick-swap key cycles to next usable hero
+  PASS  QTE: failing to dodge in 0.8s takes unavoidable huge red-light damage
+  PASS  shared HP + Liu: summon does not switch active, creates guard with cooldown
+  PASS  shared HP: damage reduces one shared pool and syncs all heroes
+  PASS  Liu availability follows story casts
+  PASS  Liu skill hidden/unavailable in prologue where he does not appear
+  PASS  story: stage end goes straight to short transition
+  PASS  story: auto-continues into next segment
+  PASS  combat: no hitstop slow-motion during attacks/skills
+  PASS  save: checkpoint persists stage/beat/dialogue line across reload
+  PASS  touch: dynamic joystick on left side deadzone/clamp works
+  PASS  arena: per-scene sizes, obstacles/cover and healing pickups work
+  PASS  interaction: remote console cannot be activated
+  PASS  interaction: console unlocks exit, player walks out to advance
+  PASS  route: wait for travel, block sniper, carry a pursuer across the threshold
+  PASS  tunnel: corner, not elapsed time, starts dialogue without damage
+  PASS  tunnel: resume dialogue without walking twice
+  PASS  wind: each blade severs one bullet, never sniper or homing shots
+  PASS  marked dash: one follow-up only, no reset of original cooldown
+  PASS  equip: 3 shared slots, accessory stats apply and unequip
+  PASS  chest: open after battle grants accessory and allows slot equip
+  PASS  talent orb: permanent stamina recovery upgrade from chest
+  PASS  save: part 1 cleared save migrates to interlude without losing Li Yunze
+  PASS  save: v3 resume shifts once; gear, talents and chest bits survive
+  PASS  save: closing equipment from title preserves dialogue
+  PASS  save: v4 resumes at the original glacier boss exactly once
+  PASS  save: auction and pre-dawn split once
+  PASS  save: keep atrium battle, chest and end
+  PASS  save: reset revised corridor only
+  PASS  chapters: reach interlude by touch from endgame
+  PASS  story: cemetery through six interlude chapters to flight
+  PASS  Liu: no guard until rescue; available again at bridge
+  PASS  resonance: lane stays locked, windup respects time zero
+  PASS  resonance: dodge outside lane avoids strike
+  PASS  Tianyan: predict incoming straight shots only
+  PASS  sonar: centre blade marks a surviving foe
+  PASS  bracer: hit refunds 12 stamina
+  PASS  time zero: stored cut resolves when time resumes
+  PASS  firestorm: charged wind slows, ember stuns only non-boss
+  PASS  bell: perfect dodge clears near shots only
+  PASS  guard: only inside shots are blocked and arm a counter
+  PASS  main story: skybridge to rescue to Zhang; Fan rejoins at the cellar
+  PASS  pure land: turns five shots, lets the sixth through
+  PASS  replay: before serum restores Judgement
+  PASS  Murasame: return cuts at most two ordinary bullets
+  PASS  Murasame: blade returns through target and banks a cut
+  PASS  tower laser: time zero slows its warning
+  PASS  spillway: one blood burst per fight
+  PASS  blind beast: start with ball, wind next
+  PASS  blind beast: ash exposes armour
+  PASS  mirror: changing attacker breaks a read
+  PASS  Indra: one cut still conducts
+  PASS  Indra: two severed, no third cut
+  PASS  Shana: snowline title restored on replay
+  PASS  six playable approaches: no auto-walk, right reaches scene, resume without retracing
+  PASS  boss quick cycles match portrait, cover roster, preserve number keys
+  PASS  cg: all 12 story CGs render and register continue hit
+  PASS  boss: damage trails accumulate, then catch up
+  PASS  boss: new phase has no stale white bar
+  PASS  ultimate: retains caster during swap
+  cutaways checked: 400
+  PASS  story: cutaways render and can advance
+  PASS  guard: only three story transitions prevent lethal damage
+  PASS  guard: all phases render and have a pause hint
+  PASS  furnace: only cover breaks the white flame
+  PASS  remnant: missed tether rewinds, then resets
+  PASS  guard charm: no second rescue in one fight
+  PASS  flight watch: perfect dodge grants sight
+  PASS  owl: timed entry marks counter target, four seconds still apply
+  PASS  pure wrist: fifth reflection only
+  PASS  time zero: six suspended, released along original path
+  PASS  sanctuary: fifth catch releases all five
+  PASS  sheathed blade: hold and recall despite cooldown
+  PASS  switch: slowed round outside 140ms cannot trigger
+  PASS  switch: oncoming bullet triggers counter
+  PASS  switch: passing shot cannot trigger counter
+  PASS  equipment: all items fit above details
+  PASS  prism: perfect dodge adds exactly one follow-up
+  PASS  arc: rain chains once to a second target, then cools down
+  PASS  elements: passing ember ignites wind eye
+  PASS  ruler: slash cancels howl, well-timed return interrupts next swing
+  PASS  sovereignty: a normal hit cannot replace the Shana dash
+  PASS  controls: legacy v6 retains bookmark, rewards and loadout
+  PASS  controls: swap colliding bindings, persist and release
+  PASS  controls: reject overlaps, reload touch positions
+  PASS  controls: cancelling reset keeps custom key
+  PASS  save: fallback copy still resumes v6
+  PASS  stamina: three immediate dodges then exhausted
+  PASS  stamina: no recovery on pause
+  PASS  stamina: recovery enables new dodge
+  PASS  swap: empty bar allows directional entry dodge
+  PASS  swap: selecting current hero cannot dodge
+  PASS  swap: no direction preserves position and stamina
+  PASS  swap: linked entry dodges without cost
+  PASS  wind: two hits arm the next cross cut
+  PASS  scan: three data bolts reveal target and jam shooter
+  PASS  blade: manual recall without sheath enables next strike
+  PASS  serum: five parries power and widen railgun
+  PASS  coach: practice red flash responds to real dodge
+  PASS  coach: player can dismiss without exiting combat
+  PASS  pad: ignore drift on both sticks
+  PASS  pad: one tap moves title selection
+  PASS  pad: Select opens editor, swap attack and skill
+  PASS  mouse: controller can edit mouse assignments independently
+  PASS  devices: Start saves both maps
+  PASS  pad: cancel after reset preserves custom prompt
+  PASS  devices: reject duplicate and invalid save entries
+  PASS  mouse: click settings, slot and skill with no attack
+  PASS  mouse: right click cancels changes
+  PASS  pad: move right and strike left
+  PASS  pad: stick release restores auto-targeting
+  PASS  pad: disconnect in combat releases and pauses
+  PASS  pad: navigate and select party member
+  PASS  pad: quick swap keeps cooldown and free dodge
+  PASS  pad: trigger edge only once
+  PASS  mouse: hold to attack, steer with pointer
+  PASS  devices: outside release leaves pad attack intact
+  PASS  devices: focus loss clears all holds
+  PASS  mouse: secondary spends dodge stamina
+  PASS  mouse: middle, sides and scroll send five distinct actions
+  PASS  mouse: HUD dodge wins over field attack
+  PASS  pad: open chest, equip and continue
+  PASS  pad: pause and resume dialogue
+  PASS  pad: continue past cutscene
+UI TEST OK (pass=155 fail=0)

@@ -22,7 +22,7 @@ rm -f "$LIB/libgouzu.so"
 cd "$BUILD"
 ./android-14/aapt2 compile --dir "$SOURCE/apk/res" -o res.zip
 ./android-14/aapt2 link -o base.apk -I android-34/android.jar --manifest "$SOURCE/apk/AndroidManifest.xml" \
-  -A old/assets --min-sdk-version 26 --target-sdk-version 34 --version-code 26 --version-name 3.5 res.zip
+  -A old/assets --min-sdk-version 26 --target-sdk-version 34 --version-code 27 --version-name 3.6 res.zip
 bash "$SOURCE/apk/build_dex.sh" "$BUILD/android-34/android.jar" "$BUILD/android-14/d8" "$BUILD/classes.dex"
 python3 - <<'PY'
 from pathlib import Path
