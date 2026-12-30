@@ -1,4 +1,4 @@
-﻿狗族 v3.4 · 有声版 Windows x64 电脑版
+﻿狗族 v3.5 · 有声版 Windows x64 电脑版
 
 启动：解压全部文件后，双击「启动游戏.bat」。
 请保持所有 DLL、HarmonyOSHans.ttf 与 gouzu.exe 在同一文件夹，不要只单独拷走 exe。

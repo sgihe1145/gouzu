@@ -14,11 +14,13 @@ fi
 rm -f apk_build/res.zip
 aapt2 compile --dir apk/res -o apk_build/res.zip
 aapt2 link -o apk_build/unsigned_base.apk -I "$ANDROID_JAR" --manifest apk/AndroidManifest.xml -A apk_build/assets --min-sdk-version 26 --target-sdk-version 34 apk_build/res.zip
+bash apk/build_dex.sh "$ANDROID_JAR" d8 apk_build/classes.dex
 python3 - <<'PY'
 import zipfile,os
 src='apk_build/unsigned_base.apk'; dst='apk_build/unsigned.apk'
 if os.path.exists(dst): os.remove(dst)
 z=zipfile.ZipFile(src,'r'); out=zipfile.ZipFile(dst,'w',zipfile.ZIP_DEFLATED,compresslevel=6)
+out.write("apk_build/classes.dex","classes.dex")
 for it in z.infolist():
     out.writestr(it, z.read(it.filename))
 libdir='apk_build/lib/arm64-v8a'

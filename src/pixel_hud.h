@@ -75,17 +75,17 @@ static void draw_controls(cairo_t* c,double time){
     if(g.route.walkIn)return;
     auto& h=g.heroes[g.active];
     uint32_t co=lighter(HEROES[g.active].color,.34f);
-    pixel::button(c,0,1167,602,57,0,1,pixel::gold,"J",HA_BASIC,0,0);
-    const float cx[]={1036,1069,1171},cy[]={635,526,466};
-    const char* keys[]={"U","I","O"};
+    auto* pad=g.save.controls.pad;
+    pixel::button(c,0,pad[0].x,pad[0].y,57,0,1,pixel::gold,key_name(K_ATTACK).c_str(),HA_BASIC,0,0);
+
     for(int j=0;j<3;++j){
         bool recast=j==0&&((g.active==H_CSJ&&g.story.recastT>0)||
-            (g.active==H_LJZ&&g.story.bladeHold>0&&!g.story.bladeReturning));
-        if(recast)glow_radial(c,cx[j],cy[j],62,0x1affac,.72f+.18f*sinf(time*25));
-        pixel::button(c,j+3,cx[j],cy[j],39,recast?0:h.cd[j],h.cdMax[j],recast?pixel::gold:co,keys[j],HA_SKILL,j,j+1);
+            (g.active==H_LJZ&&g.story.bladeT>0&&!g.story.bladeReturning));
+        if(recast)glow_radial(c,pad[j+1].x,pad[j+1].y,62,0x1affac,.72f+.18f*sinf(time*25));
+        pixel::button(c,j+3,pad[j+1].x,pad[j+1].y,39,recast?0:h.cd[j],h.cdMax[j],recast?pixel::gold:co,key_name(K_S1+j).c_str(),HA_SKILL,j,j+1);
     }
-    pixel::button(c,1,922,630,41,g.redQteActive?0:g.dodgeCd,1.05f*talent_dodge_cd(),g.redQteActive?0xff8861:pixel::cyan,u8"闪避",HA_DODGE,0,4);
-    if(can_summon_liu())pixel::button(c,6,960,500,35,g.liuSummonCd,24,pixel::gold,"L",HA_SUMMON_LIU,0,6);
+    pixel::button(c,1,pad[4].x,pad[4].y,41,0,1,g.redQteActive?0xff8861:g.stamina>=DODGE_COST?pixel::cyan:0x677589,g.stamina>=DODGE_COST?u8"闪避":u8"力竭",HA_DODGE,0,4);
+    if(can_summon_liu())pixel::button(c,6,pad[5].x,pad[5].y,35,g.liuSummonCd,24,pixel::gold,key_name(K_SUMMON).c_str(),HA_SUMMON_LIU,0,6);
 }
 static void draw_roster_popup(cairo_t* c,double time){
     if(!g.rosterOpen)return;
@@ -106,7 +106,7 @@ static void draw_roster_popup(cairo_t* c,double time){
         pixel::portrait(c,id,x+6,y+5,134,co,usable?1:.5f);
         draw_text(c,h.name,x+152,y+24,24,pixel::paper,1,700);
         draw_text(c,h.role,x+152,y+62,14,h.color2,.9f,500);
-        draw_text(c,std::to_string(i+1),x+321,y+12,18,co,1,600,2);
+        draw_text(c,key_name(K_SLOT1+i),x+321,y+12,18,co,1,600,2);
         for(int j=0;j<3;j++){
             auto &hs=g.heroes[id];
             float k=1-hs.cd[j]/std::max(.01f,hs.cdMax[j]);
@@ -133,6 +133,18 @@ static void pixelStatus(cairo_t* c,float t){
     line(c,110,75,333,75,gold,.8f,.7f);
     float shield=g.heroes[g.active].shield;
     if(shield>0)ui_bar(c,111,76,223,5,shield/g.sharedMaxHp,gold,paper);
+    for(int i=0;i<3;i++){
+        float fill=clampf(g.stamina/DODGE_COST-i,0,1);
+        rect(c,110+i*77,85,75,10,black,.9f);
+        rect(c,112+i*77,87,71*fill,6,fill>=1?cyan:0x6093ad);
+    }
+    int slots=g.active==H_QYD?2:g.active==H_LPY&&g.stageIdx>=ALLEY?5:0;
+    for(int i=0;i<slots;i++)kite(c,116+i*16,106,5,
+        i<(g.active==H_QYD?g.story.wind:g.story.pressure)?gold:0x355477);
+    if(g.active==H_LJZ && g.story.catchT>0){
+        ui_bar(c,111,102,141,4,g.story.catchT/1.75f,cyan,gold);
+        draw_text(c,u8"接刀追斩",260,94,14,cyan,1,700);
+    }
     push_hit(16,10,346,88,HA_ROSTER_OPEN);
     for(int j=0;j<2;j++){
         float x=j==0?1107:1190;
@@ -146,7 +158,7 @@ static void pixelStatus(cairo_t* c,float t){
     if(next>=0&&g.comboHandoffT<=0){
         int id=g.roster[next];
         // 与 O 技能按钮对齐，保留间隙和原有头像、反击冷却提示。
-        constexpr float nx=1093.5f,ny=342.f;
+        float nx=g.save.controls.pad[6].x-77.5f,ny=g.save.controls.pad[6].y-28.f;
         slash(c,nx,ny,155,56,0,black,.95f);
         portrait(c,id,nx+8,ny+6,44,HEROES[id].color);
         if(g.quickCd>0){
@@ -183,11 +195,20 @@ static void pixelStatus(cairo_t* c,float t){
         }
         for(int i=1;i<8;i++)rect(c,430+56*i,54,2,12,black,.8f);
         for(int j:{-1,1})kite(c,653+j*233,60,open?8+2*sinf(t*20):6,co);
-        if(e.alive&&boss_floor(e)>0){
+        if(e.alive&&!e.duel.broken&&e.phaseId>=0){
+            bool mandatory=boss_floor(e)>0;
+            if(mandatory){
             float lock=431+444*boss_floor(e)/e.maxHp;
             rect(c,lock-2,50,4,20,black);rect(c,lock-1,51,2,18,gold);
             kite(c,lock,52,5,gold);
+            }
             auto cue=boss_cue(e);
+            int key=cue.input=='J'?K_ATTACK:cue.input=='U'?K_S1:cue.input=='O'?K_S3:K_SUMMON;
+            bool stuck=mandatory&&e.hp<=boss_floor(e)+.1f;
+            ui_panel(c,548,90,372,54,.9f,stuck?0xff8055:0x566681,5);
+            draw_text(c,std::string(stuck?u8"需破招 · ":mandatory?u8"破招 · ":u8"破防 · ")+cue.tip,
+                      560,96,14.5f,stuck?0xffb283:paper,1,600,0,350,20);
+
             uint32_t color=(cue.input=='-'?0x9a9eae:cyan);
             slash(c,457,77,87,42,9,black,.91f);
             if(cue.hero>=0)portrait(c,cue.hero,462,79,36,color);
@@ -198,7 +219,7 @@ static void pixelStatus(cairo_t* c,float t){
                 }
             }else if(cue.input!='-'){
                 rect_o(c,504,84,28,28,color,2);
-                draw_text(c,std::string(1,cue.input),518,84,20,paper,1,700,1);
+                draw_text(c,key_name(key),518,86,15,paper,1,700,1);
             }else{
                 for(int j=0;j<3;j++)kite(c,510+j*9,98,2,sinf(t*10-j)>0?gold:color);
             }

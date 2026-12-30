@@ -102,6 +102,28 @@ static int g_screenW = 1, g_screenH = 1;
 struct TouchMsg { int action; int index; int pointerId; float x, y; };
 static std::vector<TouchMsg> g_touchMsgs;
 static std::vector<int> g_keyMsgs;
+static std::atomic<bool> titleReady{false};
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_gouzu_chenxi_story_StoryActivity_titleReady(JNIEnv*,jclass) {
+    return titleReady.load()?JNI_TRUE:JNI_FALSE;
+}
+static int android_binding(int code){
+    if(code>=AKEYCODE_A&&code<=AKEYCODE_Z)return 'A'+code-AKEYCODE_A;
+    if(code>=AKEYCODE_0&&code<=AKEYCODE_9)return '0'+code-AKEYCODE_0;
+    switch(code){
+        case AKEYCODE_SPACE:return ' ';
+        case AKEYCODE_MINUS:return '-';
+        case AKEYCODE_EQUALS:return '=';
+        case AKEYCODE_LEFT_BRACKET:return '[';
+        case AKEYCODE_RIGHT_BRACKET:return ']';
+        case AKEYCODE_SLASH:return '/';
+        case AKEYCODE_COMMA:return ',';
+        case AKEYCODE_PERIOD:return '.';
+        case AKEYCODE_SEMICOLON:return ';';
+        case AKEYCODE_APOSTROPHE:return 39;
+        default:return 0;
+    }
+}
 static int g_joyId = -1;
 static bool g_holdBasic[16] = { false };
 
@@ -160,6 +182,7 @@ static bool dispatch_click_design(float dx, float dy) {
         if (h.circle) { float ddx = dx - h.x, ddy = dy - h.y; hitIt = (ddx * ddx + ddy * ddy <= h.w * h.w); }
         else hitIt = (dx >= h.x && dx <= h.x + h.w && dy >= h.y && dy <= h.y + h.h);
         if (!hitIt) continue;
+        g.mouseX=dx;g.mouseY=dy;
         bool basic = (h.action == HA_BASIC);
         trigger_action(h.action, h.arg);
         return basic;
@@ -193,15 +216,23 @@ static void process_input_messages() {
     std::vector<TouchMsg> tm; std::vector<int> km;
     { std::lock_guard<std::mutex> lk(g_inMtx); tm.swap(g_touchMsgs); km.swap(g_keyMsgs); }
     for (auto& m : tm) handle_touch(m);
-    for (int kc : km) {
-        if (kc == AKEYCODE_BACK) {
-            if (g.state == GS_TITLE || g.state == GS_CREDITS) { if (g_activity) ANativeActivity_finish(g_activity); }
-            else { g.keyPressed[K_CANCEL] = true; }
-        } else if (kc == AKEYCODE_ENTER || kc == AKEYCODE_DPAD_CENTER) { g.keyPressed[K_CONFIRM] = true; }
-        else if (kc == AKEYCODE_DPAD_LEFT) { g.keyPressed[K_LEFT] = true; g.keyDown[K_LEFT] = true; }
-        else if (kc == AKEYCODE_DPAD_RIGHT) { g.keyPressed[K_RIGHT] = true; g.keyDown[K_RIGHT] = true; }
-        else if (kc == AKEYCODE_DPAD_UP) { g.keyPressed[K_UP] = true; }
-        else if (kc == AKEYCODE_DPAD_DOWN) { g.keyPressed[K_DOWN] = true; }
+    for (int raw:km){
+        bool down=raw>0;
+        int kc=std::abs(raw);
+        if(kc==AKEYCODE_BACK || kc==AKEYCODE_ESCAPE){
+            if(!down)continue;
+            if(g.editMode)control_action(4);
+            else if(g.state==GS_TITLE || g.state==GS_CREDITS){
+                if(g_activity)ANativeActivity_finish(g_activity);
+            }else g.keyPressed[K_CANCEL]=true;
+            continue;
+        }
+        if(int code=android_binding(kc)){bind_input(code,down);continue;}
+        int k=kc==AKEYCODE_DPAD_LEFT?K_LEFT:kc==AKEYCODE_DPAD_RIGHT?K_RIGHT:
+            kc==AKEYCODE_DPAD_UP?K_UP:kc==AKEYCODE_DPAD_DOWN?K_DOWN:
+            kc==AKEYCODE_TAB?K_TAB:kc==AKEYCODE_SHIFT_LEFT||kc==AKEYCODE_SHIFT_RIGHT?K_DODGE:K_CONFIRM;
+        if(down&&!g.keyDown[k])g.keyPressed[k]=true;
+        g.keyDown[k]=down;
     }
     // 按住普攻按钮连发
     if (g.state == GS_PLAY && !g.rosterOpen && !g.comboSelecting && !g.comboAnimating) {
@@ -239,14 +270,14 @@ static int32_t input_looper_cb(int fd, int events, void* data) {
         } else if (type == AINPUT_EVENT_TYPE_KEY) {
             int32_t kc = AKeyEvent_getKeyCode(ev);
             int32_t act = AKeyEvent_getAction(ev);
-            if (kc == AKEYCODE_BACK) {
-                handled = 1;
-                if (act == AKEY_EVENT_ACTION_DOWN) { std::lock_guard<std::mutex> lk(g_inMtx); g_keyMsgs.push_back(kc); }
-            } else if (kc == AKEYCODE_ENTER || kc == AKEYCODE_DPAD_CENTER || kc == AKEYCODE_DPAD_LEFT || kc == AKEYCODE_DPAD_RIGHT || kc == AKEYCODE_DPAD_UP || kc == AKEYCODE_DPAD_DOWN) {
-                handled = 1;
-                if (act == AKEY_EVENT_ACTION_DOWN) { std::lock_guard<std::mutex> lk(g_inMtx); g_keyMsgs.push_back(kc); }
-                else if (kc == AKEYCODE_DPAD_LEFT) g.keyDown[K_LEFT] = false;
-                else if (kc == AKEYCODE_DPAD_RIGHT) g.keyDown[K_RIGHT] = false;
+            if(android_binding(kc)||kc==AKEYCODE_BACK||kc==AKEYCODE_ESCAPE||
+                 kc==AKEYCODE_ENTER||kc==AKEYCODE_TAB||kc==AKEYCODE_SHIFT_LEFT||
+                 kc==AKEYCODE_SHIFT_RIGHT||(kc>=AKEYCODE_DPAD_UP&&kc<=AKEYCODE_DPAD_CENTER)){
+                handled=1;
+                if(act==AKEY_EVENT_ACTION_UP || (act==AKEY_EVENT_ACTION_DOWN && !AKeyEvent_getRepeatCount(ev))){
+                    std::lock_guard<std::mutex> lk(g_inMtx);
+                    g_keyMsgs.push_back(act==AKEY_EVENT_ACTION_DOWN?kc:-kc);
+                }
             }
         }
         AInputQueue_finishEvent(q, ev, handled);
@@ -376,6 +407,7 @@ static void render_thread_main() {
         double tp0 = now_sec();
         process_input_messages();
         update_game(dt);
+        titleReady.store(g.state==GS_TITLE&&!g.editMode);
         double tp1 = now_sec();
         audio_sync_context();
         for (int i = 0; i < K_COUNT; i++) g.keyPressed[i] = false;
@@ -428,6 +460,7 @@ static void save_progress_locked() {
     g_joyId = -1; for (int i = 0; i < 16; i++) g_holdBasic[i] = false;
     std::lock_guard<std::mutex> lk(g_frameMtx);
     g.joyHeld = false; g.joyX = 0.0f; g.joyY = 0.0f;
+    std::fill_n(g.keyDown,K_COUNT,false);
     game_save_checkpoint();
 }
 static void cb_onResume(ANativeActivity* a) {
@@ -486,6 +519,7 @@ static void cb_onConfiguration(ANativeActivity* a) { (void)a; }
 static void cb_onLowMemory(ANativeActivity* a) { (void)a; }
 static void cb_onContentRect(ANativeActivity* a, const ARect* r) { (void)a; (void)r; }
 static void cb_onDestroy(ANativeActivity* a) {
+    titleReady.store(false);
     (void)a;
     ALOGI("destroy");
     save_progress_locked();

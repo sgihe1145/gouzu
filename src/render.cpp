@@ -3390,7 +3390,7 @@ static void drawRedQteWorld(cairo_t* cr, float camX, float time) {
     for (auto& e : g.enemies) if (e.id == g.redQteEnemyId) { target = &e; break; }
     if (!target) return;
     float sx = target->x - camX, sy = target->y;
-    float prog = 1.0f - clampf(g.redQteT / 0.8f, 0.0f, 1.0f);
+    float prog = 1.0f - clampf(g.redQteT / std::max(.01f,g.redQteT+g.redQteChargeT), 0.0f, 1.0f);
     float puls = 0.55f + 0.45f * sinf(time * 36.0f);
     float bx = sx, by = sy - 16.0f;
     glow_radial(cr, bx, by, 56.0f + 20.0f * puls, 0xFF1818, 0.55f + 0.30f * puls);
@@ -5149,6 +5149,14 @@ static void drawCombatCues(cairo_t* cr) {
         if(!e.alive && (e.phaseId==BOSS_HUO || e.phaseId==BOSS_REMNANT)) drawLastPass(cr,e);
         if(!e.alive) continue;
         float x=e.x-g.camX, y=e.y-21;
+        if(e.scanT>0 || e.packets){
+            float d=e.scanT>0?13:17;
+            for(int a:{-1,1})for(int b:{-1,1}){
+                line(cr,x+a*d,y+b*d,x+a*(d-5),y+b*d,0x80faff,1.6f);
+                line(cr,x+a*d,y+b*d,x+a*d,y+b*(d-5),0x80faff,1.6f);
+            }
+            for(int i=0;i<(e.scanT>0?3:e.packets);i++)rect(cr,x-7+5*i,y-d-5,4,3,0x80faff);
+        }
         for(int i=0;i<e.timeCuts;i++) {
             float u=x+(i-1)*7;
             line(cr,u-6,y+10,u+6,y-10,0x122C47,4,0.8f);
@@ -6797,7 +6805,7 @@ static void draw_hero_info_block(cairo_t* cr, float x, float y, float w, int her
         circ(cr, cx, cy + 12.0f, 13.0f, 0x0C1422, 0.95f);
         uint32_t cc = hs.cd[j] <= 0.0f ? hd.color : 0x2A3448;
         circ_o(cr, cx, cy + 12.0f, 13.0f, cc, 1.8f, 0.95f);
-        const char* key = (j == 0) ? "U" : (j == 1 ? "I" : "O");
+        auto key=key_name(K_S1+j);
         draw_text(cr, key, cx, cy + 3.5f, 12.0f, hs.cd[j] <= 0.0f ? 0xF4F8FF : 0x8A98AC, 1.0f, 700, 1);
         draw_text(cr, hd.skills[j].name, x + 34.0f, cy - 1.0f, 15.0f, hs.cd[j] <= 0.0f ? 0xFFF0D0 : 0xA0AABC, 1.0f, 700);
         char cdb[32]; if (hs.cd[j] > 0.0f) snprintf(cdb, sizeof(cdb), u8"冷却 %.1fs", hs.cd[j]); else snprintf(cdb, sizeof(cdb), u8"就绪 · %.0fs", hd.skills[j].cd);
@@ -6809,6 +6817,7 @@ static void draw_hero_info_block(cairo_t* cr, float x, float y, float w, int her
 }
 // ============================ 战斗 HUD / 虚拟按键 ============================
 #include "pixel_hud.h"
+#include "pixel_controls.h"
 static void draw_play_hud(cairo_t* cr,double time){
     pixelStatus(cr,time);
     // 互动按钮（清场后的控制台 / 撤离点，支持触屏与 F 键）
@@ -6818,7 +6827,7 @@ static void draw_play_hud(cairo_t* cr,double time){
         ui_panel(cr, bx, by, bw, bh, 0.90f, 0x7AD8FF, 10);
         glow_radial(cr, bx + bw * 0.5f, by + bh * 0.5f, 110, 0x45C8FF, 0.12f * pul);
         const char* lbl = g.interactPromptKind == 1 ? u8"F / 点按 · 启动控制台" : (g.interactPromptKind == 2 ? u8"F / 点按 · 进入撤离点" : u8"F / 点按 · 互动");
-        draw_text(cr, lbl, bx + bw * 0.5f, by + 14, 17.0f, 0xE8FBFF, 0.96f, 700, 1, -1, -1, true, 0.7f);
+        draw_text(cr, key_name(K_INTERACT)+(lbl+1), bx + bw * 0.5f, by + 14, 17.0f, 0xE8FBFF, 0.96f, 700, 1, -1, -1, true, 0.7f);
         push_hit(bx, by, bw, bh, HA_INTERACT);
     }
     draw_controls(cr, time);
@@ -6848,7 +6857,7 @@ static void drawRedQteOverlay(cairo_t* cr, double time) {
         }
         float px = 160.0f + (g.playerX - g.camX) * 2.0f, py = g.playerY * 2.0f;
         float bw = 132.0f, bh = 10.0f, bx = px - bw * 0.5f, by = py - 186.0f;
-        float frac = clampf(g.redQteT / 0.8f, 0.0f, 1.0f);
+        float frac = clampf(g.redQteT / std::max(.01f,g.redQteT+g.redQteChargeT), 0.0f, 1.0f);
         fill_rrect(cr, bx - 4, by - 4, bw + 8, bh + 8, 4, 0x100406, 0.92f);
         stroke_rrect(cr, bx - 4, by - 4, bw + 8, bh + 8, 4, 0xFF6A6A, 1.6f, 0.92f);
         rect(cr, bx, by, bw * frac, bh, frac > 0.35f ? 0xFF3A3A : 0xFF8A8A, 0.98f);
@@ -7058,24 +7067,25 @@ static void draw_combo_ui(cairo_t* cr, double time) {
 static void draw_tutorial_overlay(cairo_t* cr, double time) {
     if (g.tutorialDone || g.stageIdx != 0) return;
     if (!g.curBeat || g.curBeat->kind != BEAT_WAVE || g.curBeat->waveId != W_TUTORIAL) return;
-    static const char* titles[5] = { u8"移动", u8"普攻", u8"闪避", u8"连携", u8"共享生命" };
-    static const char* bodies[5] = {
-        u8"拖动左侧摇杆，或按 WASD 绕开弹幕。",
-        u8"点右下角的交叉双刀，或按 J 挥刀。",
-        u8"点「闪避」或按空格穿过弹幕。敌人亮起红光时也能这样躲开。",
-        u8"按 I 或点双环，与搭档接力出手。搭档离场时会改为单人施放。",
-        u8"左上角是全队共用的生命值。战场上带十字的补给可恢复生命。"
-    };
-    int st = std::max(0, std::min(4, g.tutorialStep));
-    float x = 397.0f, y = 87.0f, w = 490.0f, h = 101.0f;
-    ui_panel(cr, x, y, w, h, 0.93f, 0xFFD890, 10);
-    fill_rrect(cr, x + 14, y + 12, 48, 25, 6, 0x1B2C4A, 0.96f); stroke_rrect(cr, x + 14, y + 12, 48, 25, 6, 0xFFD890, 1.2f, 0.8f);
-    char num[16]; snprintf(num, sizeof(num), "%d/5", st + 1);
-    draw_text(cr, num, x + 38, y + 15, 12.5f, 0xFFE8B8, 1.0f, 700, 1);
-    draw_text(cr, titles[st], x + 72, y + 12, 19.0f, 0xFFF2D8, 1.0f, 800, 0, -1, -1, true, 0.6f);
-    draw_text(cr, bodies[st], x + 16, y + 45, 13.0f, 0xE4ECF6, 0.96f, 400, 0, w - 32.0f, 19.0f);
-    for (int i = 0; i < 5; i++) circ(cr, x + w - 28.0f - (4 - i) * 14.0f, y + h - 16.0f, 3.2f, i <= st ? 0xFFD890 : 0x34445E, 0.9f);
-    draw_text(cr, u8"完成操作自动继续", x + w - 98.0f, y + h - 24.0f, 9.5f, 0x9AAAC0, 0.8f + 0.15f * sinf((float)time * 3.0f), 400, 2);
+    if(g.rosterOpen||g.comboHandoffT>0)return;
+    const int step=std::min(7,g.tutorialStep);
+    std::string tips[]={
+        u8"别站在包围圈里。推摇杆或按方向键，先绕出去。",
+        key_name(K_ATTACK)+u8"  普攻。贴近了再出刀，两刀蓄满风，第三刀交叉斩。",
+        key_name(K_S1)+u8"  第一技能。朝弹道放风刃，截住一发就能蓄满风。",
+        key_name(K_DODGE)+u8"  闪避。血条下三格体力，每闪耗一格，停下来就能回。",
+        g.redQteActive?u8"就是现在！按闪避穿过红光，慢下来的瞬间就能反击。":
+                          u8"看敌人身上的红光。亮起时闪避能回血，还能免费还一招。",
+        key_name(K_S2)+u8"  连携。我们两个接力！出招后由搭档接手，双方等十五秒。",
+        key_name(K_S3)+u8"  大招。等它们排成一线再冲。换我用莱茵时，要留意生命。",
+        key_name(K_QUICK_SWAP)+u8"  快切。等四秒能再换。交接会自动闪避，不花体力。"};
+    float y=g.redQteActive?149:93;
+    ui_panel(cr,347,y,590,94,.95f,g.redQteActive?0xff9069:pixel::gold,10);
+    pixel::portrait(cr,H_LYZ,353,y+11,68,pixel::gold);
+    draw_text(cr,u8"李昀泽   /   "+std::to_string(step+1)+" · 8",433,y+8,16,pixel::gold,1,700);
+    draw_text(cr,tips[step],433,y+35,16,pixel::paper,1,600,0,488,23);
+    draw_text(cr,u8"跳过教学",916,y+8,14,0x9fc4d4,.98f,600,2);
+    push_hit(827,y,108,40,HA_TUTOR_SKIP);
     (void)time;
 }
 
@@ -7379,13 +7389,13 @@ static void draw_help_screen(cairo_t* cr, double time) {
     // 左列
     float cx1 = 100, cy = 132;
     draw_text(cr, u8"键盘", cx1, cy, 18.0f, 0xFFE2A8, 1.0f, 700); cy += 34;
-    struct KeyRow { const char* key; const char* desc; };
+    struct KeyRow { std::string key; const char* desc; };
     KeyRow keys[13] = {
-        { "WASD / ↑↓←→", u8"移动（八方向）" }, { "J / 鼠标左键", u8"弧状普攻（按住连续攻击）" }, { "U  O", u8"角色常规技能（伤害已下调 / 冷却拉长）" },
-        { "I", u8"与固定搭档接力，冷却 15 秒" }, { "L", u8"刘浩翔支援（剧情在场时）" },
-        { "空格 / Shift", u8"闪避冲刺 · 短暂无敌" }, { "1 – 9", u8"直接切换对应槽位角色" }, { "Q / Tab", u8"快速轮换到下一名可用角色" },
-        { "F", u8"互动：启动场景机关 / 进入撤离点" },
-        { "B", u8"显示 / 隐藏屏幕虚拟按键" }, { "Enter", u8"推进对话 · 跳过言灵演出" }, { "Esc / P", u8"暂停 / 返回 · 关闭换人弹窗" }, { "F11 / M", u8"全屏窗口 / 静音" }
+        { key_name(K_UP)+key_name(K_LEFT)+key_name(K_DOWN)+key_name(K_RIGHT)+" / ↑↓←→", u8"移动（八方向）" }, { key_name(K_ATTACK)+" / 触控", u8"弧状普攻（按住连续攻击）" }, { key_name(K_S1)+"  "+key_name(K_S3), u8"第一技能和大招" },
+        { key_name(K_S2), u8"与固定搭档接力，冷却 15 秒" }, { key_name(K_SUMMON), u8"刘浩翔支援（剧情在场时）" },
+        { key_name(K_DODGE)+" / Shift", u8"闪避消耗一格体力" }, { key_name(K_SLOT1)+" … "+key_name(K_SLOT9), u8"直接切换队员，自动闪避" }, { key_name(K_QUICK_SWAP)+" / Tab", u8"快切不耗体力，冷却四秒" },
+        { key_name(K_INTERACT), u8"互动：启动场景机关 / 进入撤离点" },
+        { key_name(K_TOGGLE_BTN), u8"显示 / 隐藏屏幕虚拟按键" }, { "Enter", u8"推进对话 · 跳过言灵演出" }, { "Esc / "+key_name(K_CANCEL), u8"暂停 / 返回 · 关闭换人弹窗" }, { "F11 / M", u8"全屏窗口 / 静音" }
     };
     for (int i = 0; i < 13; i++) {
         float y = cy + i * 31.0f;
@@ -7396,11 +7406,11 @@ static void draw_help_screen(cairo_t* cr, double time) {
     // 中列
     float cx2 = 462; cy = 132;
     draw_text(cr, u8"鼠标 / 触控", cx2, cy, 18.0f, 0xFFE2A8, 1.0f, 700); cy += 34;
-    const char* touch[5] = { u8"拖动左侧摇杆移动，右侧交叉双刀为普攻。", u8"U 为第一技能，双环 I 为连携，O 为第三技能。", u8"按闪避躲开红光，盾牌 L 可召唤刘浩翔。", u8"「下一位」直接轮换，「换人」打开队伍。", u8"点对话显示全文，右上角可暂停。" };
+    const char* touch[5] = { u8"拖动左侧摇杆移动，右侧交叉双刀为普攻。", u8"标题或暂停页中可更改按键和触控位置。", u8"红光亮起时闪避。盾牌图标可召唤刘浩翔。", u8"「下一位」直接轮换，「换人」打开队伍。", u8"点对话显示全文，右上角可暂停。" };
     for (int i = 0; i < 5; i++) { circ(cr, cx2 + 6, cy + 9, 3.2f, 0x7DE3D8, 0.9f); draw_text(cr, touch[i], cx2 + 20, cy, 12.5f, 0xD0DAE8, 0.95f, 400, 0, 310.0f, 17.0f); cy += 22; }
     cy += 8;
     draw_text(cr, u8"战斗机制", cx2, cy, 18.0f, 0xFFE2A8, 1.0f, 700); cy += 30;
-    const char* tips[8] = {u8"左上角是全队共享生命。换人时会保留生命和每个人的技能冷却。",u8"压制狙击手和炮台后，跟随金色路标推进。最多可以带着两名追兵进入下一段。",u8"曲以达每道风刃可切开一枚普通子弹。村雨回程也能拦截两枚普通子弹。",u8"按 I 与搭档接力换人，双方冷却 15 秒。搭档不在场时改为单人释放。",u8"才盛杰突袭命中标记后，趁 U 键亮起再次突进。君焰能点燃风眼。",u8"召唤刘浩翔后，留在守护圈内能减轻伤害。每份场地补给只能拾取一次。",u8"在红光蓄力的 0.8 秒内闪避，可触发短暂慢放、恢复生命并免费释放技能。",u8"走近控制台按 F 开门，抵达出口后自动进入下一段。"};
+    const char* tips[8] = {u8"左上角是全队共享生命。换人时会保留生命和每个人的技能冷却。",u8"压制狙击手和炮台后，跟随金色路标推进。最多可以带着两名追兵进入下一段。",u8"曲以达每道风刃可切开一枚普通子弹。村雨回程也能拦截两枚普通子弹。",u8"用连携与搭档接力换人，双方冷却 15 秒。搭档不在场时改为单人释放。",u8"才盛杰突袭命中标记后，趁第一技能亮起再次突进。君焰能点燃风眼。",u8"召唤刘浩翔后，留在守护圈内能减轻伤害。每份场地补给只能拾取一次。",u8"在红光蓄力的 0.8 秒内闪避，可触发短暂慢放、恢复生命并免费释放技能。",u8"走近控制台互动开门，抵达出口后自动进入下一段。"};
     for (int i = 0; i < 8; i++) {
         float y = cy + i * 42.0f;
         pixel::slash(cr,cx2,y,334,40,6,0x182735,.62f);
@@ -8168,6 +8178,7 @@ void render_design(cairo_t* cr, double time) {
     // 背景底色（防止任何缝隙）
     cairo_set_source_rgb(cr, 0.015f, 0.022f, 0.04f); cairo_paint(cr);
     double rp0 = rp_now();
+    if(g.editMode){draw_bindings(cr);return;}
     bool pausedDialogue=g.state==GS_PAUSE && g.pauseFrom==GS_DIALOGUE;
     if(g.state==GS_DIALOGUE||pausedDialogue){
         auto* frame=cairo_image_surface_create(CAIRO_FORMAT_RGB24,480,270);
@@ -8179,6 +8190,7 @@ void render_design(cairo_t* cr, double time) {
         if(pausedDialogue){
             rect(cr,0,0,1280,720,pixel::black,.65f);
             ui_panel(cr,403,200,474,288,.99f,pixel::gold);
+            binding_button(cr,0,1080,24,156,u8"键位设置");
             draw_text(cr,u8"对话暂停",640,230,30,pixel::paper,1,800,1);
             for(int i=0;i<2;i++)ui_menu_button(cr,453,298+i*74,374,55,
                 i?u8"返回标题":u8"继续对话","",g.pauseIdx==i,i?HA_BACK_TITLE:HA_RESUME,0,"",pixel::gold,true,time);
@@ -8193,7 +8205,7 @@ void render_design(cairo_t* cr, double time) {
     if (g.state == GS_CG) { draw_cg_screen(cr, time); g_rprof[0] = (rp_now() - rp0) * 1000.0; return; }
     if (g.state == GS_CHEST) { draw_chest_screen(cr, time); g_rprof[0] = (rp_now() - rp0) * 1000.0; return; }
     if (g.state == GS_EQUIP) { draw_equip_screen(cr, time); g_rprof[0] = (rp_now() - rp0) * 1000.0; return; }
-    if (g.state == GS_TITLE) { render_title_scene(cr); g_rprof[0] = (rp_now() - rp0) * 1000.0; return; }
+    if (g.state == GS_TITLE) { render_title_scene(cr); binding_button(cr,0,1080,24,156,u8"键位设置"); g_rprof[0] = (rp_now() - rp0) * 1000.0; return; }
     if (g.state == GS_CHAPTERS) { draw_chapters_screen(cr, time); g_rprof[0] = (rp_now() - rp0) * 1000.0; return; }
     if (g.state == GS_HELP) { draw_help_screen(cr, time); g_rprof[0] = (rp_now() - rp0) * 1000.0; return; }
     if (g.state == GS_ENDING) { draw_ending_screen(cr, time); g_rprof[0] = (rp_now() - rp0) * 1000.0; return; }
@@ -8238,6 +8250,7 @@ void render_design(cairo_t* cr, double time) {
         draw_fx_overlay(cr, time);
     } else if (g.state == GS_PAUSE) {
         draw_pause_overlay(cr, time);
+        binding_button(cr,0,1080,24,156,u8"键位设置");
 
     } else if (g.state == GS_GAMEOVER) {
         draw_gameover_overlay(cr, time);
@@ -8425,6 +8438,12 @@ bool dump_shots(const char* dir) {
     for (auto& pr : g.props) if (pr.kind == 9) { g.nearConsoleId = pr.id; g.playerX = pr.x + pr.w * 0.5f - 24.0f; g.playerY = pr.y + pr.h * 0.5f + 16.0f; break; }
     g.playerFacing = 1; g.interactPrompt = true; g.interactPromptKind = 1; g.redQteActive = false; g.slowmoT = 0.0f;
     g.sharedHp = g.sharedMaxHp * 0.64f; shot("48_hall_console_interact.png");
+    game_init();control_action(0);control_action(1);shot("49_keys.png");
+    control_action(2);control_action(14);shot("50_layout.png");control_action(4);
+    start_stage(0,false,1);g.closeDelay=0;spawn_wave_now(W_TUTORIAL);
+    g.tutorialStep=5;g.stamina=48;for(auto& e:g.enemies)e.spawnT=0;shot("51_coach.png");
+    game_init();start_stage(MANOR+6,false,1);g.closeDelay=0;spawn_boss_phase(BOSS_LINLI_2);
+    g.enemies.back().spawnT=0;g.story.pressure=4;shot("52_cables.png");
     printf("[shots] %d screenshots written to %s\n", count, d.c_str());
     return true;
 }

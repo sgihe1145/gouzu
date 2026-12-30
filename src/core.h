@@ -93,7 +93,8 @@ float equip_hp_mul();
 float equip_speed_mul();
 float talent_skill_mul();
 float talent_hp_mul();
-float talent_dodge_cd();
+constexpr float DODGE_COST=30, MAX_STAMINA=90;
+float stamina_rate();
 float talent_dodge_iframe();
 float talent_qte_window();
 int talent_lv(int id);
@@ -387,6 +388,8 @@ struct Enemy {
     float stunT = 0;
     float burnT = 0, burnDps = 0;
     float markT = 0;
+    int packets=0;
+    float scanT=0, packetT=0;
     int timeCuts = 0, bladePass = 0;
     float openingT = 0, mirrorT = 0;
     int mirrorHero = -1, mirrorCount = 0;
@@ -571,7 +574,7 @@ enum HitAction {
     HA_ROSTER_OPEN, HA_ROSTER_PICK, HA_ROSTER_CLOSE, HA_SUMMON_LIU,
     HA_COMBO_PICK, HA_COMBO_CANCEL, HA_INTERACT,
     HA_MENU_EQUIP, HA_EQUIP_SLOT, HA_EQUIP_ITEM, HA_EQUIP_UNEQUIP, HA_EQUIP_CLOSE, HA_EQUIP_BACK,
-    HA_CHEST_OPEN, HA_CHEST_TAKE, HA_CHEST_SLOT, HA_CG_NEXT, HA_NEXT_HERO
+    HA_CHEST_OPEN, HA_CHEST_TAKE, HA_CHEST_SLOT, HA_CG_NEXT, HA_NEXT_HERO, HA_TUTOR_SKIP, HA_BIND
 };
 struct UIHit {
     float x, y, w, h;
@@ -579,7 +582,9 @@ struct UIHit {
     int arg;
     bool circle;
 };
+#include "control_config.h"
 struct SaveData {
+    Controls controls;
     int version = 6;
     int unlockedStage = 0;
     bool cleared = false;
@@ -613,6 +618,9 @@ struct ArenaPickup {
 };
 
 struct Game {
+    Controls draft;
+    int editMode=0,binding=-1;
+    bool padError=false;
     // 基础
     double time = 0.0;
     double sceneTime = 0.0;
@@ -699,6 +707,7 @@ struct Game {
     int tutorialStep = 0;
     float tutorialT = 0.0f;
     bool tutorialDone = true;
+    bool tutSpared=false, tutSkill=false, tutPerfect=false, tutUltimate=false, tutMoved=false;
     bool tutAttacked = false, tutDodged = false, tutCombo = false;
     int titleT = 0;
 
@@ -781,7 +790,7 @@ struct Game {
     int playerFacing = 1;
     float playerAnimT = 0;
     bool playerMoving = false;
-    float dodgeCd = 0, dodgeIFrames = 0, dodgeT = 0;
+    float stamina = 90, dodgeIFrames = 0, dodgeT = 0;
     float dodgeVX = 0, dodgeVY = 0;
     bool dodging = false;
     float barrierT = 0;
@@ -793,6 +802,8 @@ struct Game {
         float pureT = 0, bladeT = 0, bladeX = 0, bladeY = 0, bladeFromX = 0, bladeFromY = 0;
         int deflections = 0, bladeParries = 0;
         int caught=0, frozen=0;
+        int wind=0, pressure=0;
+        float catchT=0;
         bool saved=false, recalling=false;
         float bladeHold=0, recallX=0, recallY=0;
         float ultimateT=0;

@@ -39,7 +39,8 @@ float boss_floor(const Enemy& e){
     if(!e.boss||e.phaseId<0||e.phaseId>=BOSS_COUNT||e.duel.broken)return 0;
     if(e.phaseId==BOSS_LINLI_2)return e.maxHp*(.16f+.13f*e.feeders);
     if(e.phaseId==BOSS_REN_4)return e.maxHp*.34f;
-    return e.maxHp*.48f;
+    if(e.phaseId==BOSS_REMNANT)return e.maxHp*.48f;
+    return 0;
 }
 static void break_guard(Enemy& e){
     auto& d=e.duel;

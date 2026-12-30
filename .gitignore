@@ -8,3 +8,6 @@ gouzu_save.cfg
 screenshots/
 web/
 .github/
+
+gouzu_save.cfg.bak
+gouzu_save.cfg.tmp

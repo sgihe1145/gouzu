@@ -10,6 +10,9 @@
 #include <algorithm>
 
 #ifdef _WIN32
+#include <windows.h>
+#include <imm.h>
+#include <gdk/gdkwin32.h>
 static int setenv(const char* name, const char* value, int overwrite) { (void)overwrite; return _putenv_s(name, value); }
 #endif
 
@@ -86,34 +89,19 @@ static void set_key(int k, bool down) {
     } else g.keyDown[k] = false;
 }
 static void handle_keyval(guint kv, bool down) {
+    guint code=gdk_keyval_to_upper(kv);
+    if(kv>=GDK_KEY_KP_0 && kv<=GDK_KEY_KP_9)code='0'+kv-GDK_KEY_KP_0;
+    if(bind_input(kv==GDK_KEY_Escape?27:int(code),down))return;
     switch (kv) {
-        case GDK_KEY_Left: case GDK_KEY_a: case GDK_KEY_A: set_key(K_LEFT, down); break;
-        case GDK_KEY_Right: case GDK_KEY_d: case GDK_KEY_D: set_key(K_RIGHT, down); break;
-        case GDK_KEY_Up: case GDK_KEY_w: case GDK_KEY_W: set_key(K_UP, down); break;
-        case GDK_KEY_Down: case GDK_KEY_s: case GDK_KEY_S: set_key(K_DOWN, down); break;
-        case GDK_KEY_j: case GDK_KEY_J: set_key(K_ATTACK, down); break;
-        case GDK_KEY_u: case GDK_KEY_U: set_key(K_S1, down); break;
-        case GDK_KEY_i: case GDK_KEY_I: set_key(K_S2, down); break;
-        case GDK_KEY_o: case GDK_KEY_O: set_key(K_S3, down); break;
-        case GDK_KEY_space: set_key(K_DODGE, down); set_key(K_CONFIRM, down); break;
+        case GDK_KEY_Left: set_key(K_LEFT, down); break;
+        case GDK_KEY_Right: set_key(K_RIGHT, down); break;
+        case GDK_KEY_Up: set_key(K_UP, down); break;
+        case GDK_KEY_Down: set_key(K_DOWN, down); break;
         case GDK_KEY_Shift_L: case GDK_KEY_Shift_R: set_key(K_DODGE, down); break;
         case GDK_KEY_Return: case GDK_KEY_KP_Enter: set_key(K_CONFIRM, down); break;
-        case GDK_KEY_f: case GDK_KEY_F: set_key(K_INTERACT, down); break;
         case GDK_KEY_BackSpace: set_key(K_BACKSPACE, down); break;
-        case GDK_KEY_Escape: case GDK_KEY_p: case GDK_KEY_P: set_key(K_CANCEL, down); break;
-        case GDK_KEY_b: case GDK_KEY_B: set_key(K_TOGGLE_BTN, down); break;
+        case GDK_KEY_Escape: set_key(K_CANCEL, down); break;
         case GDK_KEY_Tab: case GDK_KEY_ISO_Left_Tab: set_key(K_TAB, down); break;
-        case GDK_KEY_q: case GDK_KEY_Q: set_key(K_QUICK_SWAP, down); break;
-        case GDK_KEY_l: case GDK_KEY_L: set_key(K_SUMMON, down); break;
-        case GDK_KEY_1: case GDK_KEY_KP_1: set_key(K_SLOT1, down); break;
-        case GDK_KEY_2: case GDK_KEY_KP_2: set_key(K_SLOT2, down); break;
-        case GDK_KEY_3: case GDK_KEY_KP_3: set_key(K_SLOT3, down); break;
-        case GDK_KEY_4: case GDK_KEY_KP_4: set_key(K_SLOT4, down); break;
-        case GDK_KEY_5: case GDK_KEY_KP_5: set_key(K_SLOT5, down); break;
-        case GDK_KEY_6: case GDK_KEY_KP_6: set_key(K_SLOT6, down); break;
-        case GDK_KEY_7: case GDK_KEY_KP_7: set_key(K_SLOT7, down); break;
-        case GDK_KEY_8: case GDK_KEY_KP_8: set_key(K_SLOT8, down); break;
-        case GDK_KEY_9: case GDK_KEY_KP_9: set_key(K_SLOT9, down); break;
         default: break;
     }
 }
@@ -171,7 +159,13 @@ static gboolean on_tick(gpointer data) {
 static gboolean on_delete(GtkWidget* w, GdkEvent* ev, gpointer d) { (void)w; (void)ev; (void)d; g.quitRequested = true; return FALSE; }
 static gboolean on_destroy(GtkWidget* w, gpointer d) { (void)w; (void)d; gtk_main_quit(); return FALSE; }
 
+#ifdef _WIN32
+#include "../windows/update.h"
+#endif
 static int run_gui(int argc, char** argv) {
+#ifdef _WIN32
+    ImmDisableIME(GetCurrentThreadId());
+#endif
     gtk_init(&argc, &argv);
     register_fonts();
     game_init();
@@ -197,10 +191,19 @@ static int run_gui(int argc, char** argv) {
     g_signal_connect(g_area, "motion-notify-event", G_CALLBACK(on_motion), nullptr);
     gtk_widget_set_events(g_window, gtk_widget_get_events(g_window) | GDK_KEY_PRESS_MASK | GDK_KEY_RELEASE_MASK);
     gtk_widget_show_all(g_window);
+#ifdef _WIN32
+    HWND gameWindow=static_cast<HWND>(GDK_WINDOW_HWND(gtk_widget_get_window(g_window)));
+    ImmAssociateContextEx(gameWindow,nullptr,IACE_CHILDREN);
+    g_thread_unref(g_thread_new("release-check",update35::check,nullptr));
+#endif
     gtk_widget_grab_focus(g_area);
     g_lastTick = g_get_monotonic_time();
     g_timeout_add(16, on_tick, nullptr);
     gtk_main();
+    game_save_checkpoint();
+#ifdef _WIN32
+    update35::launch();
+#endif
     audio_shutdown();
     return 0;
 }
@@ -456,9 +459,9 @@ static int run_uitest() {
     for (auto& e : g.enemies) e.spawnT = 0.0f;
     g.redQteActive = false; g.redQteCd = 0.0f; g.redQteT = 0.0f; g.slowmoT = 0.0f; g.sharedHp = g.sharedMaxHp; g.state = GS_PLAY;
     update_game(0.05f);
-    bool qteStarted = g.redQteActive && g.redQteT > 0.70f && g.redQteEnemyId >= 0 && g.dodgeCd <= 0.0f;
+    bool qteStarted = g.redQteActive && g.redQteT > 0.70f && g.redQteEnemyId >= 0 && g.stamina >= DODGE_COST;
     int qteHero = g.active; g.heroes[qteHero].cd[2] = 99.0f; g.heroes[qteHero].cd[0] = 99.0f; // 技能全在冷却也能无条件释放
-    g.dodgeCd = 0.0f; g.dodging = false; float qteHp = g.sharedHp;
+    g.stamina = MAX_STAMINA; g.dodging = false; float qteHp = g.sharedHp;
     if (qteStarted) trigger_action(HA_DODGE);
     bool qteSuccess = qteStarted && !g.redQteActive && fabsf(g.slowmoT - PERFECT_DODGE_SLOWMO) < 0.02f && g.heroes[qteHero].cd[2] < 90.0f && g.sharedHp == qteHp;
     float clockSlow = g.stageClock; update_game(0.05f); bool slowed = fabs((double)g.stageClock - (double)clockSlow) < 0.03 && g.stageClock > clockSlow;
@@ -470,7 +473,7 @@ static int run_uitest() {
         g.redQteActive = false; g.redQteCd = 0.0f; g.redQteT = 0.0f; g.slowmoT = 0.0f; g.sharedHp = g.sharedMaxHp * 0.5f; g.state = GS_PLAY;
         update_game(0.05f);
         bool qh = g.redQteActive; float healBefore = g.sharedHp, healMax = g.sharedMaxHp;
-        g.dodgeCd = 0.0f; g.dodging = false; if (qh) trigger_action(HA_DODGE);
+        g.stamina = MAX_STAMINA; g.dodging = false; if (qh) trigger_action(HA_DODGE);
         bool healOk = qh && fabsf(g.sharedHp - healBefore - healMax * .08f)<.01f && fabsf(g.slowmoT - PERFECT_DODGE_SLOWMO) < 0.02f;
         check("QTE: perfect dodge heals 8% max shared HP without touching 0.5s slow-mo", healOk);
     }
@@ -635,9 +638,9 @@ static int run_uitest() {
     start_stage(PART_TWO + 3, false, ti);
     bool talentState = ti >= 0 && g.state == GS_CHEST && g.chestOpened == 0;
     open_chest_now();
-    bool talentOk = g.chestOpened == 1 && talent_lv(TAL_DODGE_CD) == 1 && talent_dodge_cd() < 0.97f;
+    bool talentOk = g.chestOpened == 1 && talent_lv(TAL_DODGE_CD) == 1 && stamina_rate() > 25.f;
     claim_chest_reward();
-    check("talent orb: permanent dodge cooldown upgrade from chest", talentState && talentOk && g.state != GS_CHEST);
+    check("talent orb: permanent stamina recovery upgrade from chest", talentState && talentOk && g.state != GS_CHEST);
     // 16. 旧版第一部通关存档自动接续神犬之渊
     std::string oldSave = std::string(getenv("TMPDIR") ? getenv("TMPDIR") : ".") + "/gouzu_old_save.cfg";
     { FILE* f = fopen(oldSave.c_str(), "w"); if (f) { fprintf(f, "version=2\nunlockedStage=6\ncleared=1\nlyzUnlocked=0\nscreenButtons=1\nresumeStage=6\nresumeBeat=0\nresumeDlgLine=0\nhasResume=0\n"); fclose(f); } }
@@ -718,8 +721,8 @@ static int run_uitest() {
     cast_skill(0); update_projectiles(0.01f);
     check("sonar: centre blade marks a surviving foe",g.projs.size()==3 && dummy.markT>1.7f);
     grant_accessory(ACC_BRACER); equip_accessory_slot(1,ACC_BRACER);
-    g.active=H_CSJ; g.dodgeCd=0.9f; cast_skill(0);
-    check("bracer: hit refunds one dodge interval",fabsf(g.dodgeCd-0.5f)<0.001f);
+    g.active=H_CSJ; g.stamina=10; cast_skill(0);
+    check("bracer: hit refunds 12 stamina",fabsf(g.stamina-22)<0.001f);
     g.playerX=dummy.x-12; g.playerY=dummy.y; g.active=H_LJZ; g.timeZeroT=0.02f;
     basic_attack(); float hpAfter=dummy.hp;
     bool cut=dummy.timeCuts==1; update_game(0.03f);
@@ -907,11 +910,12 @@ static int run_uitest() {
         auto& e=g.enemies.back();e.spawnT=0;
         float cap=boss_floor(e);
         damage_enemy_ignore_iframe(e,e.maxHp*5,0xffffff,false);
-        gated&=cap>0&&e.alive&&fabsf(e.hp-cap)<.05f;
+        bool script=phase==BOSS_REMNANT||phase==BOSS_LINLI_2||phase==BOSS_REN_4;
+        gated&=script?(cap>0&&e.alive&&fabsf(e.hp-cap)<.05f):(cap==0 && !e.alive);
         visible&=boss_cue(e).tip[0]!=0;
         layout_hits_offscreen();
     }
-    check("guard: each boss survives lethal damage until its mechanic is resolved",gated);
+    check("guard: only three story transitions prevent lethal damage",gated);
     check("guard: all phases render and have a pause hint",visible);
     prepareFight();spawn_boss_phase(BOSS_REN_2);
     auto& flame=g.enemies.back();flame.spawnT=0;flame.duel.age=3.59f;
@@ -1010,6 +1014,86 @@ static int run_uitest() {
     basic_attack();bool stillArmored=!crown.duel.broken;
     cast_skill(0);
     check("sovereignty: a normal hit cannot replace the Shana dash",stillArmored&&crown.duel.broken);
+    // Trigger real controls and serialize settings through a legacy v6 file.
+    setenv("GOUZU_SAVE",oldSave.c_str(),1);
+    {FILE* f=fopen(oldSave.c_str(),"w");
+     if(f){fprintf(f,"version=6\nunlockedStage=23\nresumeStage=17\nresumeBeat=2\nresumeDlgLine=1\nhasResume=1\nclaimedChests=260\naccOwned=16\nequip0=4\ntalent0=2\n");fclose(f);}}
+    game_init();layout_hits_offscreen();
+    bool opened=click_action(HA_BIND,0);
+    trigger_action(HA_BIND,1);layout_hits_offscreen();
+    click_action(HA_BIND,14);bind_input('U',true);bind_input('U',false);
+    bool exchanged=opened&&g.draft.keys[4]=='U'&&g.draft.keys[5]=='J';
+    trigger_action(HA_BIND,2);layout_hits_offscreen();
+    click_action(HA_BIND,14);g.mouseX=1167;g.mouseY=602;trigger_action(HA_BIND,6);
+    bool rejected=g.padError&&g.draft.pad[4].x==922;
+    g.mouseX=820;g.mouseY=560;trigger_action(HA_BIND,6);trigger_action(HA_BIND,3);
+    game_init();
+    check("controls: legacy v6 retains bookmark, rewards and loadout",
+        g.save.unlockedStage==23&&g.save.resumeStage==17&&g.save.resumeBeat==2&&
+        g.save.resumeDlgLine==1&&g.save.hasResume&&g.save.claimedChests==260&&
+        g.save.equipSlots[0]==4&&g.save.talentLv[0]==2);
+    handle_keyval(GDK_KEY_u,true);handle_keyval(GDK_KEY_u,false);
+    check("controls: swap colliding bindings, persist and release",exchanged&&g.keyPressed[K_ATTACK]&&!g.keyDown[K_ATTACK]&&!g.keyPressed[K_S1]);
+    check("controls: reject overlaps, reload touch positions",rejected&&g.save.controls.validPad()&&g.save.controls.pad[4].x==820);
+    trigger_action(HA_BIND,0);trigger_action(HA_BIND,1);trigger_action(HA_BIND,5);trigger_action(HA_BIND,4);
+    check("controls: cancelling reset keeps custom key",key_name(K_ATTACK)=="U");
+    write_save(g.save);std::remove(oldSave.c_str());game_init();
+    check("save: fallback copy still resumes v6",g.save.resumeStage==17&&g.save.hasResume&&key_name(K_ATTACK)=="U");
+    std::remove((oldSave+".bak").c_str());std::remove((tmpSave+".bak").c_str());
+    setenv("GOUZU_SAVE","/dev/null",1);
+    prepareFight();
+    for(int i=0;i<3;i++){do_dodge();for(int j=0;j<5;j++)update_game(.05f);}
+    do_dodge();
+    check("stamina: three immediate dodges then exhausted",g.stamina<10&&!g.dodging);
+    float energy=g.stamina;trigger_action(HA_PAUSE);update_game(.05f);
+    check("stamina: no recovery on pause",g.stamina==energy);
+    trigger_action(HA_RESUME);for(int j=0;j<26;j++)update_game(.05f);do_dodge();
+    check("stamina: recovery enables new dodge",g.dodging&&g.stamina<15);
+    prepareFight();g.rosterCount=2;g.activeSlot=0;g.active=g.roster[0]=H_QYD;g.roster[1]=H_CSJ;
+    g.stamina=0;g.keyDown[K_RIGHT]=true;trigger_action(HA_NEXT_HERO);
+    check("swap: empty bar allows directional entry dodge",g.active==H_CSJ&&g.dodging&&g.dodgeVX>0&&g.dodgeIFrames>0&&g.stamina==0);
+    g.dodging=false;g.dodgeIFrames=0;switch_hero(1,true);
+    check("swap: selecting current hero cannot dodge",!g.dodging&&!g.dodgeIFrames);
+    g.keyDown[K_RIGHT]=false;g.switchCd=0;switch_hero(0,true);
+    check("swap: no direction preserves position and stamina",g.dodging&&g.dodgeVX==0&&g.dodgeVY==0&&g.stamina==0);
+    g.dodging=false;g.dodgeIFrames=0;cast_skill(1);
+    check("swap: linked entry dodges without cost",g.active==H_CSJ&&g.dodging&&g.stamina==0);
+    prepareFight();g.active=H_QYD;
+    auto& dummy35=spawn_enemy(ET_HEAVY,g.playerX+33,g.playerY);
+    dummy35.spawnT=0;dummy35.hp=dummy35.maxHp=500;
+    basic_attack();g.heroes[H_QYD].atkCd=0;basic_attack();
+    bool charged=g.story.wind==2;g.heroes[H_QYD].atkCd=0;basic_attack();
+    check("wind: two hits arm the next cross cut",charged&&!g.story.wind);
+    prepareFight();g.active=H_FZX;
+    auto& scan=spawn_enemy(ET_HEAVY,g.playerX+30,g.playerY);
+    scan.hp=scan.maxHp=500;scan.spawnT=0;
+    for(int i=0;i<3;i++){g.heroes[H_FZX].atkCd=0;basic_attack();update_projectiles(.035f);}
+    check("scan: three data bolts reveal target and jam shooter",scan.scanT>2.7f&&scan.shootCd>=.6f&&scan.slowT>0);
+    prepareFight(TOWERS);g.active=H_LJZ;cast_skill(0);update_game(.05f);
+    cast_skill(0);bool early=g.story.recalling&&g.story.bladeReturning;
+    for(int i=0;i<9;++i)update_game(.05f);
+    bool catchReady=g.story.catchT>1;basic_attack();
+    check("blade: manual recall without sheath enables next strike",early&&catchReady&&g.story.catchT==0);
+    prepareFight(TOWERS);g.active=H_LPY;cast_skill(0);
+    bullet.x=g.playerX+45;bullet.y=g.playerY;
+    for(int j=0;j<5;j++)add_projectile(bullet);
+    update_projectiles(.01f);bool pressurized=g.story.pressure==5;g.projs.clear();cast_skill(2);
+    check("serum: five parries power and widen railgun",pressurized&&!g.story.pressure&&!g.projs.empty()&&g.projs.back().radius==27&&g.projs.back().explodeR>0);
+    game_init();start_stage(0,false,1);g.closeDelay=0;spawn_wave_now(W_TUTORIAL);
+    g.tutorialStep=4;g.tutorialT=1;g.redQteCd=0;for(auto& e:g.enemies)e.spawnT=0;
+    update_game(.03f);bool coachedRed=g.redQteActive&&g.redQteT>1;
+    trigger_action(HA_DODGE);
+    check("coach: practice red flash responds to real dodge",coachedRed&&g.tutPerfect&&g.slowmoT>0);
+    layout_hits_offscreen();click_action(HA_TUTOR_SKIP,0);
+    check("coach: player can dismiss without exiting combat",g.tutorialDone&&g.state==GS_PLAY);
+#ifdef _WIN32
+    check("release: compare numbers and reject unrelated tags",
+        update35::release("{\"tag_name\":\"v3.10\"}")=="v3.10" &&
+        update35::release("{\"tag_name\":\"v3.5\"}").empty() &&
+        update35::release("{\"tag_name\":\"v4.0/..\"}").empty());
+    check("release: package digest matches standard SHA256",
+        update35::checksum("abc")=="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+#endif
     printf("UI TEST %s (pass=%d fail=%d)\n", fail == 0 ? "OK" : "FAILED", pass, fail);
     return fail == 0 ? 0 : 1;
 }

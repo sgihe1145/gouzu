@@ -1,0 +1,124 @@
+package com.gouzu.chenxi.story;
+
+import android.app.AlertDialog;
+import android.app.NativeActivity;
+import android.content.*;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.provider.Settings;
+import android.widget.Toast;
+import java.io.*;
+import java.net.URL;
+import java.security.MessageDigest;
+import java.util.Arrays;
+import java.util.Locale;
+import javax.net.ssl.HttpsURLConnection;
+import org.json.JSONObject;
+
+public final class StoryActivity extends NativeActivity {
+    static { System.loadLibrary("gouzu"); }
+    private static native boolean titleReady();
+    private final Handler ui = new Handler();
+    private static final int ALLOW_INSTALL = 741;
+    private String pending;
+    private static final String REPO = "sgihe1145/gouzu";
+    private static final String APK_TYPE = "application/vnd.android.package-archive";
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        new Thread(() -> {
+            try { check(); }
+            catch(Exception ignored) { android.util.Log.i("Gouzu","No verified release available"); }
+        }, "ReleaseCheck").start();
+    }
+
+    private static void read(String url, OutputStream out, int limit) throws Exception {
+        HttpsURLConnection conn=(HttpsURLConnection)new URL(url).openConnection();
+        conn.setInstanceFollowRedirects(false);
+        conn.setRequestProperty("User-Agent","Gouzu-Android");
+        conn.setConnectTimeout(6500);
+        conn.setReadTimeout(15000);
+        try {
+            if(conn.getResponseCode()!=200)throw new IOException();
+            try(InputStream in=conn.getInputStream()){
+                int n;
+                byte[] buf=new byte[32768];
+                while((n=in.read(buf))!=-1){
+                    if((limit-=n)<0)throw new IOException();
+                    out.write(buf,0,n);
+                }
+            }
+        }finally{conn.disconnect();}
+    }
+    private static String text(String url) throws Exception {
+        ByteArrayOutputStream out=new ByteArrayOutputStream();
+        read(url,out,262144);
+        return out.toString("UTF-8");
+    }
+    @SuppressWarnings("deprecation")
+    private void check() throws Exception {
+        JSONObject release=new JSONObject(text("https://api.github.com/repos/"+REPO+"/releases/latest"));
+        String tag=release.getString("tag_name");
+        if(release.getBoolean("prerelease") || release.getBoolean("draft"))return;
+        PackageManager pm=getPackageManager();
+        PackageInfo installed=pm.getPackageInfo(getPackageName(),PackageManager.GET_SIGNATURES);
+        if(!Release.newer(tag,installed.versionName))return;
+        String base="https://raw.githubusercontent.com/"+REPO+"/packages-"+tag+"/builds/"+tag+"/";
+        String prefix="gouzu-"+tag+"-";
+        String name=prefix+"arm64.apk";
+        String expected=Release.hash(text(base+prefix+"SHA256SUMS.txt"),name);
+        if(expected==null)return;
+        File file=new File(getCacheDir(),"next.apk");
+        File part=File.createTempFile("gouzu-", ".apk",getCacheDir());
+        try{
+            MessageDigest sha=MessageDigest.getInstance("SHA-256");
+            try(OutputStream out=new java.security.DigestOutputStream(new FileOutputStream(part),sha)){
+                read(base+name,out,100*1024*1024);
+            }
+            StringBuilder hex=new StringBuilder();
+            for(byte x:sha.digest())hex.append(String.format(Locale.ROOT,"%02x",x & 255));
+            if(!expected.equals(hex.toString()))return;
+            PackageInfo next=pm.getPackageArchiveInfo(part.getAbsolutePath(),PackageManager.GET_SIGNATURES);
+            if(next==null || !getPackageName().equals(next.packageName) ||
+                !tag.equals("v"+next.versionName) || next.versionCode<=installed.versionCode ||
+                installed.signatures==null || installed.signatures.length==0 ||
+                !Arrays.equals(installed.signatures,next.signatures))return;
+            if(!part.renameTo(file))return;
+        }finally{part.delete();}
+        ui.post(() -> { pending=tag; offer(); });
+    }
+
+    private void offer(){
+        if(isDestroyed()||isFinishing()||pending==null)return;
+        if(!hasWindowFocus()||!titleReady()){ui.postDelayed(this::offer,1500);return;}
+        new AlertDialog.Builder(this).setTitle("狗族 "+pending+" 已下载")
+            .setMessage("安装新版本将保留当前存档。请在系统安装页确认更新。")
+            .setNegativeButton("下次启动",null)
+            .setPositiveButton("安装更新",(d,i)->install()).show();
+    }
+    private void install(){
+        try{
+            if(!getPackageManager().canRequestPackageInstalls()){
+                startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:"+getPackageName())),ALLOW_INSTALL);
+                return;
+            }
+            Intent i=new Intent(Intent.ACTION_VIEW).setDataAndType(UpdateFile.URI,APK_TYPE)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(i);
+        }catch(RuntimeException e){
+            Toast.makeText(this,"无法打开安装器，请前往 GitHub 发布页更新。",Toast.LENGTH_LONG).show();
+        }
+    }
+    @Override protected void onActivityResult(int req,int result,Intent data){
+        super.onActivityResult(req,result,data);
+        if(req==ALLOW_INSTALL && getPackageManager().canRequestPackageInstalls())install();
+    }
+    @Override protected void onDestroy(){
+        ui.removeCallbacksAndMessages(null);
+        super.onDestroy();
+    }
+}

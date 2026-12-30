@@ -1,0 +1,37 @@
+== 狗族：工附晨曦 · 自动通关测试 ==
+stage 0 [工附旧梦] CLEAR  frames=2384  sim=39.7s  deaths=0  kills=32  maxCombo=55  hpRatio=1.00
+stage 1 [旧梦与来客] CLEAR  frames=1071  sim=17.9s  deaths=0  kills=0  maxCombo=0  hpRatio=1.00
+stage 2 [迷雾重关] CLEAR  frames=4329  sim=72.2s  deaths=0  kills=63  maxCombo=101  hpRatio=1.00
+stage 3 [风火炼狱与孤刀断怨] CLEAR  frames=2795  sim=46.6s  deaths=0  kills=34  maxCombo=100  hpRatio=0.89
+stage 4 [大狗与哮之王] CLEAR  frames=1700  sim=28.3s  deaths=0  kills=2  maxCombo=35  hpRatio=1.00
+stage 5 [千刃反噬与空白] CLEAR  frames=1869  sim=31.1s  deaths=0  kills=2  maxCombo=35  hpRatio=1.00
+stage 6 [晨曦与烤腰子] CLEAR  frames=399  sim=6.7s  deaths=0  kills=0  maxCombo=0  hpRatio=1.00
+stage 7 [褪色的合照与雨夜高架] CLEAR  frames=462  sim=7.7s  deaths=0  kills=0  maxCombo=0  hpRatio=1.00
+stage 8 [倒悬废墟与鸣啸猎场] CLEAR  frames=1726  sim=28.8s  deaths=0  kills=24  maxCombo=25  hpRatio=0.95
+stage 9 [因果的囚徒] CLEAR  frames=273  sim=4.6s  deaths=0  kills=0  maxCombo=0  hpRatio=1.00
+stage 10 [铁尺断音] CLEAR  frames=855  sim=14.2s  deaths=0  kills=1  maxCombo=60  hpRatio=1.00
+stage 11 [残王之哮与逆转的指针] CLEAR  frames=846  sim=14.1s  deaths=0  kills=1  maxCombo=71  hpRatio=0.96
+stage 12 [归来的少白头] CLEAR  frames=231  sim=3.8s  deaths=0  kills=0  maxCombo=0  hpRatio=1.00
+stage 13 [冷雾之城] CLEAR  frames=1365  sim=22.8s  deaths=0  kills=0  maxCombo=0  hpRatio=1.00
+stage 14 [喀斯特黑市] CLEAR  frames=1990  sim=33.2s  deaths=0  kills=0  maxCombo=0  hpRatio=1.00
+stage 15 [雨巷无尘] CLEAR  frames=2569  sim=42.8s  deaths=0  kills=13  maxCombo=45  hpRatio=0.96
+stage 16 [光之塔 · 二十五层] CLEAR  frames=940  sim=15.7s  deaths=0  kills=5  maxCombo=62  hpRatio=1.00
+stage 17 [光之塔 · 二十八层] CLEAR  frames=1912  sim=31.9s  deaths=0  kills=12  maxCombo=33  hpRatio=0.98
+stage 18 [尘之塔 · 十一层] CLEAR  frames=1731  sim=28.9s  deaths=0  kills=26  maxCombo=71  hpRatio=1.00
+stage 19 [尘之塔 · 二十二层] CLEAR  frames=801  sim=13.4s  deaths=0  kills=5  maxCombo=53  hpRatio=1.00
+stage 20 [光之塔 · 三十二层] CLEAR  frames=1239  sim=20.6s  deaths=0  kills=1  maxCombo=39  hpRatio=1.00
+stage 21 [尘之塔 · 三十四层] CLEAR  frames=1539  sim=25.6s  deaths=0  kills=1  maxCombo=58  hpRatio=0.97
+stage 22 [空室与黑刃] CLEAR  frames=941  sim=15.7s  deaths=0  kills=0  maxCombo=0  hpRatio=1.00
+stage 23 [门后之人] CLEAR  frames=2707  sim=45.1s  deaths=0  kills=10  maxCombo=38  hpRatio=1.00
+stage 24 [失联之城] CLEAR  frames=609  sim=10.1s  deaths=0  kills=0  maxCombo=0  hpRatio=1.00
+stage 25 [黑市拾尘] CLEAR  frames=1163  sim=19.4s  deaths=0  kills=3  maxCombo=27  hpRatio=1.00
+stage 26 [十八秒之暗] CLEAR  frames=1764  sim=29.4s  deaths=0  kills=11  maxCombo=59  hpRatio=0.83
+stage 27 [死而复生者] CLEAR  frames=2789  sim=46.5s  deaths=0  kills=12  maxCombo=21  hpRatio=0.94
+stage 28 [镜中之刃] CLEAR  frames=1069  sim=17.8s  deaths=0  kills=1  maxCombo=55  hpRatio=1.00
+stage 29 [绝境夺翼] CLEAR  frames=2005  sim=33.4s  deaths=0  kills=13  maxCombo=31  hpRatio=0.92
+stage 30 [午夜逆潮] CLEAR  frames=1069  sim=17.8s  deaths=0  kills=0  maxCombo=0  hpRatio=1.00
+stage 31 [破镜之局] CLEAR  frames=3476  sim=57.9s  deaths=0  kills=15  maxCombo=70  hpRatio=1.00
+stage 32 [因陀罗之域] CLEAR  frames=1397  sim=23.3s  deaths=0  kills=1  maxCombo=81  hpRatio=1.00
+stage 33 [雷海斩线] CLEAR  frames=1992  sim=33.2s  deaths=0  kills=1  maxCombo=73  hpRatio=1.00
+stage 34 [源茧 · 白光] CLEAR  frames=259  sim=4.3s  deaths=0  kills=0  maxCombo=0  hpRatio=1.00
+SELFTEST OK

@@ -1,0 +1,144 @@
+#pragma once
+#include <winhttp.h>
+#include <wincrypt.h>
+#include <shellapi.h>
+#include <sstream>
+#include <memory>
+#include <array>
+#include <vector>
+
+namespace update35 {
+struct Internet {
+    HINTERNET h;
+    ~Internet(){if(h)WinHttpCloseHandle(h);}
+};
+static bool get(const wchar_t* host,const std::wstring& path,std::string& out,size_t limit){
+    Internet session{WinHttpOpen(L"GouzuWindows/3.5",WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
+        WINHTTP_NO_PROXY_NAME,WINHTTP_NO_PROXY_BYPASS,0)};
+    if(!session.h)return false;
+    WinHttpSetTimeouts(session.h,6000,6000,10000,20000);
+    Internet conn{WinHttpConnect(session.h,host,INTERNET_DEFAULT_HTTPS_PORT,0)};
+    if(!conn.h)return false;
+    Internet req{WinHttpOpenRequest(conn.h,L"GET",path.c_str(),nullptr,WINHTTP_NO_REFERER,
+        WINHTTP_DEFAULT_ACCEPT_TYPES,WINHTTP_FLAG_SECURE|WINHTTP_FLAG_REFRESH)};
+    DWORD redirect=WINHTTP_OPTION_REDIRECT_POLICY_NEVER;
+    if(!req.h||!WinHttpSetOption(req.h,WINHTTP_OPTION_REDIRECT_POLICY,&redirect,sizeof(redirect))||
+        !WinHttpSendRequest(req.h,WINHTTP_NO_ADDITIONAL_HEADERS,0,nullptr,0,0,0)||
+        !WinHttpReceiveResponse(req.h,nullptr))return false;
+    DWORD status=0,len=sizeof(status);
+    if(!WinHttpQueryHeaders(req.h,WINHTTP_QUERY_STATUS_CODE|WINHTTP_QUERY_FLAG_NUMBER,
+        WINHTTP_HEADER_NAME_BY_INDEX,&status,&len,WINHTTP_NO_HEADER_INDEX)||status!=200)return false;
+    char buf[32768];DWORD n=0;
+    while(WinHttpReadData(req.h,buf,sizeof buf,&n)){
+        if(!n)return !out.empty();
+        if(n>limit-out.size())return false;
+        out.append(buf,n);
+    }
+    return false;
+}
+static std::string checksum(const std::string& bytes){
+    HCRYPTPROV prov=0;
+    HCRYPTHASH hash=0;
+    BYTE value[32];DWORD count=sizeof value;
+    if(!CryptAcquireContextW(&prov,nullptr,nullptr,PROV_RSA_AES,CRYPT_VERIFYCONTEXT))return "";
+    bool ok=CryptCreateHash(prov,CALG_SHA_256,0,0,&hash)&&
+        CryptHashData(hash,reinterpret_cast<const BYTE*>(bytes.data()),DWORD(bytes.size()),0)&&
+        CryptGetHashParam(hash,HP_HASHVAL,value,&count,0)&&count==32;
+    if(hash)CryptDestroyHash(hash);
+    CryptReleaseContext(prov,0);
+    if(!ok)return "";
+    std::string s;
+    for(auto v:value){char token[3];snprintf(token,3,"%02x",v);s+=token;}
+    return s;
+}
+static std::string release(const std::string& json){
+    auto p=json.find("\"tag_name\"");
+    if(p==std::string::npos)return "";
+    p=json.find(':',p+10);
+    if(p==std::string::npos)return "";
+    p=json.find('"',p+1);
+    if(p==std::string::npos)return "";
+    auto end=json.find('"',++p);
+    if(end==std::string::npos||end-p>15)return "";
+    auto tag=json.substr(p,end-p);
+    if(tag.size()<4||tag[0]!='v')return "";
+    std::array<int,3> numbers={};
+    int part=0,digits=0;
+    for(size_t i=1;i<tag.size();i++){
+        char c=tag[i];
+        if(c=='.'&&digits&&part<2){++part;digits=0;continue;}
+        if(c<'0'||c>'9'||++digits>4)return "";
+        numbers[part]=10*numbers[part]+c-'0';
+    }
+    return digits&&part&&numbers>std::array<int,3>{3,5,0}?tag:"";
+}
+struct Download {std::wstring file,version;std::string hash;};
+static std::wstring installPath;
+static std::string installHash;
+static gboolean offer(gpointer data){
+    auto& d=*static_cast<Download*>(data);
+    if(g.state!=GS_TITLE || g.editMode || !gtk_window_is_active(GTK_WINDOW(g_window)))return TRUE;
+    std::wstring msg=L"狗族 "+d.version+L" 已下载并校验。现在关闭游戏并打开安装程序吗？\n在原目录更新会保留存档。";
+    if(MessageBoxW(static_cast<HWND>(GDK_WINDOW_HWND(gtk_widget_get_window(g_window))),msg.c_str(),
+          L"狗族 · 版本更新",MB_YESNO|MB_ICONINFORMATION)==IDYES){
+        installPath=d.file;installHash=d.hash;
+        g.quitRequested=true;
+    }else DeleteFileW(d.file.c_str());
+    return FALSE;
+}
+static gpointer check(gpointer){
+    try{
+        std::string meta,sums,exe;
+        if(!get(L"api.github.com",L"/repos/sgihe1145/gouzu/releases/latest",meta,262144))return nullptr;
+        auto tag=release(meta);
+        if(tag.empty())return nullptr;
+        std::wstring ver(tag.begin(),tag.end());
+        auto prefix=L"/sgihe1145/gouzu/packages-"+ver+L"/builds/"+ver+L"/gouzu-"+ver+L"-";
+        const auto host=L"raw.githubusercontent.com";
+        if(!get(host,prefix+L"SHA256SUMS.txt",sums,16384))return nullptr;
+        std::string expected,line;
+        std::istringstream list(sums);
+        while(std::getline(list,line)){
+            if(!line.empty()&&line.back()=='\r')line.pop_back();
+            if(line.size()>66&&line.substr(64)=="  gouzu-"+tag+"-setup.exe")expected=line.substr(0,64);
+        }
+        if(expected.empty()||!get(host,prefix+L"setup.exe",exe,100*1024*1024)||checksum(exe)!=expected)return nullptr;
+        wchar_t dir[MAX_PATH]={},tmp[MAX_PATH]={};
+        DWORD len=GetTempPathW(MAX_PATH,dir);
+        if(!len||len>=MAX_PATH||!GetTempFileNameW(dir,L"gzu",0,tmp))return nullptr;
+        std::wstring file=std::wstring(tmp)+L".exe";
+        DeleteFileW(tmp);
+        HANDLE h=CreateFileW(file.c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);
+        if(h==INVALID_HANDLE_VALUE)return nullptr;
+        DWORD written=0;
+        bool success=WriteFile(h,exe.data(),DWORD(exe.size()),&written,nullptr)&&written==exe.size();
+        CloseHandle(h);
+        if(!success){DeleteFileW(file.c_str());return nullptr;}
+        g_timeout_add_seconds_full(G_PRIORITY_DEFAULT,1,offer,new Download{file,ver,expected},
+            [](gpointer p){delete static_cast<Download*>(p);});
+    }catch(...){/* Offline play never depends on the update server. */}
+    return nullptr;
+}
+static void launch(){
+    if(installPath.empty())return;
+    wchar_t current[MAX_PATH];
+    DWORD n=GetModuleFileNameW(nullptr,current,MAX_PATH);
+    if(!n||n>=MAX_PATH)return;
+    std::wstring dir=current;
+    dir.resize(dir.find_last_of(L"\\/"));
+    // Revalidate the file after the user prompt and deny writes until launch.
+    HANDLE lock=CreateFileW(installPath.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,
+                            OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
+    if(lock==INVALID_HANDLE_VALUE)return;
+    DWORD len=GetFileSize(lock,nullptr),read=0;
+    if(!len||len>100*1024*1024){CloseHandle(lock);return;}
+    std::string bytes(len,0);
+    if(!ReadFile(lock,bytes.data(),len,&read,nullptr)||read!=len||checksum(bytes)!=installHash){
+        CloseHandle(lock);return;
+    }
+    std::wstring arg=L"/D="+dir;
+    if(INT_PTR(ShellExecuteW(nullptr,L"open",installPath.c_str(),arg.c_str(),nullptr,SW_SHOWNORMAL))<=32)
+        MessageBoxW(nullptr,L"请从 GitHub 发布页手动安装最新版。",L"无法启动安装程序",MB_ICONWARNING);
+    CloseHandle(lock);
+}
+}
