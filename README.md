@@ -1,5 +1,8 @@
 # 狗族：三部曲 · 2D 动作游戏
 
+## 当前开发快照
+
+普通游戏源码在 src、apk、windows。Linux 桌面版需要 SDL2 开发包。双人联机为独立的[炼钢厂 P2P 试验](p2p/README.md)。查看[进度和待办](PROGRESS.md)及[联机评估](docs/联机方案.md)。下方 v3.5 下载指向旧正式版。
 改编自《狗族：工附晨曦》《狗族：神犬之渊》《狗族：旭日之汐 上部：光与尘之歌》《狗族 悼亡的野心家》的本地原生 2D 俯视动作游戏。桌面端 C++17 + GTK3 + Cairo + Pango + PulseAudio；Android 端原生 NativeActivity (EGL/GLES1 + AAudio)。
 
 ## v3.5 接刀与回响

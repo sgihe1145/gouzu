@@ -1,0 +1,7 @@
+PASS two waves, 14 kills, guest damage, dodge, snapshot bounds, reorder, replay, stale input
+state=d0d7510d9152c68887cfcc1e24cc1682869876258b11a23fddbaaa18d01e1182 role=host srflx=0 tick=240 rx=124 pauses=1 resumes=1 both_dodged=1 both_cast=1 kills=7 hp=180.976 x1=544.201 x2=693.64
+state=d0d7510d9152c68887cfcc1e24cc1682869876258b11a23fddbaaa18d01e1182 role=guest srflx=0 tick=240 rx=81 pauses=1 resumes=1 both_dodged=1 both_cast=1 kills=7 hp=181 x1=544.25 x2=693.75
+PASS two waves, 14 kills, guest damage, dodge, snapshot bounds, reorder, replay, stale input
+state=1fc6191145ad76333a98f698022ada2b937a2344619d0aa30cb36be7b0dcb6b3 role=host srflx=1 tick=240 rx=122 pauses=1 resumes=1 both_dodged=1 both_cast=1 kills=5 hp=187.553 x1=546.401 x2=534.634
+state=1fc6191145ad76333a98f698022ada2b937a2344619d0aa30cb36be7b0dcb6b3 role=guest srflx=1 tick=240 rx=80 pauses=1 resumes=1 both_dodged=1 both_cast=1 kills=5 hp=187.5 x1=546.5 x2=534.75
+NAT forward counts [103, 126] blocked before outbound 1

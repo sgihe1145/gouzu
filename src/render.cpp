@@ -1,5 +1,8 @@
 // 狗族：工附晨曦 — 场景、角色、演出与界面渲染（Cairo + Pango）
 #include "core.h"
+#ifdef GOUZU_P2P
+#include "../p2p/arena.h"
+#endif
 #include <cairo.h>
 #include <pango/pangocairo.h>
 #include <fontconfig/fontconfig.h>
@@ -5199,6 +5202,9 @@ static void renderWorldPixels(cairo_t* cr) {
     bool inVortex=false;
     for(const auto& z:g.zones)if(!z.dead&&z.fromPlayer&&(z.kind==ZK_WIND_EYE||z.kind==ZK_FIRESTORM)&&
         dist2(z.x,z.y,g.playerX,g.playerY)<z.radius+18)inVortex=true;
+#ifdef GOUZU_P2P
+    actors.push_back({coop::ally.y,-2});
+#endif
     if(!inVortex)actors.push_back({g.playerY,-1});
     for (int i = 0; i < (int)g.enemies.size(); i++) {
         Enemy& e = g.enemies[i];
@@ -5207,6 +5213,13 @@ static void renderWorldPixels(cairo_t* cr) {
     }
     std::stable_sort(actors.begin(), actors.end(), [](const Actor& a, const Actor& b) { return a.y < b.y; });
     for (auto& ac : actors) {
+#ifdef GOUZU_P2P
+        if(ac.idx==-2){
+            coop::AsPartner partner;
+            drawPlayerPixel(cr);
+            continue;
+        }
+#endif
         if (ac.idx < 0) { if (g.comboHandoffT <= 0.0f && g.relayLanding<=0) drawPlayerPixel(cr); }
         else { Enemy& e = g.enemies[ac.idx]; drawEnemyEntity(cr, e, e.x - g.camX, e.y, (float)g.time); }
     }
@@ -6818,6 +6831,9 @@ static void draw_hero_info_block(cairo_t* cr, float x, float y, float w, int her
 // ============================ 战斗 HUD / 虚拟按键 ============================
 #include "pixel_hud.h"
 #include "pixel_controls.h"
+#ifdef GOUZU_P2P
+#include "../p2p/hud.h"
+#endif
 static void draw_play_hud(cairo_t* cr,double time){
     float dx,dy;
     if(!g.rosterOpen&&!g.route.walkIn&&device_aim(dx,dy)){
@@ -8246,6 +8262,12 @@ void render_design(cairo_t* cr, double time) {
     // 设计层不再叠加全屏暗角混合层：像素场景已有暗角，节省约 13ms/帧
     double rp3 = rp_now(); g_rprof[3] = (rp3 - rp2) * 1000.0;
     // 各状态叠加（已删除右侧常驻侧栏；换人界面仅在需要时弹出）
+#ifdef GOUZU_P2P
+    if(g.state==GS_PLAY||g.state==GS_GAMEOVER){
+        draw_pair_hud(cr);
+        return;
+    }
+#endif
     if (g.state == GS_PLAY) {
         draw_world_tags(cr);
         draw_play_hud(cr, time);

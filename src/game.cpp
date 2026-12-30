@@ -1,5 +1,8 @@
 // 狗族：工附晨曦 — 游戏逻辑（原生 C++17）
 #include "core.h"
+#ifdef GOUZU_P2P
+#include "../p2p/arena.h"
+#endif
 #include <fstream>
 #ifdef _WIN32
 #include <windows.h>
@@ -2914,6 +2917,9 @@ static void sever_bullets(float ax,float ay,float bx,float by,int& left,int tint
         if(--left==0)break;
     }
 }
+#ifdef GOUZU_P2P
+#include "../p2p/partner.h"
+#endif
 void update_projectiles(float dt) {
     float scale = enemy_speed_scale();
     // 命中裂变敌人时会追加子弹，避免正在处理的引用失效。
@@ -3087,6 +3093,14 @@ void update_projectiles(float dt) {
                 break;
             }
         } else {
+#ifdef GOUZU_P2P
+            if (dist2(p.x,p.y,coop::ally.x,coop::ally.y)<p.radius+10 && coop::ally.immune<=0){
+                coop::AsPartner actor;
+                take_damage(p.dmg,p.x);
+                p.dead=true;
+                continue;
+            }
+#endif
             if (g.barrierT > 0.0f && dist2(p.x, p.y, g.playerX, g.playerY) < 48.0f) {
                 p.dead = true; add_burst(p.x, p.y, 5, 0x7DE3D8, 110.0f, 0.3f, 1, 0); continue;
             }
@@ -3629,6 +3643,12 @@ void update_enemies(float dt) {
     }
     for (size_t i = 0; i < g.enemies.size(); i++) {
         Enemy& e = g.enemies[i];
+#ifdef GOUZU_P2P
+        if(dist2(e.x,e.y,coop::ally.x,coop::ally.y)<dist2(e.x,e.y,g.playerX,g.playerY)){
+            coop::AsPartner actor;
+            update_enemy(e,dt);
+        }else
+#endif
         update_enemy(e, dt);
         if (e.alive && !e.boss) {
             for (const auto& pr : g.props) {
@@ -5079,6 +5099,9 @@ void update_play(float dt) {
 
     update_story_combat(dt);
     if (g.state != GS_PLAY) return;
+#ifdef GOUZU_P2P
+    coop::movePartner(dt);
+#endif
     update_enemies(dt);
     if (g.state != GS_PLAY) return;
     update_projectiles(dt);
