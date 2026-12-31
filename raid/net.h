@@ -1,0 +1,264 @@
+#pragma once
+#include "world.h"
+#include "../p2p/codec.h"
+#include <memory>
+#include <sstream>
+
+namespace raid{
+using coop::Bytes;
+using coop::Writer;
+using coop::Reader;
+using coop::Link;
+using Time=int64_t;
+inline Time nowMs(){
+    using namespace std::chrono;
+    return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
+}
+struct Route{
+    std::string stun,host,user,secret;
+    int port=3478,stunPort=3478;
+    bool parse(const std::string& line){
+        std::istringstream stream(line);std::string mode,addr,u,p,extra;int n=0;
+        if(!(stream>>mode>>addr>>n)||addr.size()>240||n<1||n>65535)return false;
+        if(mode=="TURN"&&(stream>>u>>p)&&!(stream>>extra)&&u.size()<=128&&p.size()<=200){
+            host=addr;user=u;secret=p;port=n;return true;
+        }
+        if(mode=="STUN"&&!(stream>>extra)){stun=addr;stunPort=n;return true;}
+        return false;
+    }
+    std::unique_ptr<Link> make(bool owner)const{
+        juice_turn_server_t server{host.c_str(),user.c_str(),secret.c_str(),uint16_t(port)};
+        return std::make_unique<Link>(owner,stun.c_str(),uint16_t(stunPort),host.empty()?nullptr:&server);
+    }
+};
+inline void put(Writer& w,Vec v){w.pos(v.x);w.pos(v.y);}
+inline Vec get(Reader& r){return {r.pos(),r.pos()};}
+inline void pack(Writer& w,const World& a){
+    w.word(a.frame);w.byte(a.victory);w.byte(a.pattern);w.byte(a.pads);w.byte(a.occupied);
+    w.byte(a.rays);w.byte(a.starter+1);w.byte(a.partner+1);
+    w.timer(a.assist);w.timer(a.linkFx);
+    w.byte(a.breaks);w.byte(a.turn);put(w,a.boss);
+    for(auto x:{a.hp,a.maximum,a.white})w.half(unsigned(std::ceil(x*4)));
+    for(auto x:{a.warning,a.weak,a.impact,a.slow,a.burn,a.shield,a.hold,a.flash,a.angle})w.timer(x);
+    for(int i=0;i<seats;i++)if(a.team[i]){
+        auto& p=a.player[i];
+        put(w,a.target[i]);put(w,p.p);
+        w.half(unsigned(std::ceil(p.hp*4)));w.pos(p.energy);
+        for(auto x:{p.evade,p.hit,p.revive,p.cd,p.swing,p.power})w.timer(x);
+        w.byte(int(p.charge));w.byte(p.walking);
+    }
+    w.byte(a.shots.size());for(auto& s:a.shots)put(w,s.p);
+}
+inline void unpack(Reader& r,World& a){
+    a.frame=r.word();if(a.frame<0||a.frame>8000)throw std::invalid_argument("tick");
+    a.victory=r.byte(2);a.pattern=Move(r.byte(3));a.pads=r.byte(3);a.occupied=r.byte(7);
+    a.rays=r.byte(4);a.starter=int(r.byte(seats))-1;a.partner=int(r.byte(seats))-1;
+    a.assist=r.timer();a.linkFx=r.timer();
+    if(a.rays<2||a.linkFx>0&&(a.starter<0||a.partner<0||a.starter==a.partner))throw std::invalid_argument("assist");
+    a.breaks=r.byte();a.turn=r.byte();a.boss=get(r);
+    a.hp=r.half()*.25f;a.maximum=r.half()*.25f;a.white=r.half()*.25f;
+    if(a.maximum<1||a.hp>a.maximum||a.white>a.maximum)throw std::invalid_argument("hp");
+    for(auto x:{&a.warning,&a.weak,&a.impact,&a.slow,&a.burn,&a.shield,&a.hold,&a.flash,&a.angle})*x=r.timer();
+    for(int i=0;i<seats;i++)if(a.team[i]){
+        auto& p=a.player[i];a.target[i]=get(r);p.p=get(r);
+        p.hp=r.half()*.25f;p.energy=r.pos();
+        if(p.hp>100||p.energy<0||p.energy>90)throw std::invalid_argument("player");
+        for(auto x:{&p.evade,&p.hit,&p.revive,&p.cd,&p.swing,&p.power})*x=r.timer();
+        p.charge=r.byte(100);p.walking=r.byte(1);
+    }
+    a.shots.resize(r.byte(44));for(auto& s:a.shots)s.p=get(r);
+}
+
+struct Peer{
+    std::unique_ptr<Link> link;
+    std::string identity;
+    Time last=-1;
+    unsigned rx=0,action=0;
+    int rtt=0;
+    Input input;
+    bool connected=false,relay=false;
+    bool fresh(Time t)const{return last>=0&&t-last<850;}
+};
+struct Room{
+    bool host=false,fight=false,paused=false;
+    int local=0,missing=0;
+    Team team{};
+    World world;
+    Peer peers[seats];
+    Route route;
+    unsigned serial=0,barrier=0,revision=1,want=0,pending=0,history[3]{},confirmed=0;
+    Time lastSend=-1000,lastTick=-1,stalled=-1;
+    Time sentAt[64]{};
+    // Keep authoritative hit positions intact. Smooth small network steps
+    // for remote actors only, snapping on rejoin, dodge or teleport.
+    Vec visual[seats]{};
+    Time blendStart=-1;
+    Vec display(int i,Time now)const{
+        auto p=world.player[i].p;
+        if(host||local==i||paused||blendStart<0)return p;
+        float u=std::clamp(float(now-blendStart)/45,0.f,1.f);
+        return visual[i]+(p-visual[i])*u;
+    }
+    void measure(Peer& p,unsigned ack,Time now){
+        if(ack==0||ack>serial||serial-ack>=64)return;
+        Time elapsed=now-sentAt[ack%64];
+        if(elapsed<0||elapsed>3000)return;
+        p.rtt=p.rtt?(3*p.rtt+int(elapsed))/4:int(elapsed);
+    }
+    double remainder=0;
+    int count()const{int n=0;for(int c:team)n+=c!=0;return n;}
+    bool choose(int seat,int choice){
+        if(fight||!team[seat]||choice<1||choice>choices)return false;
+        if(team[seat]==choice)return true;
+        if(std::find(team.begin(),team.end(),choice)!=team.end())return false;
+        team[seat]=choice;return true;
+    }
+    void create(bool owner,const Route& config){
+        host=owner;route=config;local=0;
+        if(host)team[0]=1;
+        for(int i=0;i<seats;i++)if((i!=0)==host)peers[i].link=route.make(host);
+    }
+    bool pair(int slot,const std::string& invite){
+        auto& p=peers[slot];
+        if(fight||!p.link||!p.identity.empty()||invite.size()<48)return false;
+        std::string identity=invite.substr(5,42);
+        for(auto& other:peers)if(other.identity==identity)return false;
+        if(!p.link->accept(invite))return false;
+        p.identity=identity;return true;
+    }
+    void resetPeer(int i){
+        if(!host||fight||!i)return;
+        auto link=route.make(true);
+        peers[i]=Peer{};peers[i].link=std::move(link);team[i]=0;
+    }
+    void clearInput(){
+        pending=0;std::fill_n(history,3,0u);remainder=0;
+        for(auto& p:peers)p.input={};
+    }
+    bool launch(Time now){
+        if(!host||fight||count()<2)return false;
+        for(int i=1;i<seats;i++)if(team[i]&&!peers[i].fresh(now))return false;
+        world.begin(team);fight=true;paused=false;missing=0;barrier=serial;lastTick=now;
+        clearInput();return true;
+    }
+    void back(){
+        fight=false;paused=false;missing=0;stalled=-1;barrier=serial;clearInput();
+    }
+    Bytes state(int slot)const{
+        Writer w;w.byte('R');w.word(serial);w.byte(slot);
+        w.byte(fight);w.byte(missing);w.word(peers[slot].action);w.word(peers[slot].rx);
+        for(int c:team)w.byte(c);
+        if(fight)pack(w,world);
+        return std::move(w.b);
+    }
+    bool receiveState(const Bytes& b,Time now){
+        auto& p=peers[0];
+        try{
+            Reader r{b};if(r.byte()!='R')return false;
+            unsigned seq=r.word();if(seq<=p.rx)return false;
+            int slot=r.byte(seats-1);
+            bool battle=r.byte(1);int gap=r.byte(seats-1);
+            unsigned response=r.word(),ack=r.word();
+            Team lineup{};unsigned used=0;
+            for(int& c:lineup){
+                c=r.byte(choices);
+                if(c&&(used&(1u<<c)))return false;
+                used|=1u<<c;
+            }
+            if(!slot||!lineup[slot]||!lineup[0])return false;
+            World copy;
+            if(battle){copy.begin(lineup);unpack(r,copy);}
+            if(r.i!=b.size())return false;
+            if(battle){
+                for(int i=0;i<seats;i++){
+                    Vec to=copy.player[i].p,from=display(i,now);
+                    visual[i]=fight&&!paused&&!gap&&team==lineup&&distance(to,from)<18?from:to;
+                }
+                blendStart=now;
+            }
+            if(fight!=battle||gap||paused)clearInput();
+            measure(p,ack,now);confirmed=response;local=slot;team=lineup;fight=battle;missing=gap;paused=gap;
+            if(battle)world=std::move(copy);
+            p.rx=seq;p.last=now;return true;
+        }catch(const std::invalid_argument&){return false;}
+    }
+    Bytes controls(Input in){
+        Writer w;w.byte('I');w.word(serial);w.word(peers[0].rx);w.word(revision);w.byte(want);
+        put(w,in.direction);w.byte(in.buttons&fire);
+        history[2]=history[1];history[1]=history[0];history[0]=pending&edgeMask;pending=0;
+        for(auto x:history)w.byte(x);
+        return std::move(w.b);
+    }
+    bool receiveInput(int slot,const Bytes& b,Time now){
+        if(b.size()!=22||b.front()!='I')return false;
+        Reader r{b,1};auto& p=peers[slot];
+        unsigned seq=r.word(),ack=r.word(),request=r.word(),choice=r.byte();
+        if(seq<=p.rx||ack>serial||choice>choices||(serial-ack>16&&ack!=0))return false;
+        Vec move=get(r);unsigned buttons=r.byte();
+        if(std::abs(move.x)>1||std::abs(move.y)>1||buttons>1)return false;
+        unsigned edges=0;
+        for(unsigned j=0;j<3;j++){
+            unsigned flags=r.byte();if(flags&~edgeMask)return false;
+            if(seq>j&&seq-j>p.rx)edges|=flags;
+        }
+        if(!team[slot]){
+            if(fight)return false;
+            for(int c=1;c<=choices;c++)if(std::find(team.begin(),team.end(),c)==team.end()){team[slot]=c;break;}
+        }
+        if(request>p.action){if(choice)choose(slot,choice);p.action=request;}
+        if(fight&&!paused&&ack>barrier&&serial-ack<=10){
+            p.input={move,buttons|edges|(p.input.buttons&edgeMask)};
+        }
+        measure(p,ack,now);p.rx=seq;p.last=now;
+        return true;
+    }
+    void poll(Time now,Input in){
+        for(int i=0;i<seats;i++){
+            auto& p=peers[i];if(!p.link||p.identity.empty())continue;
+            bool up=p.link->connected();
+            if(up&&(!p.connected||serial%30==0))p.relay=p.link->relayed();
+            p.connected=up;
+            for(auto& packet:p.link->drain()){
+                if(host)receiveInput(i,packet,now);else receiveState(packet,now);
+            }
+        }
+        if(host&&fight&&!world.victory){
+            int gap=0;
+            for(int i=1;i<seats;i++)if(team[i]&&!peers[i].fresh(now)){gap=i;break;}
+            if(gap||paused){
+                clearInput();barrier=serial;
+                if(stalled<0)stalled=now;
+                missing=gap;paused=gap;
+                if(!gap)stalled=-1;
+                else if(now-stalled>=12000){
+                    back();
+                    for(int i=1;i<seats;i++)if(team[i]&&!peers[i].fresh(now))resetPeer(i);
+                }
+            }else{
+                pending|=in.buttons&edgeMask;
+                remainder+=std::clamp<Time>(now-lastTick,0,100)*.06;
+                while(remainder>=1&&!world.victory){
+                    Orders moves{};moves[0]={in.direction,(in.buttons&fire)|pending};pending=0;
+                    for(int i=1;i<seats;i++)if(team[i]){
+                        auto& p=peers[i];if(now-p.last<160)moves[i]=p.input;
+                        p.input.buttons&=fire;
+                    }
+                    world.step(moves);remainder-=1;
+                }
+            }
+        }
+        lastTick=now;
+        if(!host){
+            if(peers[0].last>=0&&!peers[0].fresh(now)){paused=true;clearInput();}
+            if(fight&&!paused)pending|=in.buttons&edgeMask;
+        }
+        if(now-lastSend<(host?47:30))return;
+        lastSend=now;++serial;sentAt[serial%64]=now;
+        if(host){
+            for(int i=1;i<seats;i++)if(peers[i].connected&&team[i])peers[i].link->send(state(i));
+        }else if(peers[0].connected){
+            peers[0].link->send(controls(fight&&!paused?in:Input{}));
+        }
+    }
+};
+}

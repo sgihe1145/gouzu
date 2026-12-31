@@ -3,7 +3,17 @@ PKGS := gtk+-3.0 pangocairo fontconfig libpulse-simple libpulse sdl2
 CXXFLAGS := -std=c++17 -O2 -I src $(shell pkg-config --cflags $(PKGS))
 LDLIBS := $(shell pkg-config --libs $(PKGS)) -lm
 SRCS := src/main.cpp src/game.cpp src/data.cpp src/sequel_data.cpp src/sequel_part2.cpp src/sequel_part3.cpp src/render.cpp src/audio.cpp
+NET=.build/net/linux
+CXXFLAGS += -DGOUZU_RAID -DJUICE_STATIC -DSODIUM_STATIC -I$(NET)/include
+LDLIBS += $(NET)/lib/libjuice.a $(NET)/lib/libsodium.a -pthread
 all: gouzu
+$(NET)/ok:
+	bash raid/deps.sh linux
+gouzu hero-sweep balance-sweep raid-test: $(wildcard p2p/*.h raid/*.h) | $(NET)/ok
+raid-test: raid/test.cpp $(filter-out src/main.cpp src/render.cpp src/audio.cpp src/game.cpp,$(SRCS))
+	$(CXX) $(CXXFLAGS) $(filter %.cpp,$^) -o .build/check-raid $(LDLIBS)
+	.build/check-raid
+.PHONY: raid-test
 gouzu: $(SRCS) $(wildcard src/*.h)
 	$(CXX) $(CXXFLAGS) $(SRCS) -o gouzu $(LDLIBS)
 shots: gouzu
@@ -23,3 +33,12 @@ hero-sweep: tools/hero_sweep.cpp $(filter-out src/main.cpp,$(SRCS)) $(wildcard s
 	$(CXX) $(CXXFLAGS) $(filter %.cpp,$^) -o .build/hero-sweep $(LDLIBS)
 	.build/hero-sweep
 .PHONY: hero-sweep
+
+raid-nat-test: raid-test
+	python3 -B raid/nat_test.py .build/check-raid
+raid-relay-test: $(NET)/ok
+	cmake -S $(NET)/libjuice-1.7.6 -B .build/net/turn -DBUILD_SHARED_LIBS=OFF -DNO_TESTS=ON -DNO_SERVER=OFF
+	cmake --build .build/net/turn -j2
+	$(CXX) $(CXXFLAGS) raid/relay_test.cpp -o .build/relay-test .build/net/turn/libjuice.a $(NET)/lib/libsodium.a -pthread
+	.build/relay-test
+.PHONY: raid-nat-test raid-relay-test

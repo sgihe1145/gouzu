@@ -1,5 +1,8 @@
 // 狗族：工附晨曦 — 游戏逻辑（原生 C++17）
 #include "core.h"
+#ifdef GOUZU_RAID
+#include "../raid/control.h"
+#endif
 #ifdef GOUZU_P2P
 #include "../p2p/arena.h"
 #endif
@@ -540,6 +543,9 @@ void write_save(const SaveData& s) {
 }
 // 随时保存当前进度：切后台、暂停、节拍切换都会调用
 void game_save_checkpoint() {
+#ifdef GOUZU_RAID
+    if(raid::active)return;
+#endif
     // 从标题进入选章、帮助或装备界面时，退出游戏仍须保留原有续玩位置。
     if (g.curBeat && !STAGES.empty() && g.state != GS_TITLE && g.state != GS_CLEAR && g.state != GS_ENDING && g.state != GS_CREDITS) {
         int st = std::max(0, std::min((int)STAGES.size() - 1, g.stageIdx));
@@ -593,12 +599,20 @@ void start_title() {
 void update_title(float dt) {
     g.titleT++;
     int n = 6;
+#ifdef GOUZU_RAID
+    ++n;
+#endif
     if (g.keyPressed[K_UP]) { g.menuIdx = (g.menuIdx + n - 1) % n; }
     if (g.keyPressed[K_DOWN]) { g.menuIdx = (g.menuIdx + 1) % n; }
     if(g.menuIdx==0 && !g.save.hasResume && !g.save.cleared && !g.save.unlockedStage)
         g.menuIdx=g.keyPressed[K_UP]?n-1:1;
     if (g.keyPressed[K_CONFIRM]) {
-        switch (g.menuIdx) {
+        int index=g.menuIdx;
+#ifdef GOUZU_RAID
+        if(index==2){raid::action(raid::Open);return;}
+        if(index>2)--index;
+#endif
+        switch (index) {
             case 0: trigger_action(HA_MENU_CONTINUE); break;
             case 1: trigger_action(HA_MENU_START); break;
             case 2: trigger_action(HA_MENU_CHAPTERS); break;
@@ -980,6 +994,15 @@ void finish_stage() {
 #include "control_logic.h"
 #include "device_logic.h"
 void trigger_action(HitAction a, int arg) {
+#ifdef GOUZU_RAID
+    if(a==HA_RAID){raid::action(arg);return;}
+    if(raid::active){
+        if(a==HA_BASIC)g.keyPressed[K_ATTACK]=true;
+        if(a==HA_DODGE)g.keyPressed[K_DODGE]=true;
+        if(a==HA_SKILL)g.keyPressed[arg==3?K_S3:arg==2?K_S2:K_S1]=true;
+        return;
+    }
+#endif
     if(a==HA_BIND){control_action(arg);return;}
     if(g.editMode)return;
     if(a==HA_TUTOR_SKIP){
@@ -5343,6 +5366,9 @@ void run_auto_bot(float dt) {
 void update_game(float dt) {
     const auto previousState=g.state;
     device_frame(std::min(.05f,dt));
+#ifdef GOUZU_RAID
+    if(raid::active){raid::update(dt);return;}
+#endif
     if(g.editMode){
         if(g.keyPressed[K_CANCEL])control_action(4);
         return;

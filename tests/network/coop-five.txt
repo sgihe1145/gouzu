@@ -1,0 +1,51 @@
+联机讨伐 · 本地测试记录
+
+Linux GTK / Xvfb，在同一台机器启动 5 个独立游戏进程，用鼠标逐一交换四组码。
+5P 改选樊宗希，房主开战，依次向五个窗口输入 U。屏幕上五人分别有血条和技能冷却，
+Boss 血量发生变化。房主两次点击回房，五个窗口重新显示相同阵容。
+回环网络不代表真实异地网络，未验证 Windows 与 Android 互通。没有部署付费中继。
+Xvfb 无 PulseAudio，静音运行。两端同时收集候选会出现 ICE role conflict 警告，
+由 ICE 在检查阶段协商，以下用实际收发和同步断言确认结果。
+
+Linux 主线、战斗与 UI
+SELFTEST OK
+SELFTEST OK
+UI TEST OK (pass=163 fail=0)
+[shots] 62 screenshots written to /workspace/scratch/raid-shots
+  PASS  raid: title opens party menu
+  PASS  raid: solo launch blocked
+  PASS  raid: local seat can change hero
+  PASS  raid: eligible team can launch
+  PASS  raid: HUD dispatches dodge
+  PASS  raid: chain input mapped
+  PASS  raid: party kept on return
+  PASS  raid: preserve campaign checkpoint
+
+平台编译验证
+Windows x86_64 MinGW-w64 POSIX 编译链接成功，未在 Windows 运行，未执行 NSIS。
+Android NDK r27c API 26 arm64-v8a 链接成功，StoryActivity Java 8 源码对 android-34 编译成功，有弃用提示。
+未执行 APK 打包和签名，未验证手机切后台、剪贴板、真实触屏、手柄与网络切换。
+
+协议与战斗
+make raid-nat-test raid-relay-test
+最大快照为协议明文，另有加密和网络开销。TURN 仅限本机两个端点。
+strategy 0 持续追近和输出，未主动处理阵眼、闪避和救援。
+strategy 1 占位和救援，部分躲避白焰与交叉斩。
+strategy 2 占位救援、连携并主动躲避弹幕。每组 14 轮按七个起始角色轮换，
+阵容会复用。脚本仅用于比较策略和数值，结果不能解释为真人胜率。
+PASS pads, two-player chain, revive, stamina, malformed/replayed packets, lost dodge, max snapshot 373 bytes
+PASS 5 ICE endpoints, 4 encrypted links, unique selection, all skills, dropped 3P, pause and resume, lobby and rematch, frame=24
+team=2 strategy=0 wins=0/14 avgSeconds=24 avgBreaks=1
+team=2 strategy=1 wins=5/14 avgSeconds=62 avgBreaks=5
+team=2 strategy=2 wins=14/14 avgSeconds=59 avgBreaks=5
+team=3 strategy=0 wins=0/14 avgSeconds=25 avgBreaks=1
+team=3 strategy=1 wins=7/14 avgSeconds=64 avgBreaks=5
+team=3 strategy=2 wins=14/14 avgSeconds=62 avgBreaks=5
+team=4 strategy=0 wins=0/14 avgSeconds=27 avgBreaks=1
+team=4 strategy=1 wins=5/14 avgSeconds=63 avgBreaks=5
+team=4 strategy=2 wins=14/14 avgSeconds=64 avgBreaks=5
+team=5 strategy=0 wins=0/14 avgSeconds=27 avgBreaks=0
+team=5 strategy=1 wins=11/14 avgSeconds=71 avgBreaks=5
+team=5 strategy=2 wins=14/14 avgSeconds=66 avgBreaks=5
+PASS five participants via four simulated NAT pairs, forwarded [[104, 156], [94, 139], [94, 107], [105, 156]]
+PASS loopback TURN, relay candidates only, bidirectional encrypted delivery

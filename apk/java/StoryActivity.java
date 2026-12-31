@@ -43,8 +43,23 @@ public final class StoryActivity extends NativeActivity implements InputManager.
     @Override public void onInputDeviceChanged(int id) { onInputDeviceAdded(id); }
     @Override public void onInputDeviceRemoved(int id) { deviceChange(id,false,false); }
 
+    private volatile ClipboardManager raidClips;
+    public String raidClipboard(String text) {
+        ClipboardManager clips=raidClips;
+        if(clips==null)return "";
+        if(text!=null){
+            clips.setPrimaryClip(ClipData.newPlainText("狗族联机",text));
+            return "ok";
+        }
+        ClipData data=clips.getPrimaryClip();
+        if(data==null||data.getItemCount()==0)return "";
+        CharSequence item=data.getItemAt(0).getText();
+        return item!=null&&item.length()<6200?item.toString().trim():"";
+    }
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        raidClips=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
         devices=getSystemService(InputManager.class);
         devices.registerInputDeviceListener(this,ui);
         for(int id:devices.getInputDeviceIds())onInputDeviceAdded(id);

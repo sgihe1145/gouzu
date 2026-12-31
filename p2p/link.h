@@ -14,7 +14,7 @@
 namespace coop {
 using Bytes=std::vector<unsigned char>;
 
-// A fresh, one-opponent identity per process. Exchange both descriptions over
+// A fresh, one-opponent identity per link. Exchange both descriptions over
 // a trusted channel. The public key in the invitation pins the other endpoint.
 class Link {
     static constexpr size_t overhead=crypto_box_NONCEBYTES+crypto_box_MACBYTES;
@@ -23,6 +23,13 @@ class Link {
     unsigned char remote[crypto_box_PUBLICKEYBYTES]{};
     juice_agent_t* ice=nullptr;
     bool host;
+    std::string prefix(bool owner)const{
+#ifdef GOUZU_RAID
+        return owner?"GZ5H-":"GZ5G-";
+#else
+        return owner?"GZ1H-":"GZ1G-";
+#endif
+    }
     const std::chrono::steady_clock::time_point since=std::chrono::steady_clock::now();
     std::mutex mutex;
     std::deque<Bytes> inbox;
@@ -39,11 +46,12 @@ class Link {
         link.inbox.emplace_back(std::move(plain));
     }
 public:
-    Link(bool isHost,const char* stun,uint16_t port):host(isHost){
+    Link(bool isHost,const char* stun,uint16_t port,juice_turn_server_t* turn=nullptr):host(isHost){
         if(sodium_init()<0||crypto_box_keypair(pk,sk))throw std::runtime_error("key initialization failed");
         juice_config_t config{};
         config.user_ptr=this;
         if(stun&&*stun){config.stun_server_host=stun;config.stun_server_port=port;}
+        if(turn){config.turn_servers=turn;config.turn_servers_count=1;}
         config.cb_gathering_done=[](juice_agent_t*,void* ptr){static_cast<Link*>(ptr)->ready=true;};
         config.cb_recv=received;
         ice=juice_create(&config);
@@ -69,10 +77,10 @@ public:
         std::string code(sodium_base64_ENCODED_LEN(b.size(),variant),'\0');
         sodium_bin2base64(code.data(),code.size(),b.data(),b.size(),variant);
         code.resize(strlen(code.c_str()));
-        return (host?"GZ1H-":"GZ1G-")+code;
+        return prefix(host)+code;
     }
     bool accept(const std::string& code){
-        if(paired||code.size()<6||code.size()>6000||code.compare(0,5,host?"GZ1G-":"GZ1H-"))return false;
+        if(paired||code.size()<6||code.size()>6000||code.compare(0,5,prefix(!host)))return false;
         unsigned char raw[sizeof remote+JUICE_MAX_SDP_STRING_LEN]{};
         size_t n=0;
         if(sodium_base642bin(raw,sizeof raw-1,code.data()+5,code.size()-5,nullptr,&n,nullptr,variant)||
@@ -88,6 +96,11 @@ public:
         paired=true;
         juice_set_remote_gathering_done(ice);
         return true;
+    }
+    bool relayed() const{
+        char a[JUICE_MAX_CANDIDATE_SDP_STRING_LEN]{},b[sizeof a]{};
+        return connected()&&!juice_get_selected_candidates(ice,a,sizeof a,b,sizeof b)&&
+               (strstr(a,"typ relay")||strstr(b,"typ relay"));
     }
     bool send(const Bytes& data){
         if(!connected()||data.empty()||data.size()+overhead>1200)return false;

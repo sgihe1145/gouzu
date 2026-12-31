@@ -1,5 +1,8 @@
 // 狗族：工附晨曦 — 原生窗口入口（GTK3 + Cairo），支持自测 / 截图 / Broadway
 #include "core.h"
+#ifdef GOUZU_RAID
+#include "../raid/control.h"
+#endif
 #include <gtk/gtk.h>
 #include <gdk/gdkkeysyms.h>
 #include <cstdio>
@@ -66,7 +69,11 @@ static gboolean on_mouse_button(GtkWidget*, GdkEventButton* ev, gpointer){
             touch_used();
             g.mouseX=dx;g.mouseY=dy;
             if(g.state==GS_PLAY&&!g.rosterOpen&&!g.comboSelecting&&!g.comboAnimating&&
-               g.save.screenButtons&&dx<560&&dy>230){
+               (g.save.screenButtons
+#ifdef GOUZU_RAID
+               ||raid::fighting()
+#endif
+               ) && dx<560&&dy>230){
                 g.joyActive=true;
                 touch_joystick_begin(dx,dy);
             }else dispatch_click(dx,dy);
@@ -202,6 +209,16 @@ static int run_gui(int argc, char** argv) {
     ImmDisableIME(GetCurrentThreadId());
 #endif
     gtk_init(&argc, &argv);
+#ifdef GOUZU_RAID
+    raid::copyClip=[](const std::string& s){
+        gtk_clipboard_set_text(gtk_clipboard_get(GDK_SELECTION_CLIPBOARD),s.c_str(),-1);
+        return true;
+    };
+    raid::pasteClip=[](){
+        auto* text=gtk_clipboard_wait_for_text(gtk_clipboard_get(GDK_SELECTION_CLIPBOARD));
+        std::string s=text&&strlen(text)<6200?text:"";g_free(text);return s;
+    };
+#endif
     register_fonts();
     game_init();
     if(!desktopPad.init())g_warning("SDL controller initialization failed: %s",SDL_GetError());
@@ -310,6 +327,32 @@ static int run_uitest() {
     register_fonts(); build_all_bg();
     // 1. 标题菜单点击开始故事
     game_init(); g.state = GS_TITLE; g.menuIdx = 1; g.time = 1.0; layout_hits_offscreen();
+#ifdef GOUZU_RAID
+    {
+        auto old=g.save;
+        g.save.hasResume=true;g.save.resumeStage=6;g.save.resumeBeat=5;
+        bool entered=click_action(HA_RAID,raid::Open);
+        check("raid: title opens party menu",entered&&raid::active&&g.state==GS_HELP);
+        layout_hits_offscreen();click_action(HA_RAID,raid::CreateRoom);layout_hits_offscreen();
+        check("raid: solo launch blocked",click_action(HA_RAID,raid::Start)&&!raid::fighting());
+        layout_hits_offscreen();click_action(HA_RAID,raid::Pick+4);
+        check("raid: local seat can change hero",raid::room&&raid::room->team[0]==4);
+        if(raid::room){
+            auto& r=*raid::room;r.team[1]=1;r.peers[1].last=raid::nowMs();
+            layout_hits_offscreen();click_action(HA_RAID,raid::Start);
+            check("raid: eligible team can launch",r.fight&&g.state==GS_PLAY);
+            layout_hits_offscreen();click_action(HA_DODGE,0);
+            check("raid: HUD dispatches dodge",g.keyPressed[K_DODGE]);
+            r.world.assist=2;layout_hits_offscreen();click_action(HA_SKILL,2);
+            check("raid: chain input mapped",g.keyPressed[K_S2]);
+            game_save_checkpoint();raid::action(raid::Leave);raid::action(raid::Leave);
+            check("raid: party kept on return",!r.fight&&r.count()==2);
+        }
+        raid::close();
+        check("raid: preserve campaign checkpoint",g.state==GS_TITLE&&g.save.hasResume&&g.save.resumeStage==6&&g.save.resumeBeat==5);
+        g.save=old;start_title();layout_hits_offscreen();
+    }
+#endif
     bool clicked = click_action(HA_MENU_START, 0, false);
     check("title: click 开始故事 starts prologue", clicked && g.stageIdx == 0 && g.state == GS_DIALOGUE);
     // 2. 对话推进

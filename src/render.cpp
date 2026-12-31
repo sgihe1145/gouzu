@@ -1,5 +1,8 @@
 // 狗族：工附晨曦 — 场景、角色、演出与界面渲染（Cairo + Pango）
 #include "core.h"
+#ifdef GOUZU_RAID
+#include "../raid/control.h"
+#endif
 #ifdef GOUZU_P2P
 #include "../p2p/arena.h"
 #endif
@@ -6831,6 +6834,9 @@ static void draw_hero_info_block(cairo_t* cr, float x, float y, float w, int her
 // ============================ 战斗 HUD / 虚拟按键 ============================
 #include "pixel_hud.h"
 #include "pixel_controls.h"
+#ifdef GOUZU_RAID
+#include "../raid/ui.h"
+#endif
 #ifdef GOUZU_P2P
 #include "../p2p/hud.h"
 #endif
@@ -7541,10 +7547,19 @@ void render_title_scene(cairo_t* cr) {
     pixel::title(cr,g_titleSurf,g.time);
     draw_text(cr,u8"工    附    晨    曦",226,227,24,pixel::gold,1,700,1);
     const bool progress=g.save.unlockedStage>0||g.save.cleared||g.save.hasResume;
-    const char* labels[]={u8"继续故事",u8"开始故事",u8"章节选择",u8"装备与天赋",u8"操作说明",u8"退出"};
-    HitAction actions[]={HA_MENU_CONTINUE,HA_MENU_START,HA_MENU_CHAPTERS,HA_MENU_EQUIP,HA_MENU_HELP,HA_MENU_QUIT};
-    for(int i=0;i<6;i++){
-        float y=298+i*55;
+    const char* labels[]={u8"继续故事",u8"开始故事",
+#ifdef GOUZU_RAID
+        u8"联机讨伐",
+#endif
+        u8"章节选择",u8"装备与天赋",u8"操作说明",u8"退出"};
+    HitAction actions[]={HA_MENU_CONTINUE,HA_MENU_START,
+#ifdef GOUZU_RAID
+        HA_RAID,
+#endif
+        HA_MENU_CHAPTERS,HA_MENU_EQUIP,HA_MENU_HELP,HA_MENU_QUIT};
+    constexpr int rows=sizeof(labels)/sizeof(*labels);
+    for(int i=0;i<rows;i++){
+        float y=rows==7?282+i*51:298+i*55;
         bool enabled=i||progress,selected=i==(g.menuIdx==0&&!progress?1:g.menuIdx);
         if(selected){
             rect(cr,78,y+2,274,40,0xd58940);
@@ -8205,6 +8220,9 @@ void render_design(cairo_t* cr, double time) {
     // 背景底色（防止任何缝隙）
     cairo_set_source_rgb(cr, 0.015f, 0.022f, 0.04f); cairo_paint(cr);
     double rp0 = rp_now();
+    #ifdef GOUZU_RAID
+    if(raid::active){raid::draw(cr);return;}
+#endif
     if(g.editMode){draw_bindings(cr);return;}
     bool pausedDialogue=g.state==GS_PAUSE && g.pauseFrom==GS_DIALOGUE;
     if(g.state==GS_DIALOGUE||pausedDialogue){
@@ -8485,6 +8503,22 @@ bool dump_shots(const char* dir) {
     shot("55_pad_aim.png");
     gamepad_axes(0,0,0,0);gamepad_button(8,true);gamepad_button(8,false);
     shot("56_pad_party.png");
+#ifdef GOUZU_RAID
+    start_title();raid::action(raid::Open);shot("57_raid.png");
+    raid::room=std::make_unique<raid::Room>();
+    auto& r=*raid::room;r.host=true;r.team={1,2,3,4,5};
+    for(int i=1;i<5;i++)r.peers[i].last=raid::nowMs();
+    shot("58_room.png");
+    r.fight=true;raid::syncPage();r.world.begin(r.team);
+    r.world.prepare();shot("59_crown.png");
+    r.world.turn=1;r.world.prepare();shot("60_fire.png");
+    r.world.warning=0;r.world.assist=2.6f;
+    raid::Orders m{};m[0].buttons=raid::chain;r.world.step(m);shot("61_assist.png");
+    m[2].buttons=raid::chain;r.world.step(m);
+    for(int i=0;i<8;i++)r.world.step({});
+    shot("62_chain.png");
+    raid::close();
+#endif
     printf("[shots] %d screenshots written to %s\n", count, d.c_str());
     return true;
 }

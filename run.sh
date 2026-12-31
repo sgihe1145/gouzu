@@ -1,8 +1,10 @@
 #!/data/data/com.termux/files/usr/bin/bash
 set -e
 cd "$(dirname "$0")"
-if [ ! -x ./gouzu ]; then
-  ./build.sh
+# The repository may also contain an older binary. Refresh when sources change.
+if [ ! -x ./gouzu ] || [ ! -f .build/net/linux/ok ] || \
+    find src raid p2p build.sh -newer ./gouzu -print -quit | grep -q .; then
+  bash ./build.sh
 fi
 # 有 PulseAudio 时自动启动并输出程序合成音频；GOUZU_AUDIO=0 可关闭
 if [ "${GOUZU_AUDIO:-1}" != "0" ] && command -v pulseaudio >/dev/null 2>&1; then

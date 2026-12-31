@@ -1,5 +1,8 @@
 // 狗族：工附晨曦 — Android NativeActivity 原生入口（EGL/GLES1 显示 + 触控 + 音频）
 #include "core.h"
+#ifdef GOUZU_RAID
+#include "../raid/control.h"
+#endif
 #include <android/native_activity.h>
 #include <android/native_window.h>
 #include <android/input.h>
@@ -85,6 +88,30 @@ static const GLenum GL_TEXTURE_ENV_ = 0x2300, GL_TEXTURE_ENV_MODE_ = 0x2200, GL_
 
 // ============================ 应用状态 ============================
 static ANativeActivity* g_activity = nullptr;
+#ifdef GOUZU_RAID
+static std::string raid_clipboard(const char* text){
+    auto* vm=g_activity->vm;
+    JNIEnv* env=nullptr;
+    bool attach=vm->GetEnv((void**)&env,JNI_VERSION_1_6)!=JNI_OK;
+    if(attach&&vm->AttachCurrentThread(&env,nullptr)!=JNI_OK)return {};
+    std::string out;
+    if(env->PushLocalFrame(8)==JNI_OK){
+        auto obj=g_activity->clazz;
+        auto method=env->GetMethodID(env->GetObjectClass(obj),"raidClipboard","(Ljava/lang/String;)Ljava/lang/String;");
+        if(method){
+            auto str=(jstring)env->CallObjectMethod(obj,method,text?env->NewStringUTF(text):nullptr);
+            if(!env->ExceptionCheck()&&str){
+                auto* bytes=env->GetStringUTFChars(str,nullptr);
+                if(bytes){out=bytes;env->ReleaseStringUTFChars(str,bytes);}
+            }
+        }
+        env->PopLocalFrame(nullptr);
+    }
+    if(env->ExceptionCheck())env->ExceptionClear();
+    if(attach)vm->DetachCurrentThread();
+    return out;
+}
+#endif
 static std::mutex g_frameMtx;
 static std::mutex g_inMtx;
 static ANativeWindow* g_window = nullptr;
@@ -196,7 +223,11 @@ static void handle_touch(const TouchMsg& m) {
     if (act == AMOTION_EVENT_ACTION_DOWN || act == AMOTION_EVENT_ACTION_POINTER_DOWN) {
         if (!inside) return;
         touch_used();
-        if (g.state == GS_PLAY && !g.rosterOpen && !g.comboSelecting && !g.comboAnimating && g.save.screenButtons && g_joyId < 0 && dx < 560.0f && dy > 230.0f) {
+        if (g.state == GS_PLAY && !g.rosterOpen && !g.comboSelecting && !g.comboAnimating && (g.save.screenButtons
+#ifdef GOUZU_RAID
+               ||raid::fighting()
+#endif
+               ) && g_joyId < 0 && dx < 560.0f && dy > 230.0f) {
             g_joyId = pid; touch_joystick_begin(dx, dy);
         } else {
             bool basic = dispatch_click_design(dx, dy);
@@ -258,7 +289,14 @@ static void process_input_messages() {
     }
     // 按住普攻按钮连发
     if (g.state == GS_PLAY && !g.rosterOpen && !g.comboSelecting && !g.comboAnimating) {
-        for (int i = 0; i < 16; i++) if (g_holdBasic[i]) { basic_attack(); break; }
+        for (int i = 0; i < 16; i++) if (g_holdBasic[i]) {
+#ifdef GOUZU_RAID
+            if(raid::active)g.keyPressed[K_ATTACK]=true;
+            else
+#endif
+                basic_attack();
+            break;
+        }
     }
 }
 static int32_t input_looper_cb(int fd, int events, void* data) {
@@ -584,6 +622,9 @@ static void cb_onDestroy(ANativeActivity* a) {
     save_progress_locked();
     g_running.store(false);
     if (g_renderThread.joinable()) g_renderThread.join();
+#ifdef GOUZU_RAID
+    if(raid::active)raid::close();
+#endif
     android_input::controllers.clear();
     android_input::padId=android_input::mouseId=-1;
     g_padDevices.clear();
@@ -600,6 +641,10 @@ static ANativeActivityCallbacks g_callbacks = {
 extern "C" __attribute__((visibility("default"))) void ANativeActivity_onCreate(ANativeActivity* activity, void* savedState, size_t savedStateSize) {
     (void)savedState; (void)savedStateSize;
     g_activity = activity;
+#ifdef GOUZU_RAID
+    raid::copyClip=[](const std::string& s){return raid_clipboard(s.c_str())=="ok";};
+    raid::pasteClip=[](){return raid_clipboard(nullptr);};
+#endif
     // 注意：callbacks 结构由框架分配并持有其指针，必须在原结构上拷入回调，不能替换指针
     if (activity->callbacks) *activity->callbacks = g_callbacks;
     else activity->callbacks = &g_callbacks;

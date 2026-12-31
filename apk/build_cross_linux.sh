@@ -8,16 +8,18 @@ H="$BUILD/headers/data/data/com.termux/files/usr"
 OLD="$BUILD/old"
 LIB="$BUILD/out/lib/arm64-v8a"
 mkdir -p "$LIB"
+bash "$SOURCE/raid/deps.sh" android
+D="$SOURCE/.build/net/android"
 cp "$OLD"/lib/arm64-v8a/*.so "$LIB/"
 rm -f "$LIB/libgouzu.so"
-"$NDK/bin/aarch64-linux-android26-clang++" -std=c++17 -O2 -fPIC \
+"$NDK/bin/aarch64-linux-android26-clang++" -std=c++17 -DGOUZU_RAID -DJUICE_STATIC -DSODIUM_STATIC -I"$D/include" -O2 -fPIC \
   -I"$SOURCE/src" -I"$H/include" -I"$H/include/pango-1.0" -I"$H/include/cairo" \
   -I"$H/include/glib-2.0" -I"$H/lib/glib-2.0/include" -I"$H/include/harfbuzz" \
   -I"$H/include/freetype2" -I"$H/include/libpng16" -shared \
   -Wl,-z,max-page-size=16384 -Wl,-soname,libgouzu.so -Wl,--no-undefined -Wl,-rpath-link,"$LIB" \
   "$SOURCE"/src/{game,data,sequel_data,sequel_part2,sequel_part3,render}.cpp \
   "$SOURCE"/apk/{android_main,audio_android}.cpp -o "$LIB/libgouzu.so" \
-  -L"$LIB" -lpangocairo-1.0 -lpango-1.0 -lcairo -lgobject-2.0 -lglib-2.0 -lfontconfig \
+  "$D/lib/libjuice.a" "$D/lib/libsodium.a" -L"$LIB" -lpangocairo-1.0 -lpango-1.0 -lcairo -lgobject-2.0 -lglib-2.0 -lfontconfig \
   -lEGL -lGLESv1_CM -laaudio -landroid -llog -lm
 cd "$BUILD"
 ./android-14/aapt2 compile --dir "$SOURCE/apk/res" -o res.zip
