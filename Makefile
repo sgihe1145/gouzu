@@ -42,3 +42,13 @@ raid-relay-test: $(NET)/ok
 	$(CXX) $(CXXFLAGS) raid/relay_test.cpp -o .build/relay-test .build/net/turn/libjuice.a $(NET)/lib/libsodium.a -pthread
 	.build/relay-test
 .PHONY: raid-nat-test raid-relay-test
+
+MUSIC_DATA=src/data.cpp src/sequel_data.cpp src/sequel_part2.cpp src/sequel_part3.cpp
+music-test: $(NET)/ok
+	$(CXX) $(CXXFLAGS) tools/test_music.cpp $(MUSIC_DATA) -o .build/check-music $(LDLIBS)
+	.build/check-music
+score:
+	mkdir -p .build/score
+	$(CXX) -std=c++17 -O3 -I src tools/render_score.cpp -o .build/render-score
+	.build/render-score .build/score > .build/score/tracks.tsv
+.PHONY: music-test score
