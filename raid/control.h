@@ -1,10 +1,11 @@
 #pragma once
-#include "net.h"
+#include "online.h"
 
 namespace raid {
 enum Action { Open,Leave,CreateRoom,JoinRoom,CopyCode,PasteCode,ResetSeat,Start,Import,Toggle,
-              Seat=20,Pick=30 };
-inline bool active=false;
+              Mode,Service,Submit,Erase,PasteNumber,Seat=20,Pick=30,Digit=40 };
+inline bool active=false,online=true,typing=false;
+inline std::string digits;
 inline std::unique_ptr<Room> room;
 inline Route route;
 inline int seat=1,focus=CreateRoom;
@@ -27,7 +28,7 @@ inline void syncPage(){
     }
 }
 inline void close(){
-    room.reset();route={};active=false;g.bossActive=false;release_inputs();g.hits.clear();start_title();
+    match.end();typing=false;digits.clear();room.reset();route={};active=false;g.bossActive=false;release_inputs();g.hits.clear();start_title();
 }
 inline void action(int a){
     if(a==Open){
@@ -36,17 +37,46 @@ inline void action(int a){
     if(!active)return;
     Time now=nowMs();
     if(a==Leave){
+        if(typing||match.pending()){
+            match.end();typing=false;digits.clear();noticeUntil=0;focus=CreateRoom;return;
+        }
         if(room&&(room->fight?!room->world.victory:room->count()>=2)&&!confirm(Leave,now)){
             say(fighting()&&room->host?"再按一次，结束本局并带全队回房":"再按一次，离开房间");return;
         }
         if(!room){close();return;}
-        if(room->host&&fighting()){room->back();syncPage();focus=Start;}
-        else{room.reset();focus=CreateRoom;syncPage();}
+        if(room->host&&fighting()){room->back();match.next=0;syncPage();focus=Start;}
+        else{match.end();room.reset();focus=CreateRoom;syncPage();}
         confirmUntil=noticeUntil=0;return;
     }
     if(fighting())return;
     try{
         if(!room){
+            if(match.pending())return;
+            if(a==Mode){online=!online;focus=CreateRoom;noticeUntil=0;return;}
+            if(online){
+                if(a==Service){
+                    if(pasteClip&&endpoint.set(pasteClip()))say("服务地址已导入，本次运行有效");
+                    else say("请先复制可信的 HTTPS 服务地址");
+                    return;
+                }
+                if(a==JoinRoom){typing=true;digits.clear();focus=Digit+1;noticeUntil=0;return;}
+                if(typing){
+                    if(a>=Digit&&a<=Digit+9&&digits.size()<6)digits+=char('0'+a-Digit);
+                    if(a==Erase&&!digits.empty())digits.pop_back();
+                    if(a==PasteNumber&&pasteClip){
+                        auto s=pasteClip();
+                        if(s.size()==6&&s.find_first_not_of("0123456789")==std::string::npos)digits=s;
+                        else say("剪贴板中需要六位数字");
+                    }
+                    if(a!=Submit)return;
+                    if(digits.size()!=6){say("请输入六位房间号");return;}
+                }
+                if(a==CreateRoom||a==Submit){
+                    if(endpoint.origin.empty()){say("尚未设置房间服务，请先导入服务地址");return;}
+                    match.begin(a==CreateRoom?"-":digits);typing=false;focus=Leave;noticeUntil=0;
+                }
+                return;
+            }
             if(a==Toggle){
                 bool local=route.stun.empty()&&route.host.empty();route={};
                 if(local)route.stun="stun.cloudflare.com";
@@ -72,6 +102,9 @@ inline void action(int a){
             if(r.host)r.choose(0,id);
             else{r.want=id;++r.revision;}
         }
+        if(a==CopyCode&&match.active()){
+            say(copyClip&&copyClip(match.code)?"已复制六位房间号":"无法写入剪贴板");return;
+        }
         if(a==CopyCode){
             bool mapped=false;
             auto s=p.link->invitation(mapped);
@@ -88,10 +121,20 @@ inline void action(int a){
             else say(r.host?"已收回码，正在连接":"已收邀请，请把你的回码发给房主");
         }else if(a==ResetSeat&&r.host){
             if(r.team[seat]&&!confirm(ResetSeat+100*seat,now)){say("再点一次，移除此队友并更新邀请码");return;}
-            r.resetPeer(seat);confirmUntil=0;say("席位已重置，请重新发码");
-        }else if(a==Start&&r.host&&!r.launch(now))say("至少两人入队，所有队友在线才能出发");
+            if(match.active())match.kick(r,seat);else r.resetPeer(seat);
+            confirmUntil=0;say("席位已重置，请重新发码");
+        }else if(a==Start&&r.host){
+            if(match.active())match.start(r);
+            else if(!r.launch(now))say("至少两人入队，所有队友在线才能出发");
+        }
         syncPage();
     }catch(const std::exception&){say("连接初始化失败，请检查网络或更换线路");}
+}
+inline bool numberKey(int k,bool down){
+    if(!active||!typing)return false;
+    if(k>='0'&&k<='9'){if(down)action(Digit+k-'0');return true;}
+    if(k==8||k==13){if(down)action(k==8?Erase:Submit);return true;}
+    return false;
 }
 inline void update(float dt){
     g.time+=dt;
@@ -105,6 +148,16 @@ inline void update(float dt){
             focus=opts[(it-opts.begin()+int(opts.size())+d)%opts.size()];
             if(g.keyPressed[K_CONFIRM]){action(focus);return;}
         }
+    }
+    if(match.active()){
+        bool opening=!room;
+        std::string error;
+        try{error=match.pump(room);}catch(const std::exception&){error="连接失败，请重新组队";}
+        if(!error.empty()){
+            match.end();room.reset();syncPage();focus=CreateRoom;say(error);return;
+        }
+        if(opening&&room){focus=room->host?Start:Pick+1;seat=room->host?1:0;g.hits.clear();}
+        syncPage();
     }
     if(!room)return;
     auto& d=g.input;
@@ -123,7 +176,7 @@ inline void update(float dt){
     float fx=w.linkFx,warning=w.warning;
     unsigned response=room->confirmed;
     try{room->poll(nowMs(),{v.unit(),b});}
-    catch(const std::exception&){room.reset();syncPage();say("连接已中断，请重新建房");return;}
+    catch(const std::exception&){match.end();room.reset();syncPage();say("连接已中断，请重新建房");return;}
     syncPage();
     if(!room->host&&room->confirmed==room->revision&&response!=room->confirmed&&
        room->want&&room->team[room->local]!=int(room->want))say("该角色已被队友选中");

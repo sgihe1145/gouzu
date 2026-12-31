@@ -1,0 +1,43 @@
+六位房号服务 · 测试记录
+本机构建 Docker Compose（Caddy、Gunicorn 单进程八线程），只绑定 127.0.0.1。
+初次构建容器无法验证软件源证书，改由宿主机取得通用 wheel，再用锁定哈希离线安装。
+非 root 文件权限问题已修正，并关闭不需要的 Gunicorn 控制套接字。
+使用本地 CA 与 localhost HTTPS，容器最终健康检查通过。未修改系统证书。
+本轮在同机测试关闭外部 STUN。初次连线出现 ICE 角色协商警告，协商后成功。
+五个窗口为五个 Linux GTK 游戏进程。测试使用 Xvfb 和模拟键鼠点击，未用实际触屏。
+未验证公网、跨运营商、手机切网和商业中继。临时凭证测试为本地生成或模拟接口。
+
+HTTPS 服务接口检查
+PASS concurrent join, four distinct guest seats, sixth player refused
+PASS seat-specific automatic offer and reply
+PASS fight lock, return to lobby, seat reuse
+PASS host cleanup
+
+五个游戏窗口使用 HTTPS，另做了回环 HTTP 版验证
+PASS TLS room created and 6-digit number copied
+PASS 4 keyboard/touch joins; sixth refused
+PASS room locked during fight
+PASS back to room and unlocked
+PASS host leave closes room
+
+本地服务单元测试
+test_isolation_and_replay (__main__.TestRooms.test_isolation_and_replay) ... ok
+test_kick (__main__.TestRooms.test_kick) ... ok
+test_limits (__main__.TestRooms.test_limits) ... ok
+test_provider_mock (__main__.TestRooms.test_provider_mock) ... ok
+test_relay_guard_and_expiry (__main__.TestRooms.test_relay_guard_and_expiry) ... ok
+test_timeout_and_stale_kick (__main__.TestRooms.test_timeout_and_stale_kick) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.008s
+
+OK
+
+双端编译与单机回归
+Windows x86_64 MinGW-w64 POSIX；Android NDK r27c arm64-v8a API 26 与 Java 8 源码对 android-34，含弃用提示。未运行安装器或打包脚本。
+java-ok
+android-ok
+windows-ok
+SELFTEST OK
+SELFTEST OK
+UI TEST OK (pass=165 fail=0)

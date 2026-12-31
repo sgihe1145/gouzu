@@ -43,6 +43,32 @@ public final class StoryActivity extends NativeActivity implements InputManager.
     @Override public void onInputDeviceChanged(int id) { onInputDeviceAdded(id); }
     @Override public void onInputDeviceRemoved(int id) { deviceChange(id,false,false); }
 
+    // Called only by the native room worker. Do not follow redirects with the session token.
+    public String roomPost(String origin,String body) {
+        HttpsURLConnection conn=null;
+        try{
+            conn=(HttpsURLConnection)new URL(origin+"/v1/rooms").openConnection();
+            conn.setInstanceFollowRedirects(false);
+            conn.setConnectTimeout(3000);conn.setReadTimeout(4500);
+            conn.setRequestMethod("POST");conn.setDoOutput(true);
+            conn.setRequestProperty("Content-Type","text/plain");
+            byte[] data=body.getBytes("US-ASCII");
+            conn.setFixedLengthStreamingMode(data.length);
+            try(OutputStream stream=conn.getOutputStream()){stream.write(data);}
+            if(conn.getResponseCode()!=200)return "";
+            try(InputStream in=conn.getInputStream()){
+                ByteArrayOutputStream out=new ByteArrayOutputStream();
+                byte[] buf=new byte[2048];
+                for(int n;(n=in.read(buf))!=-1;){
+                    if(n+out.size()>30000)return "";
+                    out.write(buf,0,n);
+                }
+                return out.toString("US-ASCII");
+            }
+        }catch(IOException ex){return "";}
+        finally{if(conn!=null)conn.disconnect();}
+    }
+
     private volatile ClipboardManager raidClips;
     public String raidClipboard(String text) {
         ClipboardManager clips=raidClips;

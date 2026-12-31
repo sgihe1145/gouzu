@@ -1,0 +1,5 @@
+*
+!service.py
+!Dockerfile
+!requirements.txt
+!gunicorn-*.whl

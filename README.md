@@ -2,7 +2,7 @@
 
 ## 当前开发快照
 
-普通游戏源码在 src、apk、windows。Linux 桌面版需要 SDL2 开发包。主菜单已接入[联机讨伐 · 白焰王座](raid/README.md)，支持 2 至 5 人合作。首次构建还需 CMake、curl 和网络。保留此前独立的[双人试验](p2p/README.md)。查看[进度和待办](PROGRESS.md)及[联机评估](docs/联机方案.md)。下方 v3.5 下载指向旧正式版。
+普通游戏源码在 src、apk、windows。Linux 桌面版还需要 SDL2 和 libcurl 开发包。主菜单已接入[联机讨伐 · 白焰王座](raid/README.md)，支持 2 至 5 人合作。默认使用[六位房间号服务](rooms/README.md)，需先部署和配置地址。首次构建还需 CMake、curl 和网络。保留此前独立的[双人试验](p2p/README.md)。查看[进度和待办](PROGRESS.md)及[联机评估](docs/联机方案.md)。下方 v3.5 下载指向旧正式版。
 改编自《狗族：工附晨曦》《狗族：神犬之渊》《狗族：旭日之汐 上部：光与尘之歌》《狗族 悼亡的野心家》的本地原生 2D 俯视动作游戏。桌面端 C++17 + GTK3 + Cairo + Pango + PulseAudio；Android 端原生 NativeActivity (EGL/GLES1 + AAudio)。
 
 ## v3.5 接刀与回响

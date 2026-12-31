@@ -5,7 +5,7 @@ LDLIBS := $(shell pkg-config --libs $(PKGS)) -lm
 SRCS := src/main.cpp src/game.cpp src/data.cpp src/sequel_data.cpp src/sequel_part2.cpp src/sequel_part3.cpp src/render.cpp src/audio.cpp
 NET=.build/net/linux
 CXXFLAGS += -DGOUZU_RAID -DJUICE_STATIC -DSODIUM_STATIC -I$(NET)/include
-LDLIBS += $(NET)/lib/libjuice.a $(NET)/lib/libsodium.a -pthread
+LDLIBS += $(NET)/lib/libjuice.a $(NET)/lib/libsodium.a -pthread -lcurl
 all: gouzu
 $(NET)/ok:
 	bash raid/deps.sh linux

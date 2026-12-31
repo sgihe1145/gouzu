@@ -89,7 +89,7 @@ static const GLenum GL_TEXTURE_ENV_ = 0x2300, GL_TEXTURE_ENV_MODE_ = 0x2200, GL_
 // ============================ 应用状态 ============================
 static ANativeActivity* g_activity = nullptr;
 #ifdef GOUZU_RAID
-static std::string raid_clipboard(const char* text){
+static std::string raid_java(const char* text,const char* payload=nullptr){
     auto* vm=g_activity->vm;
     JNIEnv* env=nullptr;
     bool attach=vm->GetEnv((void**)&env,JNI_VERSION_1_6)!=JNI_OK;
@@ -97,9 +97,13 @@ static std::string raid_clipboard(const char* text){
     std::string out;
     if(env->PushLocalFrame(8)==JNI_OK){
         auto obj=g_activity->clazz;
-        auto method=env->GetMethodID(env->GetObjectClass(obj),"raidClipboard","(Ljava/lang/String;)Ljava/lang/String;");
+        auto cls=env->GetObjectClass(obj);
+        auto method=payload?env->GetMethodID(cls,"roomPost","(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;"):
+            env->GetMethodID(cls,"raidClipboard","(Ljava/lang/String;)Ljava/lang/String;");
         if(method){
-            auto str=(jstring)env->CallObjectMethod(obj,method,text?env->NewStringUTF(text):nullptr);
+            auto param=text?env->NewStringUTF(text):nullptr;
+            auto str=(jstring)(payload?env->CallObjectMethod(obj,method,param,env->NewStringUTF(payload)):
+                env->CallObjectMethod(obj,method,param));
             if(!env->ExceptionCheck()&&str){
                 auto* bytes=env->GetStringUTFChars(str,nullptr);
                 if(bytes){out=bytes;env->ReleaseStringUTFChars(str,bytes);}
@@ -280,6 +284,9 @@ static void process_input_messages() {
             }else g.keyPressed[K_CANCEL]=true;
             continue;
         }
+#ifdef GOUZU_RAID
+        if(raid::numberKey(kc==AKEYCODE_DEL?8:kc==AKEYCODE_ENTER?13:android_binding(kc),down))continue;
+#endif
         if(int code=android_binding(kc)){bind_input(code,down);continue;}
         int k=kc==AKEYCODE_DPAD_LEFT?K_LEFT:kc==AKEYCODE_DPAD_RIGHT?K_RIGHT:
             kc==AKEYCODE_DPAD_UP?K_UP:kc==AKEYCODE_DPAD_DOWN?K_DOWN:
@@ -624,6 +631,7 @@ static void cb_onDestroy(ANativeActivity* a) {
     if (g_renderThread.joinable()) g_renderThread.join();
 #ifdef GOUZU_RAID
     if(raid::active)raid::close();
+    raid::http.stop();
 #endif
     android_input::controllers.clear();
     android_input::padId=android_input::mouseId=-1;
@@ -642,8 +650,9 @@ extern "C" __attribute__((visibility("default"))) void ANativeActivity_onCreate(
     (void)savedState; (void)savedStateSize;
     g_activity = activity;
 #ifdef GOUZU_RAID
-    raid::copyClip=[](const std::string& s){return raid_clipboard(s.c_str())=="ok";};
-    raid::pasteClip=[](){return raid_clipboard(nullptr);};
+    raid::post=[](const std::string& url,const std::string& payload){return raid_java(url.c_str(),payload.c_str());};
+    raid::copyClip=[](const std::string& s){return raid_java(s.c_str())=="ok";};
+    raid::pasteClip=[](){return raid_java(nullptr);};
 #endif
     // 注意：callbacks 结构由框架分配并持有其指针，必须在原结构上拷入回调，不能替换指针
     if (activity->callbacks) *activity->callbacks = g_callbacks;

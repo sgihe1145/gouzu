@@ -43,7 +43,38 @@ inline void showChoice(cairo_t* c){
     label(c,"2 — 5 人    ·    七位角色不可重复",300,543,20,cyan);
     label(c,"分站阵眼，夹击逆鳞，靠近倒地队友救援",300,584,18);
     ui_panel(c,571,72,638,570,.94f,gold,6);
-    label(c,"好友组队",891,110,30);
+    if(online){
+        if(match.pending()){
+            label(c,match.requested=="-"?"正在创建房间":"正在加入 "+match.requested,890,244,30,gold);
+            label(c,"正在联系房间服务",890,334,21,cyan);
+        }else if(typing){
+            label(c,"输入房间号",890,102,26,gold);
+            for(int i=0;i<6;i++){
+                float x=654+i*82;
+                rect(c,x,166,63,72,black,.84f);
+                rect(c,x,235,63,3,i==int(digits.size())?cyan:gold,.9f);
+                if(i<int(digits.size()))label(c,digits.substr(i,1),x+32,174,39,paper);
+            }
+            for(int i=0;i<10;i++)button(c,Digit+(i+1)%10,621+i%5*109,279+i/5*84,94,to_string((i+1)%10));
+            button(c,Erase,621,459,158,"退格");
+            button(c,PasteNumber,795,459,166,"粘贴房号");
+            button(c,Submit,978,459,174,"加入",digits.size()==6,cyan);
+            label(c,"输入房主分享的六位数字即可",889,560,19);
+        }else{
+            label(c,"在线组队",890,126,32,gold);
+            button(c,CreateRoom,620,218,253,"创建房间",true);
+            button(c,JoinRoom,899,218,253,"输入房间号",true,cyan);
+            label(c,"房主只需分享一次六位房间号",890,319,22);
+            label(c,"队友自动入座，开战后停止加入",890,364,19,cyan);
+            label(c,"房间号仅发给可信好友，直连会向对方提供网络地址",890,421,16);
+            label(c,endpoint.origin.empty()?"未配置服务 · 请先导入服主提供的地址":"已配置房间服务",891,488,18,gold);
+            button(c,Service,620,539,250,"导入服务地址");
+            button(c,Mode,900,539,252,"手动连接",false,cyan);
+        }
+        button(c,Leave,32,639,143,match.pending()?"取消":"返回");
+        return;
+    }
+    label(c,"手动连接",891,110,30);
     button(c,CreateRoom,619,182,253,"创建房间",true);
     button(c,JoinRoom,899,182,253,"加入房间",true,cyan);
     label(c,"先选线路，再建房或加入。双方需使用同一版游戏。",886,262,18);
@@ -52,14 +83,15 @@ inline void showChoice(cairo_t* c){
     label(c,"点击左侧切换局域网或公网打洞",886,409,19,gold);
     label(c,"公网通过 STUN 获取地址，受限网络可导入中继。",886,451,18);
     label(c,"TURN 主机 端口 临时用户名 临时密码",886,495,17,cyan);
-    label(c,"邀请码含网络地址，请只发给可信好友。",886,565,18);
+    button(c,Mode,728,545,314,"返回在线组队",true,cyan);
     button(c,Leave,32,639,143,"返回");
 }
 inline void showLobby(cairo_t* c,Room& r){
     Time now=nowMs();
     rect(c,0,0,1280,720,black,.74f);
     draw_text(c,"白焰王座",60,29,33,gold,1,800);
-    draw_text(c,(r.host?"房主  /  ":"队员  /  ")+network(),247,43,18,cyan,1,600);
+    draw_text(c,(r.host?"房主  /  ":"队员  /  ")+(match.active()?std::string("在线组队"):network()),247,43,18,cyan,1,600);
+    if(match.active())label(c,"房间  "+match.code,690,29,31,gold);
     label(c,to_string(r.count())+" / 5   集结",966,39,21);
     button(c,Leave,1082,24,144,"离开房间");
     for(int i=0;i<seats;i++){
@@ -80,9 +112,17 @@ inline void showLobby(cairo_t* c,Room& r){
             auto& p=r.peers[i];
             status=r.host&&!p.identity.empty()?(p.link->failed()?"失败 · 重置重试":"正在连接"):"等待队友";
         }
+        if(r.host&&!id&&!match.tags[i].empty())status="正在连接";
         label(c,status,x+109,264,16,colors[i]);
     }
-    if(r.host){
+    if(match.active()){
+        if(r.host){
+            button(c,CopyCode,60,322,266,"复制房间号",false,cyan);
+            button(c,ResetSeat,348,322,244,"移除 "+to_string(seat+1)+"P",false,danger);
+            button(c,Start,957,322,261,match.starting?"正在锁房":"开始讨伐",r.count()>=2);
+        }else label(c,r.local?"已加入  ·  选定角色后等待房主出发":"正在连接房主",640,333,22,cyan);
+        label(c,!match.status.empty()?match.status:r.host?"分享六位房间号即可邀请好友，点击上方席位可以管理队员":"队伍集结后，由房主发起讨伐",640,402,19);
+    }else if(r.host){
         button(c,CopyCode,60,322,247,"复制 "+to_string(seat+1)+"P 邀请码");
         button(c,PasteCode,324,322,235,"粘贴 "+to_string(seat+1)+"P 回码",false,cyan);
         button(c,ResetSeat,576,322,202,"重置此席位",false,danger);

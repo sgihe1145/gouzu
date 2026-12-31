@@ -1,0 +1,11 @@
+{
+    admin off
+}
+{$ROOM_DOMAIN} {
+    request_body {
+        max_size 30KB
+    }
+    reverse_proxy 127.0.0.1:8765 {
+        header_up X-Real-IP {remote_host}
+    }
+}

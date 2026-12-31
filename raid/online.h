@@ -1,0 +1,218 @@
+#pragma once
+#include "net.h"
+#include "endpoint.h"
+#include <thread>
+#include <condition_variable>
+
+namespace raid {
+using Post=std::string(*)(const std::string&,const std::string&);
+inline Post post=nullptr;
+struct Endpoint{
+    std::string origin,access="-";
+    bool set(const std::string& text){
+        std::istringstream ss(text);std::string url,key,other;
+        if(!(ss>>url)||url.size()>250)return false;
+        if(ss>>key){if(key.size()>128||ss>>other)return false;}else key="-";
+        if(url.back()=='/')url.pop_back();
+        auto split=url.find("://");
+        if(split==std::string::npos)return false;
+        auto host=url.substr(split+3);
+        if(host.empty()||host.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.:-")!=std::string::npos)return false;
+        if(url.substr(0,split)!="https"){
+#if !defined(_WIN32) && !defined(__ANDROID__)
+            if(url.substr(0,split)!="http"||host.rfind("127.0.0.1:",0)!=0)return false;
+#else
+            return false;
+#endif
+        }
+        origin=url;access=key;return true;
+    }
+    Endpoint(){
+        auto cfg=std::getenv("GOUZU_ROOMS");
+        set(cfg?cfg:GOUZU_ROOMS_DEFAULT);
+    }
+};
+// A single worker owns HTTP. Neither network timeouts nor DNS run on the game thread.
+class Mailbox{
+    struct Task{std::string origin,body;Post send;unsigned generation;bool discard;};
+    std::thread worker;
+    std::deque<Task> jobs;
+    std::mutex lock;
+    std::condition_variable cv;
+    std::string answer;
+    unsigned generation=0;
+    bool done=false,quit=false;
+    void run(){
+        std::unique_lock<std::mutex> guard(lock);
+        for(;;){
+            cv.wait(guard,[&]{return quit||!jobs.empty();});
+            if(quit)return;
+            auto job=std::move(jobs.front());jobs.pop_front();
+            guard.unlock();
+            std::string result;
+            try{result=job.send(job.origin,job.body);}catch(...){}
+            guard.lock();
+            if(!job.discard&&generation==job.generation){
+                answer=std::move(result);done=true;
+            }
+        }
+    }
+public:
+    void submit(const Endpoint& e,const std::string& body,bool discard=false){
+        std::lock_guard<std::mutex> guard(lock);
+        if(!worker.joinable()){quit=false;worker=std::thread([this]{run();});}
+        jobs.push_back({e.origin,body,post,generation,discard});cv.notify_one();
+    }
+    bool read(std::string& out){
+        std::lock_guard<std::mutex> guard(lock);
+        if(!done)return false;
+        out=std::move(answer);done=false;return true;
+    }
+    void cancel(){
+        std::lock_guard<std::mutex> guard(lock);
+        generation++;done=false;answer.clear();
+        jobs.erase(std::remove_if(jobs.begin(),jobs.end(),[](auto& t){return !t.discard;}),jobs.end());
+        if(jobs.size()>3)jobs.pop_front();
+    }
+    void stop(){
+        {std::lock_guard<std::mutex> guard(lock);quit=true;jobs.clear();cv.notify_one();}
+        if(worker.joinable())worker.join();
+    }
+    ~Mailbox(){stop();}
+};
+inline Mailbox http;
+inline Endpoint endpoint;
+inline std::string describe(const std::string& s){
+    if(s=="ERR FULL")return "房间已满，最多五人";
+    if(s=="ERR LOCKED")return "队伍已出发或房主离线";
+    if(s=="ERR MISSING")return "未找到房间，请核对六位房间号";
+    if(s=="ERR RATE"||s=="ERR BUSY")return "请求较多，请稍后再试";
+    if(s=="ERR ACCESS")return "服务需要有效的内测配置";
+    if(s=="ERR EXPIRED")return "房间已失效或席位被移除";
+    return "房间服务连接失败，请检查网络和服务地址";
+}
+struct Match{
+    std::string token,requested,code,status;
+    std::string tags[seats],reply[seats];
+    bool dropping[seats]{};
+    unsigned seq=0,failures=0;
+    bool waiting=false,retired=false,starting=false,locking=false;
+    Time next=0,created=0;
+    int slot=0;
+    bool active()const{return !token.empty();}
+    bool pending()const{return active()&&code.empty();}
+    void end(){
+        if(!active())return;
+        http.cancel();http.submit(endpoint,"LEAVE "+token,true);
+        *this=Match{};
+    }
+    void begin(std::string target){
+        if(!post||endpoint.origin.empty()||sodium_init()<0)throw std::runtime_error("service");
+        unsigned char secret[24];char key[49];
+        randombytes_buf(secret,sizeof secret);
+        token=sodium_bin2hex(key,sizeof key,secret,sizeof secret);requested=target;
+        created=nowMs();
+    }
+    void kick(Room& r,int i){
+        if(i<=0||i>=seats||r.fight||!r.host)return;
+        dropping[i]=true;reply[i].clear();r.resetPeer(i);next=0;
+    }
+    std::string command(Room& r){
+        auto gen=std::to_string(++seq);
+        if(!r.host){
+            auto& p=r.peers[0];bool mapped=false;
+            if(p.identity.empty()&&reply[0].empty())reply[0]=p.link->invitation(mapped);
+            return "GUEST "+token+" "+gen+" "+(!p.identity.empty()?"ACK":reply[0].empty()?"-":reply[0]);
+        }
+        locking=starting;
+        std::string body="HOST "+token+" "+gen+(r.fight||locking?" 1":" 0");
+        for(int i=1;i<seats;i++)if(!tags[i].empty()&&(dropping[i]||!reply[i].empty()))
+            body+=" "+std::to_string(i)+" "+tags[i]+" "+(dropping[i]?"DROP":reply[i]);
+        return body;
+    }
+    void syncHost(Room& r,std::istringstream& ss){
+        std::string id[seats],offer[seats];int i;
+        while(ss>>i){
+            if(i<1||i>=seats||!id[i].empty()||!(ss>>id[i]>>offer[i])||id[i].size()!=16)
+                throw std::invalid_argument("seat");
+        }
+        if(r.fight)return;
+        for(i=1;i<seats;i++){
+            auto& p=r.peers[i];
+            if(tags[i]!=id[i]){
+                if(!p.identity.empty())r.resetPeer(i);
+                tags[i]=id[i];reply[i].clear();dropping[i]=false;
+            }
+            if(id[i].empty()||dropping[i])continue;
+            if(offer[i]=="ACK"){
+                reply[i].clear();
+                if(p.identity.empty()||p.link->failed())kick(r,i);
+            }else if(offer[i]!="-"){
+                bool mapped=false;auto local=p.link->invitation(mapped);
+                if(local.empty())continue;
+                if(p.identity.empty()&&!r.pair(i,offer[i])){kick(r,i);continue;}
+                reply[i]=local;
+            }
+        }
+        if(locking&&starting){
+            starting=false;next=0;
+            for(i=1;i<seats;i++)if(!tags[i].empty()&&!r.team[i]){
+                status="还有队友正在连接，请稍候";return;
+            }
+            if(!r.launch(nowMs()))status="至少两人在线才能出发";
+        }
+    }
+    // On a service outage keep established P2P gameplay alive.
+    std::string pump(std::unique_ptr<Room>& r){
+        if(!active()||retired)return {};
+        Time now=nowMs();
+        std::string text;
+        if(waiting&&http.read(text)){
+            waiting=false;
+            std::istringstream ss(text);
+            std::string result;ss>>result;
+            if(result!="OK"){
+                if(text.empty()&&++failures<4){next=now+900;status="正在重连房间服务";return {};}
+                if(r&&r->count()>=2&&text!="ERR EXPIRED"){
+                    status="房间服务暂不可用，现有队员仍可战斗";starting=false;next=now+6000;return {};
+                }
+                if(r&&r->count()>=2&&(r->host||r->fight)){
+                    retired=true;status="房间号失效，重新邀请需另建房间";return {};
+                }
+                return describe(text);
+            }
+            failures=0;status.clear();
+            if(!r){
+                std::string line;
+                if(!(ss>>code>>slot)||code.size()!=6||code.find_first_not_of("0123456789")!=std::string::npos||
+                   slot<0||slot>=seats||(requested=="-")!=(slot==0)||(slot&&requested!=code))return describe("");
+                Route config;
+                std::getline(ss,line);
+                while(std::getline(ss,line))if(!line.empty()){
+                    if(line=="DIRECT")status="中继暂不可用，尝试直连";
+                    else if(!config.parse(line))return describe("");
+                }
+                r=std::make_unique<Room>();r->create(!slot,config);next=0;
+            }else if(r->host)syncHost(*r,ss);
+            else{
+                std::string invite;ss>>invite;
+                if(invite!="-"&&r->peers[0].identity.empty()&&!r->pair(0,invite))return "配对失败，请重新加入";
+                if(!r->local&&r->peers[0].link->failed())return "直连失败，请配置中继后重试";
+            }
+        }
+        if(!r&&now-created>20000)return describe("");
+        if(r&&!r->host&&!r->local&&now-created>32000)return "连接房主超时，请重试或启用中继";
+        if(!waiting&&now>=next){
+            http.submit(endpoint,r?command(*r):"OPEN "+token+" "+requested+" "+endpoint.access);
+            waiting=true;
+            next=now+(!r?1000:r->fight?5000:r->host?850:r->local?4500:650);
+        }
+        return {};
+    }
+    void start(Room& r){
+        if(!active()||retired||failures){if(!r.launch(nowMs()))status="至少两人在线才能出发";return;}
+        if(!starting){starting=true;next=0;}
+    }
+};
+inline Match match;
+}

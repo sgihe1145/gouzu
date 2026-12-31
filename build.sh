@@ -9,7 +9,7 @@ LIBS="$(pkg-config --libs $PKGS) -lm"
 bash raid/deps.sh linux
 D=.build/net/linux
 CFLAGS="$CFLAGS -DGOUZU_RAID -DJUICE_STATIC -DSODIUM_STATIC -I$D/include"
-LIBS="$LIBS $D/lib/libjuice.a $D/lib/libsodium.a -pthread"
+LIBS="$LIBS $D/lib/libjuice.a $D/lib/libsodium.a -pthread -lcurl"
 mkdir -p .build
 OBJS=""
 echo "[build] 增量编译 狗族三部曲 ..."

@@ -19,6 +19,9 @@
 static int setenv(const char* name, const char* value, int overwrite) { (void)overwrite; return _putenv_s(name, value); }
 #endif
 
+#ifdef GOUZU_RAID
+#include "../raid/desktop_http.h"
+#endif
 #include "desktop_input.h"
 static desktop_input::Controller desktopPad;
 static double wheelFraction=0;
@@ -132,6 +135,9 @@ static void set_key(int k, bool down) {
 static void handle_keyval(guint kv, bool down) {
     guint code=gdk_keyval_to_upper(kv);
     if(kv>=GDK_KEY_KP_0 && kv<=GDK_KEY_KP_9)code='0'+kv-GDK_KEY_KP_0;
+#ifdef GOUZU_RAID
+    if(raid::numberKey(kv==GDK_KEY_BackSpace?8:kv==GDK_KEY_Return||kv==GDK_KEY_KP_Enter?13:int(code),down))return;
+#endif
     if(bind_input(kv==GDK_KEY_Escape?27:int(code),down))return;
     switch (kv) {
         case GDK_KEY_Left: set_key(K_LEFT, down); break;
@@ -210,6 +216,7 @@ static int run_gui(int argc, char** argv) {
 #endif
     gtk_init(&argc, &argv);
 #ifdef GOUZU_RAID
+    raid::post=raid::desktopPost;
     raid::copyClip=[](const std::string& s){
         gtk_clipboard_set_text(gtk_clipboard_get(GDK_SELECTION_CLIPBOARD),s.c_str(),-1);
         return true;
@@ -255,6 +262,9 @@ static int run_gui(int argc, char** argv) {
     g_lastTick = g_get_monotonic_time();
     g_timeout_add(16, on_tick, nullptr);
     gtk_main();
+#ifdef GOUZU_RAID
+    raid::match.end();
+#endif
     desktopPad.shutdown();
     game_save_checkpoint();
 #ifdef _WIN32
@@ -329,6 +339,7 @@ static int run_uitest() {
     game_init(); g.state = GS_TITLE; g.menuIdx = 1; g.time = 1.0; layout_hits_offscreen();
 #ifdef GOUZU_RAID
     {
+        raid::online=false;
         auto old=g.save;
         g.save.hasResume=true;g.save.resumeStage=6;g.save.resumeBeat=5;
         bool entered=click_action(HA_RAID,raid::Open);
@@ -351,6 +362,13 @@ static int run_uitest() {
         raid::close();
         check("raid: preserve campaign checkpoint",g.state==GS_TITLE&&g.save.hasResume&&g.save.resumeStage==6&&g.save.resumeBeat==5);
         g.save=old;start_title();layout_hits_offscreen();
+        raid::online=true;click_action(HA_RAID,raid::Open);layout_hits_offscreen();
+        click_action(HA_RAID,raid::JoinRoom);layout_hits_offscreen();
+        for(int k:{1,2,3,4,5,6,7})click_action(HA_RAID,raid::Digit+k);
+        check("rooms: keypad holds six digits",raid::digits=="123456");
+        raid::numberKey(8,true);raid::numberKey('0',true);
+        check("rooms: keyboard number and delete",raid::digits=="123450");
+        raid::action(raid::Leave);raid::close();layout_hits_offscreen();
     }
 #endif
     bool clicked = click_action(HA_MENU_START, 0, false);
