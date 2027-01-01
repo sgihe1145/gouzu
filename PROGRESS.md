@@ -1,3 +1,12 @@
+# v3.7 五人跨平台联机 · Cloudflare 房间服务
+
+新增 [Worker 部署工具](rooms/worker/README.md) 和 [双端混队测试](tests/network/mixed-v3.7.txt)。两轮五人混队使用 Android ARM64 与 Windows x64 的独立测试进程，轮流担任房主，全部完成 Boss 战。房间请求由测试程序转至本地 workerd，实时战斗使用加密 UDP。未改动游戏客户端和安装包。未上传 GitHub。
+
+- 已通过本机部署预检、房间容量、踢人换座和过期测试。授权时使用 Wrangler 设备流程，五分钟内未完成登录，未部署公网服务或开通收费资源。
+- 待授权后发布私有房间服务并验证公网 HTTPS。只有配置 Realtime TURN 凭证后才能测试 Cloudflare 真中继。仍待验证手机与 PC 真实网络下的双向入房、运营商延迟和掉线恢复。
+
+---
+
 # v3.7 双端内测 · 网络自测与中继备用端口
 
 基于 b7a168f。本地构建 Android ARM64 和 Windows x64 安装器，未上传 GitHub。保留手动联机和在线组队入口，未预置公网服务地址。联机菜单可在玩家网络检测 Cloudflare STUN 映射。收到 Cloudflare UDP 3478 临时配置后也尝试 443。未改战斗规则。

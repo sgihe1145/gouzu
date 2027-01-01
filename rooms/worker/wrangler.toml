@@ -1,0 +1,16 @@
+name = "gouzu-coop-v37"
+main = "worker.mjs"
+compatibility_date = "2026-05-01"
+workers_dev = true
+preview_urls = false
+
+[observability]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "PARTIES"
+class_name = "PartyRegistry"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PartyRegistry"]

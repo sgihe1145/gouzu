@@ -1,0 +1,46 @@
+狗族 v3.7 · Android 与 Windows 五人混队
+基于客户端 8a55bc7，未更改双端安装包。未上传 GitHub。
+本地使用 Wrangler 4.177.0、workerd 及 Durable Objects 进行房间服务测试。Worker 发布预检通过。
+未发布公网 Worker。Cloudflare 设备授权超时，没有收到账号授权或真实 TURN 密钥。
+本云环境无法访问 Cloudflare STUN UDP 3478 及 TURN UDP 3478、443。
+未验证真实大陆公网、运营商 NAT、远程 Cloudflare TURN 认证和真机安装。
+
+两种平台分别使用 v3.7 原有 Match、Room、World、libjuice 和 libsodium 编译测试进程。
+ARM64 使用 Android NDK r27c、API 26、静态 Bionic，由 QEMU 运行。
+Windows x64 使用 MinGW-w64 编译，由 Wine 运行。
+测试用 Python 代转房间 HTTP 请求，只连接本机 Worker，未覆盖系统原生 HTTPS 和剪贴板界面。
+脚本操控五位不同角色，游戏进程使用真实加密 UDP 直连。先验证技能激活，再打完整 Boss 战。
+第一局 3 个 Android 和 2 个 Windows，第二局 3 个 Windows 和 2 个 Android。
+每端均须通过技能、席位和网络状态检查，各局结算帧、胜负、破阵数须完全一致。
+END 之后为结算帧、结果（1 表示胜利）和破阵次数。两局都胜利，均破阵 6 次。
+
+Host ANDROID
+ANDROID PASS seat=0 count=5 frame=120
+ANDROID PASS seat=2 count=5 frame=122
+ANDROID PASS seat=1 count=5 frame=122
+WINDOWS PASS seat=3 count=5 frame=122
+WINDOWS PASS seat=4 count=5 frame=122
+All peers agree on final frame, outcome and breaks: END 4132 1 6
+Host WINDOWS
+WINDOWS PASS seat=0 count=5 frame=120
+WINDOWS PASS seat=1 count=5 frame=121
+ANDROID PASS seat=3 count=5 frame=121
+WINDOWS PASS seat=4 count=5 frame=121
+ANDROID PASS seat=2 count=5 frame=121
+All peers agree on final frame, outcome and breaks: END 4168 1 6
+PASS concurrent join, four distinct guest seats, sixth player refused
+PASS seat-specific automatic offer and reply
+PASS fight lock, return to lobby, seat reuse
+PASS host cleanup
+
+Worker 独立测试通过 3 项。未配置口令拒绝接入、重复建房、过期与换座保护、模拟凭证及失败回退。
+Python 原有房间服务 10 项测试通过。Linux 另测 30 秒本地强制 TURN，四条连接全部为中继，无暂停、无发送失败。
+
+复测方法
+在 rooms/worker 安装依赖后，在不提交的 .dev.vars 中设置测试 ROOM_ACCESS 和 LOCAL_TEST=1。
+运行 npx wrangler dev --local --ip 127.0.0.1 --port 8795，另一个终端设置相同的 ROOM_ACCESS。
+在项目根目录运行 python3 rooms/check.py http://127.0.0.1:8795 和 node --test tests/network/cloudflare_worker.mjs。
+编译 raid/mixed_peer.cpp 和 src 下的 data、sequel_data、sequel_part2、sequel_part3 四个 cpp 文件。
+两端均使用 C++17、GOUZU_RAID、JUICE_STATIC、SODIUM_STATIC、各自的 Cairo 头文件及对应静态网络库。
+NDK 独立可执行程序加 -static -fno-emulated-tls，Windows 使用 -static -DNOMINMAX 并链接 ws2_32、bcrypt、iphlpapi。
+设置 ANDROID 和 WINDOWS 为各自测试启动命令（含模拟器及程序路径），运行 python3 rooms/worker/mixed_test.py。
