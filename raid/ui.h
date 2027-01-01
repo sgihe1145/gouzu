@@ -46,7 +46,9 @@ inline void showChoice(cairo_t* c){
     if(online){
         if(match.pending()){
             label(c,match.requested=="-"?"正在创建房间":"正在加入 "+match.requested,890,244,30,gold);
-            label(c,match.failures?"正在重试中继连接 · "+to_string(match.failures):"正在连接中继服务器",890,334,21,cyan);
+            auto left=(match.channel?openLimit:20000)-(nowMs()-match.created);
+            label(c,"正在连接 "+routeName(match.routeIndex),890,324,21,cyan);
+            label(c,"第 "+to_string(match.failures+1)+" 次尝试　剩余 "+to_string(std::max<Time>(0,(left+999)/1000))+" 秒",890,373,18);
         }else if(typing){
             label(c,"输入房间号",890,102,26,gold);
             for(int i=0;i<6;i++){
@@ -67,8 +69,8 @@ inline void showChoice(cairo_t* c){
             label(c,"房主创建房间，将房间号发给队友",890,319,22);
             label(c,"队友自动入座，开战后停止加入",890,364,19,cyan);
             label(c,endpoint.access=="-"?"服务器中继  ·  无需公网 IP 或 UDP 打洞":"自定义服务  ·  直连将交换网络地址",890,421,16);
-            label(c,checkChannel?"正在检测中继线路…":stunCheck?"正在检测公网映射…":
-                endpoint.origin.empty()?"未配置服务 · 请先导入服主提供的地址":endpoint.origin==GOUZU_ROOMS_DEFAULT?"输入六位房间号即可加入":"已导入自定义房间服务",891,488,18,gold);
+            label(c,checkChannel?"正在检测 "+routeName(checkRoute)+"…":stunCheck?"正在检测公网映射…":
+                endpoint.origin.empty()?"未配置服务 · 请先导入服主提供的地址":publicRelay()?routeName(preferredRoute)+" · 输入六位房间号即可加入":"已导入自定义房间服务",891,488,18,gold);
             button(c,Service,620,539,185,"自定义服务");
             button(c,CheckNetwork,819,539,155,(stunCheck||checkChannel)?"取消检测":"网络自测",bool(stunCheck||checkChannel),cyan);
             button(c,Mode,988,539,164,"手动连接",false,cyan);

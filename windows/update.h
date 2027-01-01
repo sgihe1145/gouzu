@@ -12,11 +12,12 @@ struct Internet {
     HINTERNET h;
     ~Internet(){if(h)WinHttpCloseHandle(h);}
 };
-static bool get(const wchar_t* host,const std::wstring& path,std::string& out,size_t limit){
-    Internet session{WinHttpOpen(L"GouzuWindows/3.9.1",WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
+static bool fetchFile(const wchar_t* host,const std::wstring& path,std::string& out,size_t limit,DWORD proxy){
+    out.clear();
+    Internet session{WinHttpOpen(L"GouzuWindows/3.9.2",proxy,
         WINHTTP_NO_PROXY_NAME,WINHTTP_NO_PROXY_BYPASS,0)};
     if(!session.h)return false;
-    WinHttpSetTimeouts(session.h,6000,6000,10000,20000);
+    WinHttpSetTimeouts(session.h,3000,3500,4500,12000);
     Internet conn{WinHttpConnect(session.h,host,INTERNET_DEFAULT_HTTPS_PORT,0)};
     if(!conn.h)return false;
     Internet req{WinHttpOpenRequest(conn.h,L"GET",path.c_str(),nullptr,WINHTTP_NO_REFERER,
@@ -36,6 +37,16 @@ static bool get(const wchar_t* host,const std::wstring& path,std::string& out,si
     }
     return false;
 }
+static bool get(const wchar_t* host,const std::wstring& path,std::string& out,size_t limit){
+    if(fetchFile(host,path,out,limit,WINHTTP_ACCESS_TYPE_DEFAULT_PROXY))return true;
+    bool meta=path==L"/repos/sgihe1145/gouzu/releases/latest";
+    if(meta)appUpdate::status=appUpdate::Mirror;
+    auto mirror=meta?std::wstring(L"/latest"):path.substr(std::wstring(L"/sgihe1145/gouzu").size());
+    for(auto alt:{L"gouzu-gate.gouzu-room-worker.workers.dev"})
+        if(fetchFile(alt,mirror,out,limit,WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY)||
+           fetchFile(alt,mirror,out,limit,WINHTTP_ACCESS_TYPE_DEFAULT_PROXY))return true;
+    return fetchFile(host,path,out,limit,WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY);
+}
 static std::string checksum(const std::string& bytes){
     HCRYPTPROV prov=0;
     HCRYPTHASH hash=0;
@@ -51,7 +62,8 @@ static std::string checksum(const std::string& bytes){
     for(auto v:value){char token[3];snprintf(token,3,"%02x",v);s+=token;}
     return s;
 }
-static std::string release(const std::string& json){
+static std::string release(const std::string& json,bool& valid){
+    valid=false;
     auto p=json.find("\"tag_name\"");
     if(p==std::string::npos)return "";
     p=json.find(':',p+10);
@@ -70,28 +82,60 @@ static std::string release(const std::string& json){
         if(c<'0'||c>'9'||++digits>4)return "";
         numbers[part]=10*numbers[part]+c-'0';
     }
-    return digits&&part&&numbers>std::array<int,3>{3,9,1}?tag:"";
+    valid=digits&&part;
+    return valid&&numbers>std::array<int,3>{3,9,2}?tag:"";
 }
 struct Download {std::wstring file,version;std::string hash;};
 static std::wstring installPath;
 static std::string installHash;
 static gboolean offer(gpointer data){
     auto& d=*static_cast<Download*>(data);
-    if(g.state!=GS_TITLE || g.editMode || !gtk_window_is_active(GTK_WINDOW(g_window)))return TRUE;
-    std::wstring msg=L"狗族 "+d.version+L" 已下载并校验。现在关闭游戏并打开安装程序吗？\n在原目录更新会保留存档。";
-    if(MessageBoxW(static_cast<HWND>(GDK_WINDOW_HWND(gtk_widget_get_window(g_window))),msg.c_str(),
-          L"狗族 · 版本更新",MB_YESNO|MB_ICONINFORMATION)==IDYES){
+    if(g.state!=GS_TITLE || g.editMode || !gtk_widget_get_visible(g_window))return TRUE;
+    // Render via the same Pango/fontconfig setup as the game, including on
+    // systems where the native message-box font has no Chinese glyphs.
+    std::string version(d.version.begin(),d.version.end());
+    auto* dialog=gtk_dialog_new_with_buttons(("Gouzu "+version).c_str(),GTK_WINDOW(g_window),
+        GTK_DIALOG_MODAL,"稍后再说",GTK_RESPONSE_CANCEL,"安装更新",GTK_RESPONSE_ACCEPT,nullptr);
+    gtk_widget_set_name(dialog,"update");
+    auto* style=gtk_css_provider_new();
+    gtk_css_provider_load_from_data(style,
+        "#update, #update box {background-color:#101c2e;}"
+        "#update label {font-family:HarmonyOSHans;font-size:17px;color:#f4e7cc;}"
+        "#update button {background-image:none;background-color:#20354e;padding:7px 17px;}"
+        "#update button:hover {background-color:#386276;}",-1,nullptr);
+    auto* screen=gtk_widget_get_screen(dialog);
+    gtk_style_context_add_provider_for_screen(screen,GTK_STYLE_PROVIDER(style),GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+    std::string msg="狗族 "+version+" 已下载并校验。\n现在退出游戏，打开安装程序吗？\n在原目录更新会保留存档。";
+    auto* text=gtk_label_new(msg.c_str());
+    auto* box=gtk_dialog_get_content_area(GTK_DIALOG(dialog));
+    gtk_container_set_border_width(GTK_CONTAINER(box),22);
+    gtk_box_pack_start(GTK_BOX(box),text,TRUE,TRUE,14);
+    gtk_widget_show_all(dialog);
+    int response=gtk_dialog_run(GTK_DIALOG(dialog));
+    gtk_widget_destroy(dialog);
+    gtk_style_context_remove_provider_for_screen(screen,GTK_STYLE_PROVIDER(style));
+    g_object_unref(style);
+    if(response==GTK_RESPONSE_ACCEPT){
         installPath=d.file;installHash=d.hash;
         g.quitRequested=true;
-    }else DeleteFileW(d.file.c_str());
+    }else {DeleteFileW(d.file.c_str());appUpdate::status=appUpdate::Later;}
     return FALSE;
 }
 static gpointer check(gpointer){
+    struct Result{
+        int value=appUpdate::LookupError;
+        ~Result(){appUpdate::status=value;}
+    } result;
     try{
         std::string meta,sums,exe;
         if(!get(L"api.github.com",L"/repos/sgihe1145/gouzu/releases/latest",meta,262144))return nullptr;
-        auto tag=release(meta);
-        if(tag.empty())return nullptr;
+        bool valid=false;
+        auto tag=release(meta,valid);
+        if(tag.empty()){
+            if(valid)result.value=appUpdate::Current;
+            return nullptr;
+        }
+        result.value=appUpdate::DownloadError;appUpdate::status=appUpdate::Downloading;
         std::wstring ver(tag.begin(),tag.end());
         auto prefix=L"/sgihe1145/gouzu/packages-"+ver+L"/builds/"+ver+L"/gouzu-"+ver+L"-";
         const auto host=L"raw.githubusercontent.com";
@@ -102,7 +146,10 @@ static gpointer check(gpointer){
             if(!line.empty()&&line.back()=='\r')line.pop_back();
             if(line.size()>66&&line.substr(64)=="  gouzu-"+tag+"-setup.exe")expected=line.substr(0,64);
         }
-        if(expected.empty()||!get(host,prefix+L"setup.exe",exe,100*1024*1024)||checksum(exe)!=expected)return nullptr;
+        if(expected.empty()||!get(host,prefix+L"setup.exe",exe,100*1024*1024))return nullptr;
+        appUpdate::status=appUpdate::Verifying;
+        if(checksum(exe)!=expected){result.value=appUpdate::VerifyError;return nullptr;}
+        result.value=appUpdate::StorageError;
         wchar_t dir[MAX_PATH]={},tmp[MAX_PATH]={};
         DWORD len=GetTempPathW(MAX_PATH,dir);
         if(!len||len>=MAX_PATH||!GetTempFileNameW(dir,L"gzu",0,tmp))return nullptr;
@@ -114,10 +161,17 @@ static gpointer check(gpointer){
         bool success=WriteFile(h,exe.data(),DWORD(exe.size()),&written,nullptr)&&written==exe.size();
         CloseHandle(h);
         if(!success){DeleteFileW(file.c_str());return nullptr;}
+        result.value=appUpdate::Ready;
         g_timeout_add_seconds_full(G_PRIORITY_DEFAULT,1,offer,new Download{file,ver,expected},
             [](gpointer p){delete static_cast<Download*>(p);});
     }catch(...){/* Offline play never depends on the update server. */}
     return nullptr;
+}
+static void begin(){
+    int stage=appUpdate::status.load();
+    if(appUpdate::busy(stage)||stage==appUpdate::Ready)return;
+    appUpdate::status=appUpdate::Checking;
+    g_thread_unref(g_thread_new("release-check",check,nullptr));
 }
 static void launch(){
     if(installPath.empty())return;

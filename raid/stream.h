@@ -8,6 +8,9 @@ namespace raid {
 // A session owns its queues even if the player backs out during the TLS handshake.
 struct Stream {
     std::atomic<bool> closed{false},failed{false};
+    std::atomic<unsigned> error{0};
+    std::atomic<bool> upgraded{false};
+    bool autoProxyFirst=false;
     std::mutex lock;
     std::deque<coop::Bytes> rx,tx;
     using Packet=coop::Bytes;

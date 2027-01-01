@@ -1,5 +1,9 @@
 # 狗族：三部曲 · 2D 动作游戏
 
+## v3.9.2 · 源码预览，尚未发布
+
+本轮只修复联机接入与更新提示。详见[进度](PROGRESS.md)及[验证范围](tests/network/v3.9.2.txt)。下方链接仍指向已发布的 v3.9.1。源码压缩包不含安装文件、运行库模板、签名材料或 SDK，Android 和 Windows 构建环境要求分别见 apk/CROSS_BUILD.md 和 windows/build_windows.sh。
+
 ## v3.9.1 · 白焰王座
 
 [安卓 ARM64](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v3.9.1/builds/v3.9.1/gouzu-v3.9.1-arm64.apk) · [Windows 安装器](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v3.9.1/builds/v3.9.1/gouzu-v3.9.1-setup.exe) · [Windows 便携版](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v3.9.1/builds/v3.9.1/gouzu-v3.9.1-win64.zip) · [测试范围](tests/network/v3.9.1.txt)

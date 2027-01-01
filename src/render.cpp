@@ -1,5 +1,6 @@
 // 狗族：工附晨曦 — 场景、角色、演出与界面渲染（Cairo + Pango）
 #include "core.h"
+#include "update_ui.h"
 #ifdef GOUZU_RAID
 #include "../raid/control.h"
 #endif
@@ -7572,6 +7573,14 @@ void render_title_scene(cairo_t* cr) {
         }
         draw_text(cr,labels[i],137,y+5,23,selected?pixel::black:pixel::paper,enabled?1:.38f,selected?800:500);
         if(enabled)push_hit(60,y,290,49,actions[i],0);
+    }
+    if(appUpdate::manual){
+        const int stage=appUpdate::status.load();
+        rect(cr,879,644,359,50,0x0a1626,.94f);
+        rect(cr,879,644,359,2,stage>=appUpdate::LookupError&&stage<=appUpdate::StorageError?0xff9876:pixel::cyan);
+        draw_text(cr,"v3.9.2",896,655,18,pixel::gold,1,700);
+        draw_text(cr,appUpdate::label(stage),982,655,18,pixel::paper,1,600);
+        if(!appUpdate::busy(stage))push_hit(879,644,359,50,HA_UPDATE,0);
     }
     line(cr,78,653,316,653,pixel::gold,1,.55f);
     draw_text(cr,u8"上下选择   /   回车或轻触确认",79,665,14,0xeedab4,.82f,500);

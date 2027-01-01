@@ -28,7 +28,13 @@ public final class StoryActivity extends NativeActivity implements InputManager.
     private InputManager devices;
     private final Handler ui = new Handler();
     private static final int ALLOW_INSTALL = 741;
-    private String pending;
+    private volatile String pending;
+    private boolean showing;
+    private static native void updateStatus(int state);
+    private static final int CHECKING=1,CURRENT=2,DOWNLOADING=3,VERIFYING=4,READY=5,LATER=6,
+        LOOKUP_ERROR=7,DOWNLOAD_ERROR=8,VERIFY_ERROR=9,STORAGE_ERROR=10,MIRROR=11;
+    private boolean checking;
+    private static final String[] GATES={"https://gouzu-gate.gouzu-room-worker.workers.dev"};
     private static final String REPO = "sgihe1145/gouzu";
     private static final String APK_TYPE = "application/vnd.android.package-archive";
 
@@ -90,10 +96,27 @@ public final class StoryActivity extends NativeActivity implements InputManager.
         devices=getSystemService(InputManager.class);
         devices.registerInputDeviceListener(this,ui);
         for(int id:devices.getInputDeviceIds())onInputDeviceAdded(id);
-        new Thread(() -> {
-            try { check(); }
-            catch(Exception ignored) { android.util.Log.i("Gouzu","No verified release available"); }
-        }, "ReleaseCheck").start();
+        beginCheck();
+    }
+    public String manualUpdate(String unused){
+        ui.post(()->{if(pending!=null)offer();else beginCheck();});
+        return "ok";
+    }
+    private void beginCheck(){
+        if(checking||isDestroyed()||isFinishing())return;
+        checking=true;
+        updateStatus(CHECKING);
+        new Thread(()->{
+            int status=LOOKUP_ERROR;
+            try{status=check();}catch(Exception ignored){}
+            final int result=status;
+            ui.post(()->{
+                if(isDestroyed()||isFinishing())return;
+                checking=false;
+                updateStatus(result);
+                if(result==READY)offer();
+            });
+        },"ReleaseCheck").start();
     }
 
     private static void read(String url, OutputStream out, int limit) throws Exception {
@@ -119,43 +142,64 @@ public final class StoryActivity extends NativeActivity implements InputManager.
         read(url,out,262144);
         return out.toString("UTF-8");
     }
+    private String latest() throws Exception {
+        for(int i=-1;i<GATES.length;i++){
+            if(i>=0)updateStatus(MIRROR);
+            try{
+                String url=i<0?"https://api.github.com/repos/"+REPO+"/releases/latest":GATES[i]+"/latest";
+                JSONObject release=new JSONObject(text(url));
+                String tag=release.getString("tag_name");
+                if(!release.getBoolean("prerelease")&&!release.getBoolean("draft")&&
+                   tag.matches("v[0-9]{1,4}([.][0-9]{1,4}){1,2}"))return tag;
+            }catch(Exception ignored){}
+        }
+        throw new IOException();
+    }
     @SuppressWarnings("deprecation")
-    private void check() throws Exception {
-        JSONObject release=new JSONObject(text("https://api.github.com/repos/"+REPO+"/releases/latest"));
-        String tag=release.getString("tag_name");
-        if(release.getBoolean("prerelease") || release.getBoolean("draft"))return;
+    private int check() throws Exception {
+        String tag=latest();
         PackageManager pm=getPackageManager();
         PackageInfo installed=pm.getPackageInfo(getPackageName(),PackageManager.GET_SIGNATURES);
-        if(!Release.newer(tag,installed.versionName))return;
-        String base="https://raw.githubusercontent.com/"+REPO+"/packages-"+tag+"/builds/"+tag+"/";
-        String prefix="gouzu-"+tag+"-";
-        String name=prefix+"arm64.apk";
-        String expected=Release.hash(text(base+prefix+"SHA256SUMS.txt"),name);
-        if(expected==null)return;
-        File file=new File(getCacheDir(),"next.apk");
-        File part=File.createTempFile("gouzu-", ".apk",getCacheDir());
-        try{
-            MessageDigest sha=MessageDigest.getInstance("SHA-256");
-            try(OutputStream out=new java.security.DigestOutputStream(new FileOutputStream(part),sha)){
-                read(base+name,out,100*1024*1024);
-            }
-            StringBuilder hex=new StringBuilder();
-            for(byte x:sha.digest())hex.append(String.format(Locale.ROOT,"%02x",x & 255));
-            if(!expected.equals(hex.toString()))return;
-            PackageInfo next=pm.getPackageArchiveInfo(part.getAbsolutePath(),PackageManager.GET_SIGNATURES);
-            if(next==null || !getPackageName().equals(next.packageName) ||
-                !tag.equals("v"+next.versionName) || next.versionCode<=installed.versionCode ||
-                installed.signatures==null || installed.signatures.length==0 ||
-                !Arrays.equals(installed.signatures,next.signatures))return;
-            if(!part.renameTo(file))return;
-        }finally{part.delete();}
-        ui.post(() -> { pending=tag; offer(); });
+        if(!Release.newer(tag,installed.versionName))return CURRENT;
+        updateStatus(DOWNLOADING);
+        String path="/packages-"+tag+"/builds/"+tag+"/gouzu-"+tag+"-";
+        String name="gouzu-"+tag+"-arm64.apk";
+        String expected=null;
+        int failure=DOWNLOAD_ERROR;
+        for(int i=-1;i<GATES.length;i++){
+            String base=(i<0?"https://raw.githubusercontent.com/"+REPO:GATES[i])+path;
+            File part=null;
+            try{
+                if(expected==null)expected=Release.hash(text(base+"SHA256SUMS.txt"),name);
+                if(expected==null){failure=VERIFY_ERROR;continue;}
+                part=File.createTempFile("gouzu-", ".apk",getCacheDir());
+                MessageDigest sha=MessageDigest.getInstance("SHA-256");
+                try(OutputStream out=new java.security.DigestOutputStream(new FileOutputStream(part),sha)){
+                    read(base+"arm64.apk",out,100*1024*1024);
+                }
+                updateStatus(VERIFYING);
+                StringBuilder hex=new StringBuilder();
+                for(byte x:sha.digest())hex.append(String.format(Locale.ROOT,"%02x",x & 255));
+                if(!expected.equals(hex.toString())){failure=VERIFY_ERROR;continue;}
+                PackageInfo next=pm.getPackageArchiveInfo(part.getAbsolutePath(),PackageManager.GET_SIGNATURES);
+                if(next==null || !getPackageName().equals(next.packageName) ||
+                    !tag.equals("v"+next.versionName) || next.versionCode<=installed.versionCode ||
+                    installed.signatures==null || installed.signatures.length==0 ||
+                    !Arrays.equals(installed.signatures,next.signatures))return VERIFY_ERROR;
+                if(!part.renameTo(new File(getCacheDir(),"next.apk")))return STORAGE_ERROR;
+                pending=tag;
+                return READY;
+            }catch(Exception ignored){}
+            finally{if(part!=null)part.delete();}
+        }
+        return failure;
     }
 
     private void offer(){
-        if(isDestroyed()||isFinishing()||pending==null)return;
+        if(isDestroyed()||isFinishing()||pending==null||showing||checking)return;
         if(!hasWindowFocus()||!titleReady()){ui.postDelayed(this::offer,1500);return;}
-        new AlertDialog.Builder(this).setTitle("狗族 "+pending+" 已下载")
+        showing=true;
+        new AlertDialog.Builder(this).setOnDismissListener(d->{showing=false;updateStatus(READY);}).setTitle("狗族 "+pending+" 已下载")
             .setMessage("安装新版本将保留当前存档。请在系统安装页确认更新。")
             .setNegativeButton("下次启动",null)
             .setPositiveButton("安装更新",(d,i)->install()).show();

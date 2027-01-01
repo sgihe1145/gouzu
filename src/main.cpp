@@ -1,5 +1,6 @@
 // 狗族：工附晨曦 — 原生窗口入口（GTK3 + Cairo），支持自测 / 截图 / Broadway
 #include "core.h"
+#include "update_ui.h"
 #ifdef GOUZU_RAID
 #include "../raid/control.h"
 #endif
@@ -258,7 +259,8 @@ static int run_gui(int argc, char** argv) {
 #ifdef _WIN32
     HWND gameWindow=static_cast<HWND>(GDK_WINDOW_HWND(gtk_widget_get_window(g_window)));
     ImmAssociateContextEx(gameWindow,nullptr,IACE_CHILDREN);
-    g_thread_unref(g_thread_new("release-check",update35::check,nullptr));
+    appUpdate::manual=update35::begin;
+    update35::begin();
 #endif
     gtk_widget_grab_focus(g_area);
     g_lastTick = g_get_monotonic_time();
@@ -371,6 +373,30 @@ static int run_uitest() {
         raid::numberKey(8,true);raid::numberKey('0',true);
         check("rooms: keyboard number and delete",raid::digits=="123450");
         raid::action(raid::Leave);raid::close();layout_hits_offscreen();
+        auto oldEndpoint=raid::endpoint;
+        auto oldOpen=raid::openChannel;
+        auto oldPost=raid::post;
+        raid::endpoint.set(GOUZU_ROOMS_DEFAULT);
+        raid::openChannel=[](raid::Channel,const std::string&){}; // hung handshake
+        raid::post=[](const std::string&,const std::string&){return std::string{};};
+        raid::action(raid::Open);
+        raid::action(raid::CreateRoom);
+        auto first=raid::match.channel;
+        raid::match.lastPacket-=raid::dialLimit+1;
+        raid::update(.016f);
+        raid::match.retryAt=raid::nowMs()-1;
+        raid::update(.016f);
+        check("rooms: stalled dial rotates and discards old socket",first&&first->closed&&
+            raid::match.channel!=first&&raid::relayOrigin(raid::match.routeIndex)==GOUZU_ROOMS_GATE);
+        raid::match.created-=raid::openLimit+1;
+        if(raid::match.channel)raid::match.channel->error=12007;
+        raid::update(.016f);
+        check("rooms: opening ends with visible network code",!raid::match.active()&&
+            raid::message.find("12007")!=std::string::npos&&raid::noticeUntil>raid::nowMs());
+        raid::endpoint.set("https://custom.example");
+        check("rooms: custom relay stays isolated",raid::relayOrigin(1)==raid::endpoint.origin);
+        raid::close();raid::endpoint=oldEndpoint;raid::post=oldPost;raid::openChannel=oldOpen;
+        layout_hits_offscreen();
     }
 #endif
     bool clicked = click_action(HA_MENU_START, 0, false);
@@ -1189,10 +1215,11 @@ static int run_uitest() {
     layout_hits_offscreen();click_action(HA_TUTOR_SKIP,0);
     check("coach: player can dismiss without exiting combat",g.tutorialDone&&g.state==GS_PLAY);
 #ifdef _WIN32
+    bool validTag=false;
     check("release: compare numbers and reject unrelated tags",
-        update35::release("{\"tag_name\":\"v3.10\"}")=="v3.10" &&
-        update35::release("{\"tag_name\":\"v3.5\"}").empty() &&
-        update35::release("{\"tag_name\":\"v4.0/..\"}").empty());
+        update35::release("{\"tag_name\":\"v3.10\"}",validTag)=="v3.10" && validTag &&
+        update35::release("{\"tag_name\":\"v3.5\"}",validTag).empty() && validTag &&
+        update35::release("{\"tag_name\":\"v4.0/..\"}",validTag).empty() && !validTag);
     check("release: package digest matches standard SHA256",
         update35::checksum("abc")=="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
 #endif

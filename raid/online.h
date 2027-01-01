@@ -82,6 +82,25 @@ public:
 };
 inline Mailbox http;
 inline Endpoint endpoint;
+// Never forward a custom room address or key to a different operator.
+inline bool publicRelay(){return endpoint.origin==GOUZU_ROOMS_DEFAULT&&endpoint.access=="-";}
+inline unsigned preferredRoute=0;
+inline std::string relayOrigin(unsigned route){
+    return publicRelay()&&route%2?GOUZU_ROOMS_GATE:endpoint.origin;
+}
+inline std::string routeName(unsigned route){
+    if(!publicRelay())return "自定义服务";
+    return route%2?"Cloudflare 备用入口":"Cloudflare 主入口";
+}
+inline std::string relayError(unsigned code){
+    std::string why=code==12007?"域名解析失败":code==12002?"连接超时":
+        code==12029?"无法连接服务器":code==12175?"证书验证失败":
+        code==12030?"连接断开":code>=100&&code<600?"HTTP 握手失败":
+        code?"系统网络错误":"中继未响应";
+    if(code)why+=" ("+std::to_string(code)+")";
+    return why+" · 可更换网络或导入备用地址";
+}
+constexpr Time dialLimit=4000,openLimit=13500;
 inline std::string describe(const std::string& s){
     if(s=="ERR FULL")return "房间已满，最多五人";
     if(s=="ERR LOCKED")return "队伍已出发或房主离线";
@@ -101,13 +120,15 @@ struct Match{
     int slot=0;
     Channel channel;
     Time lastPacket=0,lastPing=0,retryAt=0,outage=0;
+    unsigned routeIndex=0,lastError=0;
     bool ready=false;
     void connect(){
         if(channel)channel->closed=true;
         channel=std::make_shared<Stream>();ready=false;
+        channel->autoProxyFirst=routeIndex%2;
         lastPing=lastPacket=nowMs();
         channel->command("G39 "+token+" "+(code.empty()?requested:code));
-        openChannel(channel,endpoint.origin);
+        openChannel(channel,relayOrigin(routeIndex));
     }
     std::string pumpStream(std::unique_ptr<Room>& r){
         auto now=nowMs();
@@ -137,7 +158,8 @@ struct Match{
                     if(r->host)r->team[0]=1;
                     slot=id;code=actual;
                 }
-                ready=true;failures=0;outage=retryAt=0;status.clear();r->stream=channel;
+                if(publicRelay())preferredRoute=routeIndex%2;
+                ready=true;lastError=0;failures=0;outage=retryAt=0;status.clear();r->stream=channel;
                 if(!r->host)r->peers[0].connected=r->peers[0].relay=true;
                 else channel->command(r->fight||starting?"LOCK":"BACK");
             }else if(r&&r->host&&text.size()==6&&text.substr(0,5)=="LEFT "&&text[5]>='1'&&text[5]<='4'){
@@ -153,16 +175,17 @@ struct Match{
         }
         // Mobile handovers can fail synchronously. Keep retrying for the
         // room's grace period even when several dials fail within a second.
-        if(!r&&now-created>=18000)return "中继连接失败 · 请检查网络或更换服务地址";
+        if(auto err=channel->error.load())lastError=err;
+        if(!r&&now-created>=openLimit)return relayError(lastError);
         if(outage&&now-outage>=12000)return "网络中断超过 12 秒 · 请重新加入房间";
-        if(!channel->running()||now-lastPacket>5500){
+        if(!channel->running()||now-lastPacket>=(ready?5500:dialLimit)){
             if(!retryAt){
                 channel->closed=true;ready=false;
                 if(r&&!outage)outage=lastPacket;
                 retryAt=now+std::min(1500u,350u*++failures);
             }
             status="正在重新连接中继…";
-            if(now>=retryAt){retryAt=0;connect();}
+            if(now>=retryAt){retryAt=0;++routeIndex;connect();}
         }else if(ready&&now-lastPing>2200){
             channel->command("PING");lastPing=now;
         }
@@ -183,7 +206,7 @@ struct Match{
         randombytes_buf(secret,sizeof secret);
         token=sodium_bin2hex(key,sizeof key,secret,sizeof secret);requested=target;
         created=nowMs();
-        if(openChannel&&endpoint.access=="-")connect();
+        if(openChannel&&endpoint.access=="-"){routeIndex=publicRelay()?preferredRoute:0;connect();}
     }
     void kick(Room& r,int i){
         if(i<=0||i>=seats||r.fight||!r.host)return;

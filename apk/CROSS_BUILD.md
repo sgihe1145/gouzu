@@ -1,6 +1,6 @@
 # Linux cross-build for ARM64 Android
 
-The release uses the original user-supplied native game and audio sources. Its visible name is 狗族; package com.gouzu.chenxi.story, versionCode 31, versionName 3.9.1, minimum Android 8/API 26. The package and signing certificate must match v3.5 to keep internal save.cfg. A JDK with jdk.compiler and Android d8 are required to package the release checker.
+The release uses the original user-supplied native game and audio sources. Its visible name is 狗族; package com.gouzu.chenxi.story, versionCode 32, versionName 3.9.2, minimum Android 8/API 26. The package and signing certificate must match v3.5 to keep internal save.cfg. A JDK with jdk.compiler and Android d8 are required to package the release checker.
 
 Prepare BUILD_DIR (outside source) with:
 - Official Android NDK r27c Linux x86_64 and Android Build Tools r34 Linux (unpacks as android-14), SDK platform 34 ext7 r03 (android-34/android.jar).

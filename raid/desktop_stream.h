@@ -4,22 +4,29 @@ namespace raid {
 #ifdef _WIN32
 inline void winChannel(Channel s,const std::string& origin,DWORD mode){
     struct Handle{HINTERNET p;~Handle(){if(p)WinHttpCloseHandle(p);}};
+    auto fail=[&]{s->error=GetLastError();};
     std::wstring url(origin.begin(),origin.end());
     URL_COMPONENTS parts{};parts.dwStructSize=sizeof(parts);parts.dwHostNameLength=DWORD(-1);
     if(!WinHttpCrackUrl(url.c_str(),0,0,&parts)||parts.nScheme!=INTERNET_SCHEME_HTTPS)return;
     std::wstring host(parts.lpszHostName,parts.dwHostNameLength);
-    Handle session{WinHttpOpen(L"GouzuRaid/3.9.1",mode,nullptr,nullptr,0)};
-    if(!session.p)return;
+    Handle session{WinHttpOpen(L"GouzuRaid/3.9.2",mode,nullptr,nullptr,0)};
+    if(!session.p)return fail();
     WinHttpSetTimeouts(session.p,3500,3500,4000,5000);
     Handle conn{WinHttpConnect(session.p,host.c_str(),parts.nPort,0)};
-    if(!conn.p)return;
+    if(!conn.p)return fail();
     Handle req{WinHttpOpenRequest(conn.p,L"GET",L"/v39/party",nullptr,nullptr,nullptr,WINHTTP_FLAG_SECURE)};
     DWORD policy=WINHTTP_OPTION_REDIRECT_POLICY_NEVER;
     if(!req.p||!WinHttpSetOption(req.p,WINHTTP_OPTION_REDIRECT_POLICY,&policy,sizeof policy)||
        !WinHttpSetOption(req.p,WINHTTP_OPTION_UPGRADE_TO_WEB_SOCKET,nullptr,0)||
-       !WinHttpSendRequest(req.p,nullptr,0,nullptr,0,0,0)||!WinHttpReceiveResponse(req.p,nullptr))return;
+       !WinHttpSendRequest(req.p,nullptr,0,nullptr,0,0,0)||!WinHttpReceiveResponse(req.p,nullptr))return fail();
+    DWORD status=0,len=sizeof status;
+    if(!WinHttpQueryHeaders(req.p,WINHTTP_QUERY_STATUS_CODE|WINHTTP_QUERY_FLAG_NUMBER,
+            nullptr,&status,&len,nullptr))return fail();
+    if(status!=101){s->error=status;return;}
     Handle socket{WinHttpWebSocketCompleteUpgrade(req.p,0)};
-    if(!socket.p||!s->running())return;
+    if(!socket.p)return fail();
+    if(!s->running())return;
+    s->upgraded=true;s->error=0;
     WinHttpCloseHandle(req.p);req.p=nullptr;
     std::thread rx([s,ws=socket.p]{
         unsigned char buf[1200];DWORD used=0;
@@ -84,8 +91,10 @@ inline void desktopChannel(Channel s,const std::string& origin){
     std::thread([s,origin]{
         try{
 #ifdef _WIN32
-            winChannel(s,origin,WINHTTP_ACCESS_TYPE_DEFAULT_PROXY);
-            if(s->running())winChannel(s,origin,WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY);
+            DWORD first=WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,second=WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY;
+            if(s->autoProxyFirst)std::swap(first,second);
+            winChannel(s,origin,first);
+            if(s->running()&&!s->upgraded)winChannel(s,origin,second);
 #else
             curlChannel(s,origin);
 #endif

@@ -1,5 +1,6 @@
 // 狗族：工附晨曦 — 游戏逻辑（原生 C++17）
 #include "core.h"
+#include "update_ui.h"
 #ifdef GOUZU_RAID
 #include "../raid/control.h"
 #endif
@@ -994,6 +995,7 @@ void finish_stage() {
 #include "control_logic.h"
 #include "device_logic.h"
 void trigger_action(HitAction a, int arg) {
+    if(a==HA_UPDATE){if(g.state==GS_TITLE&&!g.editMode&&appUpdate::manual)appUpdate::manual();return;}
 #ifdef GOUZU_RAID
     if(a==HA_RAID){raid::action(arg);return;}
     if(raid::active){

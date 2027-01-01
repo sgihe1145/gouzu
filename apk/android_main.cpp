@@ -1,5 +1,6 @@
 // 狗族：工附晨曦 — Android NativeActivity 原生入口（EGL/GLES1 显示 + 触控 + 音频）
 #include "core.h"
+#include "update_ui.h"
 #ifdef GOUZU_RAID
 #include "../raid/control.h"
 #endif
@@ -89,7 +90,7 @@ static const GLenum GL_TEXTURE_ENV_ = 0x2300, GL_TEXTURE_ENV_MODE_ = 0x2200, GL_
 // ============================ 应用状态 ============================
 static ANativeActivity* g_activity = nullptr;
 #ifdef GOUZU_RAID
-static std::string raid_java(const char* text,const char* payload=nullptr){
+static std::string raid_java(const char* text,const char* payload=nullptr,const char* action="raidClipboard"){
     auto* vm=g_activity->vm;
     JNIEnv* env=nullptr;
     bool attach=vm->GetEnv((void**)&env,JNI_VERSION_1_6)!=JNI_OK;
@@ -99,7 +100,7 @@ static std::string raid_java(const char* text,const char* payload=nullptr){
         auto obj=g_activity->clazz;
         auto cls=env->GetObjectClass(obj);
         auto method=payload?env->GetMethodID(cls,"roomPost","(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;"):
-            env->GetMethodID(cls,"raidClipboard","(Ljava/lang/String;)Ljava/lang/String;");
+            env->GetMethodID(cls,action,"(Ljava/lang/String;)Ljava/lang/String;");
         if(method){
             auto param=text?env->NewStringUTF(text):nullptr;
             auto str=(jstring)(payload?env->CallObjectMethod(obj,method,param,env->NewStringUTF(payload)):
@@ -114,6 +115,10 @@ static std::string raid_java(const char* text,const char* payload=nullptr){
     if(env->ExceptionCheck())env->ExceptionClear();
     if(attach)vm->DetachCurrentThread();
     return out;
+}
+extern "C" JNIEXPORT void JNICALL
+Java_com_gouzu_chenxi_story_StoryActivity_updateStatus(JNIEnv*,jclass,jint status){
+    appUpdate::status=status;
 }
 static std::mutex channelLock;
 static int channelId=0;
@@ -685,6 +690,7 @@ extern "C" __attribute__((visibility("default"))) void ANativeActivity_onCreate(
     (void)savedState; (void)savedStateSize;
     g_activity = activity;
 #ifdef GOUZU_RAID
+    appUpdate::manual=[](){raid_java(nullptr,nullptr,"manualUpdate");};
     raid::openChannel=androidChannel;
     raid::post=[](const std::string& url,const std::string& payload){return raid_java(url.c_str(),payload.c_str());};
     raid::copyClip=[](const std::string& s){return raid_java(s.c_str())=="ok";};

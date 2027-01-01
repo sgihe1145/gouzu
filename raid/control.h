@@ -11,6 +11,15 @@ inline Route route;
 inline std::unique_ptr<Link> stunCheck;
 inline Channel checkChannel;
 inline Time checkStart=0;
+inline unsigned checkRoute=0,checkAttempt=0;
+inline void probeRelay(){
+    if(checkChannel)checkChannel->closed=true;
+    checkStart=nowMs();
+    checkChannel=std::make_shared<Stream>();
+    checkChannel->autoProxyFirst=checkRoute%2;
+    checkChannel->command("CHECK");
+    openChannel(checkChannel,relayOrigin(checkRoute));
+}
 inline void stopCheck(){
     if(checkChannel){checkChannel->closed=true;checkChannel.reset();}
     stunCheck.reset();checkStart=0;
@@ -63,10 +72,8 @@ inline void action(int a){
             if(a==CheckNetwork&&online&&!typing){
                 if(stunCheck||checkChannel){stopCheck();noticeUntil=0;return;}
                 if(openChannel&&endpoint.access=="-"){
-                    checkChannel=std::make_shared<Stream>();
-                    checkChannel->command("CHECK");
-                    openChannel(checkChannel,endpoint.origin);
-                    checkStart=now;noticeUntil=0;return;
+                    checkAttempt=0;checkRoute=publicRelay()?preferredRoute:0;
+                    probeRelay();noticeUntil=0;return;
                 }
                 Route test;test.stun="stun.cloudflare.com";
                 stunCheck=test.make(false);checkStart=now;noticeUntil=0;
@@ -172,12 +179,17 @@ inline void update(float dt){
     }
     if(checkChannel){
         auto data=checkChannel->take(true);
-        if(!data.empty()||checkChannel->failed||nowMs()-checkStart>8500){
-            auto elapsed=nowMs()-checkStart;
+        auto elapsed=nowMs()-checkStart;
+        if(std::string(data.begin(),data.end())=="PONG"){
+            if(publicRelay())preferredRoute=checkRoute%2;
+            say(routeName(checkRoute)+"可达 · 建连用时 "+std::to_string(elapsed)+" ms");
             stopCheck();
-            say(std::string(data.begin(),data.end())=="PONG"?
-                "中继可达 · 建连用时 "+std::to_string(elapsed)+" ms":
-                "中继不可达 · 请换网络或导入备用服务地址");
+        }else if(!data.empty()||checkChannel->failed||elapsed>=dialLimit){
+            if(publicRelay()&&!checkAttempt){++checkAttempt;++checkRoute;probeRelay();}
+            else {
+                say(relayError(checkChannel->error.load()));noticeUntil=nowMs()+15000;
+                stopCheck();
+            }
         }
     }
     if(stunCheck){
@@ -193,7 +205,7 @@ inline void update(float dt){
         std::string error;
         try{error=match.pump(room);}catch(const std::exception&){error="连接失败，请重新组队";}
         if(!error.empty()){
-            match.end();room.reset();syncPage();focus=CreateRoom;say(error);return;
+            match.end();room.reset();syncPage();focus=CreateRoom;say(error);noticeUntil=nowMs()+15000;return;
         }
         if(opening&&room){focus=room->host?Start:Pick+1;seat=room->host?1:0;g.hits.clear();}
         syncPage();
