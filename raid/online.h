@@ -99,11 +99,75 @@ struct Match{
     bool waiting=false,retired=false,starting=false,locking=false;
     Time next=0,created=0;
     int slot=0;
+    Channel channel;
+    Time lastPacket=0,lastPing=0,retryAt=0,started=0;
+    bool ready=false;
+    void connect(){
+        if(channel)channel->closed=true;
+        channel=std::make_shared<Stream>();ready=false;started=nowMs();
+        lastPing=lastPacket=started;
+        channel->command("G39 "+token+" "+(code.empty()?requested:code));
+        openChannel(channel,endpoint.origin);
+    }
+    std::string pumpStream(std::unique_ptr<Room>& r){
+        auto now=nowMs();
+        for(;;){
+            auto b=channel->take(true);
+            if(b.empty())break;
+            lastPacket=now;
+            if(b[0]=='S'){
+                if(!r||r->host||b.size()<21||b[5]!=slot)continue;
+                r->receiveState(b,now);continue;
+            }
+            if(b[0]>=1&&b[0]<seats){
+                if(!r||!r->host||b.size()!=23||dropping[b[0]])continue;
+                auto& peer=r->peers[b[0]];
+                if(r->receiveInput(b[0],Bytes(b.begin()+1,b.end()),now))peer.relay=peer.connected=true;
+                continue;
+            }
+            std::string text(b.begin(),b.end());
+            if(text.rfind("ERR ",0)==0)return describe(text);
+            if(text.rfind("OK ",0)==0){
+                std::istringstream ss(text.substr(3));std::string actual;int id;
+                if(!(ss>>actual>>id)||actual.size()!=6||actual.find_first_not_of("0123456789")!=std::string::npos||
+                   id<0||id>=seats||(id==0)!=(requested=="-")||(id&&actual!=requested)||
+                   (r&&(id!=slot||actual!=code)))return "房间已失效，请重新建房";
+                if(!r){
+                    r=std::make_unique<Room>();r->host=id==0;
+                    if(r->host)r->team[0]=1;
+                    slot=id;code=actual;
+                }
+                ready=true;failures=0;status.clear();r->stream=channel;
+                if(!r->host)r->peers[0].connected=r->peers[0].relay=true;
+                else channel->command(r->fight||starting?"LOCK":"BACK");
+            }else if(r&&r->host&&text.size()==6&&text.substr(0,5)=="LEFT "&&text[5]>='1'&&text[5]<='4'){
+                const int i=text[5]-'0';
+                if(!r->fight)r->resetPeer(i);
+                dropping[i]=false;
+            }else if(r&&r->host&&text=="LOCKED"&&starting){
+                starting=false;
+                if(!r->launch(now)){
+                    channel->command("BACK");status="至少两人入队，所有队友在线才能出发";
+                }
+            }
+        }
+        if(!channel->running()||now-lastPacket>5500){
+            if(!retryAt){channel->closed=true;retryAt=now+400;ready=false;++failures;}
+            if(failures>=3||(!r&&now-created>18000))return "中继连接失败 · 请检查网络或更换服务地址";
+            status="正在重新连接中继…";
+            if(now>=retryAt){retryAt=0;connect();}
+        }else if(ready&&now-lastPing>2200){
+            channel->command("PING");lastPing=now;
+        }
+        if(r&&!r->host&&!r->local&&now-created>20000)return "房主没有响应，请重新加入";
+        return {};
+    }
     bool active()const{return !token.empty();}
     bool pending()const{return active()&&code.empty();}
     void end(){
         if(!active())return;
-        http.cancel();http.submit(endpoint,"LEAVE "+token,true);
+        if(channel){channel->command("LEAVE");channel->closed=true;}
+        else {http.cancel();http.submit(endpoint,"LEAVE "+token,true);}
         *this=Match{};
     }
     void begin(std::string target){
@@ -112,9 +176,16 @@ struct Match{
         randombytes_buf(secret,sizeof secret);
         token=sodium_bin2hex(key,sizeof key,secret,sizeof secret);requested=target;
         created=nowMs();
+        if(openChannel&&endpoint.access=="-")connect();
     }
     void kick(Room& r,int i){
         if(i<=0||i>=seats||r.fight||!r.host)return;
+        if(channel){
+            if(ready&&r.team[i]){
+                dropping[i]=true;channel->command("DROP "+std::to_string(i));r.resetPeer(i);
+            }
+            return;
+        }
         dropping[i]=true;reply[i].clear();r.resetPeer(i);next=0;
     }
     std::string command(Room& r){
@@ -165,6 +236,7 @@ struct Match{
     // On a service outage keep established P2P gameplay alive.
     std::string pump(std::unique_ptr<Room>& r){
         if(!active()||retired)return {};
+        if(channel)return pumpStream(r);
         Time now=nowMs();
         std::string text;
         if(waiting&&http.read(text)){
@@ -210,6 +282,11 @@ struct Match{
         return {};
     }
     void start(Room& r){
+        if(channel){
+            if(!ready||starting)return;
+            if(r.count()<2){status="至少两人在线才能出发";return;}
+            starting=true;channel->command("LOCK");return;
+        }
         if(!active()||retired||failures){if(!r.launch(nowMs()))status="至少两人在线才能出发";return;}
         if(!starting){starting=true;next=0;}
     }

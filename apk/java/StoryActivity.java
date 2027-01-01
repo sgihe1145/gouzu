@@ -45,6 +45,7 @@ public final class StoryActivity extends NativeActivity implements InputManager.
 
     // Called only by the native room worker. Do not follow redirects with the session token.
     public String roomPost(String origin,String body) {
+        if(origin.startsWith("wss://")){RaidSocket.start(origin,Integer.parseInt(body));return "ok";}
         HttpsURLConnection conn=null;
         try{
             conn=(HttpsURLConnection)new URL(origin+"/v1/rooms").openConnection();

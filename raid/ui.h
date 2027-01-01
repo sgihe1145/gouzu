@@ -41,12 +41,12 @@ inline void showChoice(cairo_t* c){
     label(c,"联 机 讨 伐",300,69,39,gold);
     label(c,"任禹翰   /   白焰王座",300,480,28);
     label(c,"2 — 5 人    ·    七位角色不可重复",300,543,20,cyan);
-    label(c,"分站阵眼，夹击逆鳞，靠近倒地队友救援",300,584,18);
+    label(c,"持续攻击破防，双人连携，靠近倒地队友救援",300,584,18);
     ui_panel(c,571,72,638,570,.94f,gold,6);
     if(online){
         if(match.pending()){
             label(c,match.requested=="-"?"正在创建房间":"正在加入 "+match.requested,890,244,30,gold);
-            label(c,"正在联系房间服务",890,334,21,cyan);
+            label(c,"正在连接中继服务器",890,334,21,cyan);
         }else if(typing){
             label(c,"输入房间号",890,102,26,gold);
             for(int i=0;i<6;i++){
@@ -66,11 +66,11 @@ inline void showChoice(cairo_t* c){
             button(c,JoinRoom,899,218,253,"输入房间号",true,cyan);
             label(c,"房主创建房间，将房间号发给队友",890,319,22);
             label(c,"队友自动入座，开战后停止加入",890,364,19,cyan);
-            label(c,"房间号仅发给可信好友，直连会向对方提供网络地址",890,421,16);
-            label(c,stunCheck?"正在检测 Cloudflare 公网映射…":
+            label(c,endpoint.access=="-"?"服务器中继  ·  无需公网 IP 或 UDP 打洞":"自定义服务  ·  直连将交换网络地址",890,421,16);
+            label(c,checkChannel?"正在检测中继线路…":stunCheck?"正在检测公网映射…":
                 endpoint.origin.empty()?"未配置服务 · 请先导入服主提供的地址":endpoint.origin==GOUZU_ROOMS_DEFAULT?"输入六位房间号即可加入":"已导入自定义房间服务",891,488,18,gold);
             button(c,Service,620,539,185,"自定义服务");
-            button(c,CheckNetwork,819,539,155,stunCheck?"取消检测":"网络自测",bool(stunCheck),cyan);
+            button(c,CheckNetwork,819,539,155,(stunCheck||checkChannel)?"取消检测":"网络自测",bool(stunCheck||checkChannel),cyan);
             button(c,Mode,988,539,164,"手动连接",false,cyan);
         }
         button(c,Leave,32,639,143,match.pending()?"取消":"返回");
@@ -150,53 +150,15 @@ inline void showLobby(cairo_t* c,Room& r){
     }
     if(now>=noticeUntil)label(c,"每人控制一位角色   /   选中即生效   /   不消耗剧情道具",640,655,18,cyan);
 }
-inline void warnings(cairo_t* c,const World& w){
-    if(w.warning<=0&&w.impact<=0)return;
-    bool hit=w.warning<=0;
-    float ratio=hit?std::max(0.f,w.impact/.38f):std::min(1.f,w.warning/1.5f);
-    if(w.pattern==Flame){
-        for(int i=0;i<seats;i++)if(w.team[i]){
-            auto p=w.target[i];
-            circ(c,p.x,p.y,44,hit?paper:danger,hit?.8f*ratio:.21f);
-            circ_o(c,p.x,p.y,44,danger,1.8f);
-            circ_o(c,p.x,p.y,ratio*43,paper,1,.9f);
-            for(int j=0;j<12;j++){
-                auto v=p+polar(j*pi/6+ratio)*42;
-                pixel::kite(c,v.x,v.y,hit?5:2,hit?paper:gold,1);
-            }
-        }
-    }else if(w.pattern==Cross){
-        for(int j=0;j<w.rays;j++){
-            auto a=w.boss-w.ray(j),b=w.boss+w.ray(j);
-            line(c,a.x,a.y,b.x,b.y,danger,32,hit?.85f*ratio:.32f);
-            line(c,a.x,a.y,b.x,b.y,paper,hit?19*ratio:1,.85f);
-        }
-    }else{
-        bool plate=w.pattern==Crown;
-        for(int i=0;i<(plate?w.pads:2);i++){
-            auto p=plate?w.pad(i):w.boss+Vec{i?61.f:-61.f,0};
-            bool lit=w.occupied&(1<<i);
-            auto color=lit?cyan:gold;
-            circ(c,p.x,p.y,30,color,lit?.5f:.16f);
-            circ_o(c,p.x,p.y,30,color,1.5f);
-            for(int j=0;j<4;j++){
-                auto v=p+polar(pi/2*j+g.time)*30;pixel::kite(c,v.x,v.y,4,color,1);
-                auto u=p+polar(pi/2*j+g.time+pi/2)*30;
-                line(c,v.x,v.y,u.x,u.y,color,1,.65f);
-            }
-            if(lit)line(c,p.x,p.y,w.boss.x,w.boss.y,cyan,2,.85f);
-        }
-        if(hit)glow_radial(c,w.boss.x,w.boss.y,195,w.weak>0?cyan:danger,.7f*ratio);
-    }
-}
+#include "effects.h"
 inline void drawParty(cairo_t* c,const Room& room){
     const World& w=room.world;
     int local=room.local;
     auto now=nowMs();
     auto b=w.boss;
-    Enemy e;e.type=ET_REN;e.animT=w.seconds();e.phaseId=BOSS_REN_1+w.phase()-1;e.facing=-1;
+    Enemy e;e.type=ET_REN;e.animT=w.seconds();e.phaseId=BOSS_REN_1+w.phase()-1;e.facing=w.player[w.focus].p.x<w.boss.x?-1:1;
     e.hp=w.hp;e.maxHp=w.maximum;
-    cairo_save(c);cairo_translate(c,b.x,b.y);cairo_scale(c,.68,.68);
+    cairo_save(c);cairo_translate(c,b.x,b.y);cairo_scale(c,.82,.82);
     drawRenSprite(c,e,0,0,1,w.flash*5);cairo_restore(c);
     cairo_save(c);cairo_rectangle(c,54,56,532,245);cairo_clip(c);
     warnings(c,w);cairo_restore(c);
@@ -221,31 +183,19 @@ inline void drawParty(cairo_t* c,const Room& room){
         circ_o(c,b.x,b.y-22,85*u,cyan,3,1-u);
         glow_radial(c,b.x,b.y-22,110,paper,.95f*(1-u));
     }
+    if(w.mark>0)for(int j=0;j<4;j++){
+        auto x=b+polar(j*pi/2+.78f)*37;pixel::kite(c,x.x,x.y-19,3,cyan,.94f);
+    }
+    if(w.wind>0)for(int j=0;j<3;j++){
+        float a=w.seconds()*6+j*2;
+        ell_arc(c,b.x,b.y-4-j*9,36+j*4,7+j,a,a+2.8f,w.burn>0?danger:cyan,2,.85f);
+    }
     if(w.burn>0||w.slow>0||w.weak>0)ell(c,b.x,b.y,39,9,w.burn>0?danger:cyan,.5f);
     for(int i=0;i<seats;i++)if(w.team[i]){
         const auto& f=w.player[i];auto p=room.display(i,now);
         auto hero=w.hero(i);bool live=f.hp>0;
         auto color=colors[i];auto fx=HEROES[hero].color;
-        if(live&&(f.power>0||f.swing>0)){
-            auto d=(b-p).unit();
-            float a=atan2f(d.y,d.x);
-            if(f.power>0||hero==H_FZX||hero==H_HZX||hero==H_LPY){
-                float u=f.power>0?f.power*1.4f:f.swing*6;
-                line(c,p.x,p.y-14,b.x,b.y-21,fx,1+u*8,.55f);
-                line(c,p.x,p.y-14,b.x,b.y-21,paper,1+u*2,.86f);
-                if(f.power>0){
-                    circ_o(c,p.x,p.y-11,42-u*25,fx,2,u);
-                    for(int j=0;j<8;j++){
-                        auto v=b+polar(j*pi*.25f+u)*(53-35*u);
-                        pixel::kite(c,v.x,v.y-21,4*u,paper,.95f);
-                    }
-                }
-            }else{
-                float r=std::clamp(distance(b,p),28.f,87.f);
-                ell_arc(c,p.x,p.y-13,r,r,a-1.05f,a+1.05f,fx,7,f.swing*4);
-                ell_arc(c,p.x,p.y-13,r,r,a-.85f,a+.85f,paper,2,.85f);
-            }
-        }
+        if(live)heroFX(c,w,i,p,i==local);
         if(w.shield>0&&live)circ_o(c,p.x,p.y-13,22,cyan,1,.9f);
         if(i==local){ell(c,p.x,p.y+1,16,5,color,.81f);pixel::kite(c,p.x,p.y-48,4,color,1);}
         if(!live){
@@ -276,26 +226,26 @@ inline void showBattle(cairo_t* c,Room& r){
     rect(c,238,22,711*w.hp/w.maximum,14,0xe04e59);
     for(int j=1;j<10;j++)rect(c,238+j*71,22,2,14,black,.8f);
     label(c,to_string(int(std::ceil(100*w.hp/w.maximum)))+"%",1001,14,19);
-    label(c,to_string(int(std::ceil(132-w.seconds())))+" 秒",1099,14,19,gold);
+    bar(c,238,42,711,4,w.weak>0?w.weak/3.3f:w.poise,w.weak>0?cyan:gold);
+    label(c,to_string(int(w.seconds()))+" 秒",1099,14,19,gold);
     button(c,Leave,1157,7,109,r.host?"回房":"离开");
     std::string hint;
-    if(w.warning>0){
-        if(w.pattern==Crown||w.pattern==Scale){
-            float fraction=w.hold/(w.pattern==Crown?.45f:.38f);
-            hint=fraction>=1?"合击就绪  ·  等待破阵":w.pattern==Crown?
-                "王权  /  同时站稳 "+to_string(w.pads)+" 个阵眼":"逆鳞  /  分站任禹翰左右";
-            bar(c,502,97,276,5,fraction,cyan);
-        }else hint=w.pattern==Flame?"白焰  /  离开所有火圈":"十字斩  /  避开红线";
-    }else if(w.assist>0){
-        hint=w.starter<0?"破阵  /  两人先后按连携":
+    if(w.assist>0){
+        hint=w.starter<0?"破防  /  两人先后按连携":
             w.starter==r.local?"已发起连携  /  等待队友":to_string(w.starter+1)+"P 发起连携  /  立即接招";
         bar(c,502,97,276,5,w.assist/(w.starter<0?3.3f:1.6f),cyan);
     }else if(w.linkFx>0)hint="合击  /  逆鳞碎裂";
     else if(w.weak>0)hint="破防  /  全力进攻";
     else if(w.countAlive()<w.size)hint="靠近倒地队友 1.5 秒救援";
-    else hint="击破王座   ·   已破阵 "+to_string(w.breaks)+" 次";
-    label(c,hint,640,53,23,w.warning>0?gold:cyan);
-    if(w.warning>0)bar(c,502,105,276,3,w.warning/3.15f,danger);
+    else if(w.warning>0){
+        const char* moves[]={"王权 · 重压","扇形刃雨","烛龙 · 贯穿","白焰 · 火雨","逆鳞 · 横斩"};
+        hint=moves[w.pattern];
+    }
+    if(!hint.empty())label(c,hint,640,57,22,w.warning>0?gold:cyan);
+    if(mine.finisher>0||mine.power>0||mine.perfect>0){
+        int id=w.hero(r.local);
+        label(c,mine.finisher>0?HEROES[id].skills[2].name:mine.perfect>0?"完美闪避":HEROES[id].skills[0].name,213,66,20,HEROES[id].color);
+    }
     pixel::shade(c,0,590,1280,130,.12f,.98f);
     float x=g.joyHeld?g.joyOriginX:113,y=g.joyHeld?g.joyOriginY:626;
     if(g.input.last==Device::Touch||g.joyHeld){
@@ -331,9 +281,9 @@ inline void showBattle(cairo_t* c,Room& r){
     key(1193,K_ATTACK,HA_BASIC,0,"攻击",true);
     if(w.victory||r.paused){
         ui_panel(c,331,261,618,181,.96f,gold,6);
-        std::string result=w.victory==1?"王座崩裂":w.seconds()>=132?"白焰吞城":"全队倒下";
+        std::string result=w.victory==1?"王座崩裂":w.seconds()>=600?"白焰吞城":"全队倒下";
         label(c,w.victory?result:r.missing?to_string(r.missing+1)+"P 连接中断":"失去房主连接",640,285,32,gold);
-        label(c,w.victory?"用时 "+to_string(int(w.seconds()))+" 秒    /    破阵 "+to_string(w.breaks)+" 次":"战斗已暂停，等待网络恢复",640,344,20);
+        label(c,w.victory?"用时 "+to_string(int(w.seconds()))+" 秒    /    破防 "+to_string(w.breaks)+" 次":"战斗已暂停，等待网络恢复",640,344,20);
         label(c,w.victory?(r.host?"点击右上角回房，再次挑战":"等待房主回房，或从右上角离开"):"持续中断时请重新组队",640,391,18,cyan);
     }
 }

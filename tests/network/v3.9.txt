@@ -1,0 +1,29 @@
+狗族 v3.9 · 白焰王座
+联机与房间
+- 独立 Cloudflare Worker gouzu-raid 已部署，/health 返回 gouzu-39。旧版 gouzu-play 留给 v3.8。新大厅通过 WSS 443 传递席位、战斗快照和输入。未开通 TURN、未购买主机。网络自测使用 CHECK/PONG。
+- 本地 Worker 和转发逻辑 7 项通过，旧 Python 服务 10 项通过。公网验证开房、五人分座、第六人拒绝、锁房、定向收发、保留席位重连与清理。首次部署时二进制帧接收异常，已显式使用 arraybuffer。后续更新服务时的一轮公网探测超时，重试通过。
+- 5 个 Linux 实际联机测试进程经公网中继，最终帧 4131，胜利，6 次破防。Windows x64 测试进程做房主，双人最终帧 3304，胜利，5 次破防。另一次五人混队使用 1 个 Windows x64 队员和 4 个主机 JVM 测试进程，后者运行安卓的 Java WebSocket 与 JNI 接口及桌面编译的 C++ 战斗核心，含一名房主。全部在第 4072 帧获胜，6 次破防。
+- 上述进程在同一云电脑，游戏包经真实公网服务转发。Windows 使用 Wine，JVM 在同一云环境，测试时接入环境所需的出站代理。未在客户端打入测试代理。不能用这些数据推断国内不同地区或移动运营商的实际连通率。
+- 短时重连依赖房间仍在且客户端未退出。服务器重启、长时间断网或房主离开仍可能需要重新建房。未验证多房并发容量、连续换网和账单。WSS 容易受丢包和网络策略影响，workers.dev 若不可达，需要在玩家可达的域名或近区节点提供同一服务。
+
+安装和操作
+- 已验证 Windows x64 安装器在 Wine 覆盖旧版，gouzu_save.cfg 逐字节一致，安装文件与构建输出一致。安装后实际从标题页创建房间成功，另一次从数字键盘输入房号、加入另一进程的房间并发动战技，房主验证通过。首次 Wine 合成 U 键事件未被 GDK 识别，改用画面原有战技键验证。原生 Windows 中文输入法、物理键鼠和手柄待实机验证。Windows 安装器未签名。
+- 安卓 ARM64，Android 8.0 以上，com.gouzu.chenxi.story，versionCode 30，APK v2/v3 签名与对齐检查通过。证书与旧版一致，更新器校验 APK 通过。未做真机覆盖安装及跨网、切后台、更新全过程测试。
+- Linux UI 165/165，Windows UI 167/167，双端桌面自检和普通主线模拟通过。联机触屏摇杆和战斗按键区源码与 v3.8 逐字一致，未改动单机按键设置。包分支 packages-v3.9 提交 a3a85d7，使用客户端的公开下载路径逐个回读并比对通过。
+
+战斗
+- 移除占阵与全队站位判罚。持续命中破防、打断、完美闪避、合击与救援测试通过。满员 44 发弹幕快照测试 421 字节。保留手动 ICE 对战的五端配对、掉线暂停和重开测试。
+- make raid-test 模拟每种队伍规模三种打法，各跑 14 局轮换阵容。依次为持续攻击、部分闪避与救援、额外使用连携与主动避弹。
+team=2 strategy=0 wins=0/14 avgSeconds=33 avgBreaks=2
+team=2 strategy=1 wins=7/14 avgSeconds=66 avgBreaks=5
+team=2 strategy=2 wins=14/14 avgSeconds=62 avgBreaks=5
+team=3 strategy=0 wins=0/14 avgSeconds=45 avgBreaks=3
+team=3 strategy=1 wins=12/14 avgSeconds=68 avgBreaks=5
+team=3 strategy=2 wins=14/14 avgSeconds=62 avgBreaks=5
+team=4 strategy=0 wins=0/14 avgSeconds=49 avgBreaks=3
+team=4 strategy=1 wins=14/14 avgSeconds=68 avgBreaks=6
+team=4 strategy=2 wins=14/14 avgSeconds=62 avgBreaks=5
+team=5 strategy=0 wins=0/14 avgSeconds=46 avgBreaks=3
+team=5 strategy=1 wins=14/14 avgSeconds=68 avgBreaks=6
+team=5 strategy=2 wins=14/14 avgSeconds=64 avgBreaks=6
+脚本阵容存在轮换重复，结果只供平衡调试，不代表玩家胜率。

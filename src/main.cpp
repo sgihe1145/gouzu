@@ -21,6 +21,7 @@ static int setenv(const char* name, const char* value, int overwrite) { (void)ov
 
 #ifdef GOUZU_RAID
 #include "../raid/desktop_http.h"
+#include "../raid/desktop_stream.h"
 #endif
 #include "desktop_input.h"
 static desktop_input::Controller desktopPad;
@@ -217,6 +218,7 @@ static int run_gui(int argc, char** argv) {
     gtk_init(&argc, &argv);
 #ifdef GOUZU_RAID
     raid::post=raid::desktopPost;
+    raid::openChannel=raid::desktopChannel;
     raid::copyClip=[](const std::string& s){
         gtk_clipboard_set_text(gtk_clipboard_get(GDK_SELECTION_CLIPBOARD),s.c_str(),-1);
         return true;

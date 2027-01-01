@@ -8,6 +8,13 @@ __thread unsigned char test_tls __attribute__((aligned(64),used))=1;
 #endif
 #include <iostream>
 #include <thread>
+#ifdef TEST_RAID_RELAY
+#ifdef _WIN32
+#include <windows.h>
+#endif
+#include "desktop_http.h"
+#include "desktop_stream.h"
+#endif
 using namespace raid;
 
 static std::string relayHTTP(const std::string&,const std::string& body){
@@ -22,7 +29,11 @@ int main(int argc,char** argv){
     if(argc!=3)return 2;
     juice_set_log_level(JUICE_LOG_LEVEL_NONE);
     post=relayHTTP;
+#ifdef TEST_RAID_RELAY
+    openChannel=desktopChannel;
+#else
     endpoint.origin="https://test.invalid";
+#endif
     const int size=std::stoi(argv[2]);
     std::unique_ptr<Room> r;
     match.begin(argv[1]);
@@ -36,7 +47,7 @@ int main(int argc,char** argv){
             if(!announced){
                 std::cerr<<"JOIN "<<match.code<<std::endl;announced=true;
             }
-            if(r->host&&r->count()==size&&!started){match.start(*r);started=true;}
+            if(r->host&&r->count()==size&&!started&&r->peers[size-1].fresh(nowMs())){match.start(*r);started=true;}
             r->poll(nowMs(),r->fight&&r->world.frame>=125?bot(r->world,r->local):Input{{1,0},fire|skill});
             if(!checked&&r->fight&&r->world.frame>=120){
                 bool ok=r->count()==size&&!r->paused;

@@ -1,0 +1,6 @@
+{
+  "name":"gouzu-relay",
+  "private":true,
+  "scripts":{"start":"node server.mjs","test":"node --test ../../tests/network/relay39.mjs"},
+  "dependencies":{"ws":"8.23.1"}
+}

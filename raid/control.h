@@ -9,8 +9,12 @@ inline std::string digits;
 inline std::unique_ptr<Room> room;
 inline Route route;
 inline std::unique_ptr<Link> stunCheck;
+inline Channel checkChannel;
 inline Time checkStart=0;
-inline void stopCheck(){stunCheck.reset();checkStart=0;}
+inline void stopCheck(){
+    if(checkChannel){checkChannel->closed=true;checkChannel.reset();}
+    stunCheck.reset();checkStart=0;
+}
 inline int seat=1,focus=CreateRoom;
 inline std::string message;
 inline Time noticeUntil=0,confirmUntil=0;
@@ -57,12 +61,18 @@ inline void action(int a){
         if(!room){
             if(match.pending())return;
             if(a==CheckNetwork&&online&&!typing){
-                if(stunCheck){stopCheck();noticeUntil=0;return;}
+                if(stunCheck||checkChannel){stopCheck();noticeUntil=0;return;}
+                if(openChannel&&endpoint.access=="-"){
+                    checkChannel=std::make_shared<Stream>();
+                    checkChannel->command("CHECK");
+                    openChannel(checkChannel,endpoint.origin);
+                    checkStart=now;noticeUntil=0;return;
+                }
                 Route test;test.stun="stun.cloudflare.com";
                 stunCheck=test.make(false);checkStart=now;noticeUntil=0;
                 return;
             }
-            if(stunCheck)stopCheck();
+            if(stunCheck||checkChannel)stopCheck();
             if(a==Mode){online=!online;focus=CreateRoom;noticeUntil=0;return;}
             if(online){
                 if(a==Service){
@@ -133,7 +143,7 @@ inline void action(int a){
         }else if(a==ResetSeat&&r.host){
             if(r.team[seat]&&!confirm(ResetSeat+100*seat,now)){say("再点一次，移除此队友并更新邀请码");return;}
             if(match.active())match.kick(r,seat);else r.resetPeer(seat);
-            confirmUntil=0;say("席位已重置，请重新发码");
+            confirmUntil=0;say("席位已重置，可重新邀请");
         }else if(a==Start&&r.host){
             if(match.active())match.start(r);
             else if(!r.launch(now))say("至少两人入队，所有队友在线才能出发");
@@ -158,6 +168,16 @@ inline void update(float dt){
             int d=(g.keyPressed[K_RIGHT]||g.keyPressed[K_DOWN])-(g.keyPressed[K_LEFT]||g.keyPressed[K_UP]);
             focus=opts[(it-opts.begin()+int(opts.size())+d)%opts.size()];
             if(g.keyPressed[K_CONFIRM]){action(focus);return;}
+        }
+    }
+    if(checkChannel){
+        auto data=checkChannel->take(true);
+        if(!data.empty()||checkChannel->failed||nowMs()-checkStart>8500){
+            auto elapsed=nowMs()-checkStart;
+            stopCheck();
+            say(std::string(data.begin(),data.end())=="PONG"?
+                "中继可达 · 建连用时 "+std::to_string(elapsed)+" ms":
+                "中继不可达 · 请换网络或导入备用服务地址");
         }
     }
     if(stunCheck){
@@ -205,6 +225,7 @@ inline void update(float dt){
     else if(fx<=0&&w.linkFx>0)audio_sfx(SFX_BOOM);
     else if(warning<=0&&w.warning>0)audio_sfx(SFX_BLIP);
     else if(after.hp<player.hp)audio_sfx(SFX_HURT);
+    else if(after.finisher>player.finisher)audio_sfx(SFX_BOOM);
     else if(after.power>player.power)audio_sfx(SFX_SKILL);
     else if(after.evade>player.evade&&after.evade>0)audio_sfx(SFX_DODGE);
     else if(after.swing>player.swing)audio_sfx(SFX_ATTACK);

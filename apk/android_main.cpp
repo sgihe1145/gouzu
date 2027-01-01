@@ -115,6 +115,41 @@ static std::string raid_java(const char* text,const char* payload=nullptr){
     if(attach)vm->DetachCurrentThread();
     return out;
 }
+static std::mutex channelLock;
+static int channelId=0;
+static raid::Channel latestChannel;
+static raid::Channel getChannel(int id){
+    std::lock_guard<std::mutex> guard(channelLock);
+    return id==channelId?latestChannel:nullptr;
+}
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_com_gouzu_chenxi_story_RaidSocket_outgoing(JNIEnv* env,jclass,jint id){
+    auto s=getChannel(id);
+    if(!s||s->failed)return nullptr;
+    auto b=s->take(false);
+    if(b.empty()&&s->closed)return nullptr;
+    auto data=env->NewByteArray(b.size());
+    if(data&&!b.empty())env->SetByteArrayRegion(data,0,b.size(),reinterpret_cast<const jbyte*>(b.data()));
+    return data;
+}
+extern "C" JNIEXPORT void JNICALL
+Java_com_gouzu_chenxi_story_RaidSocket_incoming(JNIEnv* env,jclass,jint id,jbyteArray data){
+    auto s=getChannel(id);if(!s)return;
+    if(!data||env->GetArrayLength(data)>1200){s->failed=true;return;}
+    raid::Bytes b(env->GetArrayLength(data));
+    env->GetByteArrayRegion(data,0,b.size(),reinterpret_cast<jbyte*>(b.data()));
+    s->receive(std::move(b));
+}
+static void androidChannel(raid::Channel s,const std::string& origin){
+    if(origin.rfind("https://",0)!=0){s->failed=true;return;}
+    int id;
+    {
+        std::lock_guard<std::mutex> guard(channelLock);
+        latestChannel=s;id=++channelId;
+    }
+    auto url="wss"+origin.substr(5);
+    if(raid_java(url.c_str(),std::to_string(id).c_str())!="ok")s->failed=true;
+}
 #endif
 static std::mutex g_frameMtx;
 static std::mutex g_inMtx;
@@ -650,6 +685,7 @@ extern "C" __attribute__((visibility("default"))) void ANativeActivity_onCreate(
     (void)savedState; (void)savedStateSize;
     g_activity = activity;
 #ifdef GOUZU_RAID
+    raid::openChannel=androidChannel;
     raid::post=[](const std::string& url,const std::string& payload){return raid_java(url.c_str(),payload.c_str());};
     raid::copyClip=[](const std::string& s){return raid_java(s.c_str())=="ok";};
     raid::pasteClip=[](){return raid_java(nullptr);};

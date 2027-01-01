@@ -18,9 +18,7 @@ static void balance(){
                     if(mode==2&&w.assist>0)m.buttons|=chain;
                     if(p.cd<=0&&(w.weak>0||w.warning<=0))m.buttons|=skill;
                     if(mode&&w.warning>0){
-                        if(w.pattern==Crown&&i<w.pads)goal=w.pad(i);
-                        if(w.pattern==Scale)goal=w.boss+Vec{i%2?60.f:-60.f,0};
-                        if((w.pattern==Flame||w.pattern==Cross)&&w.warning<.18f&&p.immune<=0){
+                        if(w.threatened(p.p)&&w.warning<.18f&&p.immune<=0){
                             if(mode==2||(trial+i+w.turn)%3)m.buttons|=roll;
                         }
                     }
@@ -37,9 +35,14 @@ static void balance(){
 }
 static void mechanics(){
     World w;w.begin({1,2,3,4,5});w.prepare();
-    assert(w.pads==3);
-    for(int i=0;i<3;i++)w.player[i].p=w.pad(i);
-    while(w.warning>0)w.step({});
+    for(int j=0;j<60;j++)w.step({});
+    assert(w.breaks==0&&w.weak==0);
+    for(int i=0;i<5;i++)assert(w.player[i].hp==100);
+    w.pattern=Rush;w.from={90,182};w.to={530,182};w.warning=.01;
+    w.player[0].p={120,182};w.player[1].p={370,182};
+    Orders dodge{};dodge[0].buttons=roll;w.step(dodge);
+    assert(w.player[0].perfect>0&&w.player[0].hp==100&&w.player[1].hp<100);
+    w.strike(0,w.staggerLimit());
     assert(w.weak>0&&w.breaks==1);
     Orders combo{};combo[0].buttons=chain;
     w.step(combo);w.step(combo);
@@ -60,12 +63,9 @@ static void mechanics(){
     for(size_t n=0;n<b.size();n++)assert(!c.receiveState(Bytes(b.begin(),b.begin()+n),50));
     assert(c.receiveState(b,50)&&!c.receiveState(b,51)&&c.world.shots.size()==44);
     World example;example.begin({1,2,3,4,5});example.turn=2;example.prepare();
-    assert(example.rays==2);
-    example.hp=30;assert(example.rays==2);
-    example.turn=3;example.prepare();
-    example.player[0].p=example.boss+Vec{-58,0};
-    example.player[1].p=example.boss+Vec{58,0};
-    while(example.warning>0)example.step({});
+    assert(example.pattern==Gravity);
+    example.hp=30;assert(example.rays==3);
+    example.stagger(example.staggerLimit());
     assert(example.breaks==1&&example.assist>0);
     combo[1].buttons=0;example.step(combo);
     for(int tick=0;tick<105;tick++)example.step({});
@@ -81,7 +81,7 @@ static void mechanics(){
     auto msg=c.controls({});
     assert(h.receiveInput(4,msg,100)&&h.peers[4].input.buttons==roll);
     assert(!h.receiveInput(4,msg,101));
-    std::cout<<"PASS pads, two-player chain, revive, stamina, malformed/replayed packets, lost dodge, max snapshot "<<b.size()<<" bytes"<<std::endl;
+    std::cout<<"PASS no pads, rush, perfect dodge, stagger, two-player chain, revive, stamina, malformed/replayed packets, lost dodge, max snapshot "<<b.size()<<" bytes"<<std::endl;
 }
 static void network(char** ports=nullptr){
     Room h,guest[4];Route route;
