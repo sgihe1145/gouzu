@@ -46,7 +46,7 @@ inline void showChoice(cairo_t* c){
     if(online){
         if(match.pending()){
             label(c,match.requested=="-"?"正在创建房间":"正在加入 "+match.requested,890,244,30,gold);
-            label(c,"正在连接中继服务器",890,334,21,cyan);
+            label(c,match.failures?"正在重试中继连接 · "+to_string(match.failures):"正在连接中继服务器",890,334,21,cyan);
         }else if(typing){
             label(c,"输入房间号",890,102,26,gold);
             for(int i=0;i<6;i++){
@@ -282,9 +282,16 @@ inline void showBattle(cairo_t* c,Room& r){
     if(w.victory||r.paused){
         ui_panel(c,331,261,618,181,.96f,gold,6);
         std::string result=w.victory==1?"王座崩裂":w.seconds()>=600?"白焰吞城":"全队倒下";
-        label(c,w.victory?result:r.missing?to_string(r.missing+1)+"P 连接中断":"失去房主连接",640,285,32,gold);
+        const auto since=match.outage?match.outage:r.host?r.stalled:-1;
+        std::string reason=match.outage?"正在重连中继":r.missing?to_string(r.missing+1)+"P 连接中断":"失去房主连接";
+        std::string grace="连接恢复后自动继续";
+        if(since>0){
+            int remaining=int(std::clamp<Time>((12999-(nowMs()-since))/1000,0,12));
+            grace=(match.outage?"自动重连剩余 ":"等待队友剩余 ")+to_string(remaining)+" 秒";
+        }
+        label(c,w.victory?result:reason,640,285,32,gold);
         label(c,w.victory?"用时 "+to_string(int(w.seconds()))+" 秒    /    破防 "+to_string(w.breaks)+" 次":"战斗已暂停，等待网络恢复",640,344,20);
-        label(c,w.victory?(r.host?"点击右上角回房，再次挑战":"等待房主回房，或从右上角离开"):"持续中断时请重新组队",640,391,18,cyan);
+        label(c,w.victory?(r.host?"点击右上角回房，再次挑战":"等待房主回房，或从右上角离开"):grace,640,391,18,cyan);
     }
 }
 inline void draw(cairo_t* c){

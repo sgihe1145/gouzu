@@ -1,0 +1,23 @@
+狗族 v3.9.1 · 短时断线恢复
+
+复现和修复
+- v3.9 建立五人房并开战，强制关闭 3P 连接，模拟 2.4 秒内所有重新拨号立即报错。旧版本在第三次失败后返回「中继连接失败」，无法保留席位。
+- 修复后按距最近一次收到数据的时间控制约 12 秒的重连窗口。重试间隔由 350 毫秒逐步增加到 1.5 秒。首次建房或入房的连接请求总等待上限约 18 秒。
+- 使用 make raid-stream-test RELAY_ORIGIN=https://你的服务域名 可对自己的中继进行五端联机测试。测试会真实建房并发送战斗数据。本次重连运行记录如下。
+PASS five seats, locked battle
+PASS recovered 3P after 4069 ms at frame 231
+PASS recovered 1P after 4048 ms at frame 297
+PASS same final frame 4036 result 1 staggers 6 elapsed 74829 ms
+
+验证范围
+- 房主与 3P 分别经历一次独立的 2.4 秒断网。断开期间 Boss 暂停，恢复后房号、英雄、席位和战斗进度保持一致，所有人获胜。未测试无限次重连。
+- 使用 QEMU 运行四个 Android NDK ARM64 静态测试进程，包含房主。Windows x64 测试进程在 Wine 中担任队员。安卓测试使用管道连接主机 JVM 中的游戏 Java WebSocket 代码，替代手机 JNI 调用。Windows 使用客户端 WinHTTP 代码。两侧在云环境测试时使用所需的出站代理，全部战斗数据经真实 Cloudflare WSS 服务传输。
+0 PASS seat=0 count=5 frame=120 END 4154 1 6
+1 PASS seat=1 count=5 frame=121 END 4154 1 6
+2 PASS seat=2 count=5 frame=121 END 4154 1 6
+3 PASS seat=3 count=5 frame=121 END 4154 1 6
+4 PASS seat=4 count=5 frame=121 END 4154 1 6
+- 在 Wine 覆盖安装，安装前后旧存档一致。安装后主菜单建房成功。加入另一名 v3.9 测试房主时，第一次快速模拟点击漏了一位数字，放慢点击后成功加入。实际点击战技，房主确认收到技能。随后临时断开测试端的代理链路，Windows 出现「正在重连中继」倒计时，恢复后同场战斗继续，按攻击键造成伤害。
+- Linux UI 165 项、Windows UI 167 项全部通过，两个桌面构建的主线自检与普通模拟通过。联机摇杆和战斗按键代码块与 v3.8 逐字一致，单机未改键。
+- Android 8.0 以上 ARM64，包名 com.gouzu.chenxi.story，versionCode 31。APK 签名和对齐检查通过，证书与旧版一致。Windows 安装包未做 Authenticode 签名。包分支 packages-v3.9.1 提交 7e9610e，公开下载三份安装文件与校验清单后逐份比对通过。v3.9 版本解析代码可识别 v3.9.1。
+- 尚待原生 Windows 与安卓真机跨运营商联机、真实 Wi-Fi 和手机流量切换、旧版自动更新完整安装与恢复测试。默认中继受所在地访问 workers.dev 的能力及服务额度限制。重连不适用于长时间断网、主机进程退出或房间失效。

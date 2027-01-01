@@ -100,12 +100,12 @@ struct Match{
     Time next=0,created=0;
     int slot=0;
     Channel channel;
-    Time lastPacket=0,lastPing=0,retryAt=0,started=0;
+    Time lastPacket=0,lastPing=0,retryAt=0,outage=0;
     bool ready=false;
     void connect(){
         if(channel)channel->closed=true;
-        channel=std::make_shared<Stream>();ready=false;started=nowMs();
-        lastPing=lastPacket=started;
+        channel=std::make_shared<Stream>();ready=false;
+        lastPing=lastPacket=nowMs();
         channel->command("G39 "+token+" "+(code.empty()?requested:code));
         openChannel(channel,endpoint.origin);
     }
@@ -137,7 +137,7 @@ struct Match{
                     if(r->host)r->team[0]=1;
                     slot=id;code=actual;
                 }
-                ready=true;failures=0;status.clear();r->stream=channel;
+                ready=true;failures=0;outage=retryAt=0;status.clear();r->stream=channel;
                 if(!r->host)r->peers[0].connected=r->peers[0].relay=true;
                 else channel->command(r->fight||starting?"LOCK":"BACK");
             }else if(r&&r->host&&text.size()==6&&text.substr(0,5)=="LEFT "&&text[5]>='1'&&text[5]<='4'){
@@ -151,9 +151,16 @@ struct Match{
                 }
             }
         }
+        // Mobile handovers can fail synchronously. Keep retrying for the
+        // room's grace period even when several dials fail within a second.
+        if(!r&&now-created>=18000)return "中继连接失败 · 请检查网络或更换服务地址";
+        if(outage&&now-outage>=12000)return "网络中断超过 12 秒 · 请重新加入房间";
         if(!channel->running()||now-lastPacket>5500){
-            if(!retryAt){channel->closed=true;retryAt=now+400;ready=false;++failures;}
-            if(failures>=3||(!r&&now-created>18000))return "中继连接失败 · 请检查网络或更换服务地址";
+            if(!retryAt){
+                channel->closed=true;ready=false;
+                if(r&&!outage)outage=lastPacket;
+                retryAt=now+std::min(1500u,350u*++failures);
+            }
             status="正在重新连接中继…";
             if(now>=retryAt){retryAt=0;connect();}
         }else if(ready&&now-lastPing>2200){

@@ -60,3 +60,10 @@ score:
 turn-trial: .build/net/turn/libjuice.a
 	$(CXX) $(CXXFLAGS) $(TURN_FLAGS) raid/turn_trial.cpp $(MUSIC_DATA) -Wl,--wrap=juice_send -o .build/turn-trial $(TURN_LIBS)
 .PHONY: turn-trial
+
+# Opt in only on a relay you administer. Opens five seats and simulates two handovers.
+.PHONY: raid-stream-test
+raid-stream-test: raid/stream_test.cpp $(MUSIC_DATA) $(wildcard p2p/*.h raid/*.h) | $(NET)/ok
+	@test -n "$(RELAY_ORIGIN)" || { echo 'Set RELAY_ORIGIN to your relay HTTPS origin'; exit 2; }
+	$(CXX) $(CXXFLAGS) $(filter %.cpp,$^) -o .build/check-stream $(LDLIBS)
+	.build/check-stream "$(RELAY_ORIGIN)"

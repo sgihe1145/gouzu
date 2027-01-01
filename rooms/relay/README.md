@@ -19,3 +19,15 @@
 在仓库根目录运行 node --test tests/network/relay39.mjs。Cloudflare 使用本目录 wrangler.toml 和 cloud.mjs，部署前核对目标账号和 Worker。保留 v3.8 的独立配对服务。中继只转发限定大小的本游戏输入与快照，限制每房五人、最多 32 房，带握手和消息速率限制。并发上限是保护值，未经 32 房并发压测。观察 Workers 与 Durable Objects 的请求、消息和时长用量。这里没有使用 Realtime TURN，不能套用 TURN 每月 1000 GB 的额度。计费见 https://developers.cloudflare.com/durable-objects/platform/pricing/ 。
 
 可选自建版本使用 Node.js 22 以上，在本目录运行 npm ci --ignore-scripts 和 npm start。server.mjs 只监听 127.0.0.1:8789。前置 HTTPS 反代只需开放 /v39/party 的 WebSocket 升级，确保覆盖 X-Real-IP，限制握手频率并设置合适的空闲超时。所有房间需指向同一个进程。该服务可独立使用，当前默认走 Cloudflare。
+
+## 短时换网回归
+
+v3.9.1 在已入房的情况下按最近一次收包的时间控制重连，约 12 秒。连续失败的尝试间隔逐步增加，最长 1.5 秒。房间号与原席位密钥保持不变。重新建连期间丢弃旧通道上的待发送输入。此策略可缓解短时网络切换，无法保证长时间离线或房间服务本身失联时继续原局。
+
+在装有支持 WebSocket 的 libcurl、游戏构建依赖与 C++17 编译器的环境中，运行如下命令测试自己的中继。该操作会实际占用一个房间、五个席位和相应的服务额度。
+
+```sh
+make raid-stream-test RELAY_ORIGIN=https://example.org
+```
+
+将示例地址换成已部署的服务根地址。脚本先让五端各自连接并开战，再依次强制关闭 3P 与房主的真实连接，模拟 2.4 秒内网络立即返回错误。校验暂停、原房、席位、英雄与战斗帧继续向前，最后比较全员的结算结果。本测试没有切换真实手机基站。

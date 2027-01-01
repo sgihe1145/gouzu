@@ -1,10 +1,10 @@
 # 狗族：三部曲 · 2D 动作游戏
 
-## v3.9 · 白焰王座
+## v3.9.1 · 白焰王座
 
-[安卓 ARM64](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v3.9/builds/v3.9/gouzu-v3.9-arm64.apk) · [Windows 安装器](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v3.9/builds/v3.9/gouzu-v3.9-setup.exe) · [Windows 便携版](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v3.9/builds/v3.9/gouzu-v3.9-win64.zip) · [测试范围](tests/network/v3.9.txt)
+[安卓 ARM64](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v3.9.1/builds/v3.9.1/gouzu-v3.9.1-arm64.apk) · [Windows 安装器](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v3.9.1/builds/v3.9.1/gouzu-v3.9.1-setup.exe) · [Windows 便携版](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v3.9.1/builds/v3.9.1/gouzu-v3.9.1-win64.zip) · [测试范围](tests/network/v3.9.1.txt)
 
-主菜单进入「联机讨伐」，房主创建房间，队友输入六位房号。Android ARM64 和 Windows x64 可混队，最多 5 人。默认使用 Cloudflare WSS 443 中继房间与战斗数据。所有人需要更新至 v3.9。进入「网络自测」可检查中继是否可达。持续攻击任禹翰即可破防，无需站阵。
+主菜单进入「联机讨伐」，房主创建房间，队友输入六位房号。Android ARM64 和 Windows x64 可混队，最多 5 人。默认使用 Cloudflare WSS 443 中继房间与战斗数据。v3.9 和 v3.9.1 可以同房，建议全队升级以获得短时断线重连修复。进入「网络自测」可检查中继是否可达。持续攻击任禹翰即可破防，无需站阵。
 
 普通游戏源码在 src、apk、windows。Linux 桌面版还需要 SDL2 和启用 WebSocket 的 libcurl 开发包。主菜单已接入[联机讨伐 · 白焰王座](raid/README.md)，支持 2 至 5 人合作。默认使用[六位房间号服务](rooms/relay/README.md)，已配置默认公共服务，自建服务可选。首次构建还需 CMake、curl 和网络。保留此前独立的[双人试验](p2p/README.md)。查看[进度和待办](PROGRESS.md)及[联机评估](docs/联机方案.md)及[旧版 P2P 用量计算器](docs/network-v38.html)（下载后在浏览器打开）。下方 v3.5 下载指向旧正式版。
 改编自《狗族：工附晨曦》《狗族：神犬之渊》《狗族：旭日之汐 上部：光与尘之歌》《狗族 悼亡的野心家》的本地原生 2D 俯视动作游戏。桌面端 C++17 + GTK3 + Cairo + Pango + PulseAudio；Android 端原生 NativeActivity (EGL/GLES1 + AAudio)。

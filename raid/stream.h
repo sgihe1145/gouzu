@@ -18,6 +18,7 @@ struct Stream {
     }
     void send(Packet data){
         std::lock_guard<std::mutex> guard(lock);
+        if(!running())return;
         if(tx.size()>=48){failed=true;return;}
         tx.emplace_back(std::move(data));
     }
