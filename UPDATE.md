@@ -1,6 +1,6 @@
 # 发布与存档兼容
 
-v3.4 没有更新器，需要手动装一次 v3.5。Android 保持 com.gouzu.chenxi.story，使用同一私钥，严格递增 versionCode，保留 files/save.cfg。换手机、卸载或清除应用数据后，此方式无法找回存档。Windows 在原目录覆盖安装，保留 gouzu_save.cfg。打包时禁止将测试用的存档装入运行库模板。
+v3.4 没有更新器，需要手动覆盖安装新版。Android 保持 com.gouzu.chenxi.story，使用同一私钥，严格递增 versionCode，保留 files/save.cfg。换手机、卸载或清除应用数据后，此方式无法找回存档。Windows 在原目录覆盖安装，保留 gouzu_save.cfg。打包时禁止将测试用的存档装入运行库模板。
 
 ## 客户端
 
