@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 ANDROID_JAR=${ANDROID_JAR:-/data/data/com.termux/files/usr/tmp/android-34/android.jar}
 if [ ! -f "$ANDROID_JAR" ]; then echo "missing android.jar"; exit 1; fi
 mkdir -p apk_build/assets apk/res/mipmap-xxxhdpi apk/res/drawable-xxxhdpi apk/res/mipmap-anydpi-v26
+cp raid/NETWORK-LICENSES.txt apk_build/assets/
 [ -f apk_build/assets/HarmonyOSHans.ttf ] || cp /system/fonts/DroidSansChinese.ttf apk_build/assets/HarmonyOSHans.ttf
 if [ "${REBUILD_ICONS:-0}" = 1 ]; then
   ./gouzu --icon apk_build/icons >/dev/null

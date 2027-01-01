@@ -21,6 +21,7 @@ cp "$LLVM"/x86_64-w64-mingw32/bin/{libc++.dll,libunwind.dll} runtime/
 cp "$SDL/bin/SDL2.dll" runtime/
 cp "$SDL/../LICENSE.txt" runtime/SDL2-LICENSE.txt
 cp "$SRC/windows/操作说明.txt" "$SRC/windows/启动游戏.bat" runtime/
+cp "$SRC/raid/NETWORK-LICENSES.txt" runtime/
 cp "$SRC/windows/setup.nsi" .
 "$NSIS" -V3 setup.nsi
 python3 - <<'PY'

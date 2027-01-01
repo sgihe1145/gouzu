@@ -1,0 +1,44 @@
+狗族 v3.7 双端内测
+Android 8.0 以上 ARM64，包名 com.gouzu.chenxi.story，versionCode 28。
+签名方案 v2、v3 和 zipalign 4 字节校验通过。证书摘要比对 v3.5 和 v3.6 一致。请直接覆盖安装，不要卸载。
+Windows x64 使用 MinGW-w64、GTK3、SDL2 和 NSIS 构建。Wine 独立目录中覆盖旧版，安装前后 gouzu_save.cfg 逐字节一致。安装后游戏和许可文件与构建输出一致。安装程序未做 Authenticode 签名。
+本次未上传 GitHub。游戏保留旧版的 GitHub 更新检查。
+
+联机范围
+没有预设公网房间地址。手动连接可用，六位房间号需导入已部署的 HTTPS 服务地址。
+网络自测只检测 Cloudflare STUN 映射。Windows 在 Wine 点击后正常显示未取得映射。
+当前环境 STUN UDP 3478、TURN UDP 3478 和 443 请求均被拒绝。没有 Cloudflare TURN 凭证，未开通或购买服务。
+临时凭证测试使用模拟提供商。双端口测试使用回环 TURN，模拟主端口被阻止，备用端口传输成功。
+五窗口联机测试为五个 Linux 游戏进程，房间服务只在本机运行。完整中继战斗为五个本地加密端点。
+未验证跨运营商延迟、Android 真机安装和存档、Windows 真机、真机音频及长局续期。
+Wine 环境无音频输出设备，GTK 报告字体和桌面特效警告。游戏画面中的中文及联机菜单已核对。
+
+Windows 安装后依次测试 UI、主线加速及普通模拟
+PASS silent install and byte-identical previous save
+UI TEST OK (pass=167 fail=0)
+SELFTEST OK
+SELFTEST OK
+PASS installed game tests
+Linux UI、主线加速及普通模拟
+UI TEST OK (pass=165 fail=0)
+SELFTEST OK
+SELFTEST OK
+房间服务单元测试及联机测试
+Ran 10 tests in 0.009s
+
+OK
+PASS keypad + keyboard, all four pairs acknowledged, sixth player refused
+PASS room locked during fight
+PASS back to room and unlocked
+PASS host leave closes room
+PASS loopback TURN with primary blocked, relay candidates only, bidirectional encrypted delivery
+PASS pads, two-player chain, revive, stamina, malformed/replayed packets, lost dodge, max snapshot 373 bytes
+PASS 5 ICE endpoints, 4 encrypted links, unique selection, all skills, dropped 3P, pause and resume, lobby and rematch, frame=24
+mode=local loopback UDP port=33956
+4/4 encrypted links selected relay. Setup ms=632
+duration_ms=69198 frames=4151 max_final_guest_lag_frames=0 result=1 pauses=0 breaks=6 packets=14348 send_failures=0 largest_bytes=313 encrypted_bytes=1926764 payload_GB_per_hour=0.100239 downlink_bytes=2005392 downlink_GB_per_hour=0.10433
+Android 证书
+Signer #1 certificate SHA-256 digest: bae355937ba0785025ab0cb7c10541abdcdc387f51ccd7a96b228ae35e5e8615
+安装包 SHA256
+87fe1339f89a58cf3053bc80fb16fc397383e2a53b1b5109ec3efe4f5e8a91bf  gouzu-v3.7-arm64.apk
+1cec198eb859a07f0ff300303c673d072d8189e5d5b537fe48ed7ee152c18d57  gouzu-v3.7-setup.exe

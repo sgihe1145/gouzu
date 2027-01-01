@@ -61,6 +61,7 @@ static int trial(bool live,bool full=false){
             std::string line;
             if(!std::getline(std::cin,line)||!r.parse(line)||r.host!="turn.cloudflare.com"||
                (r.port!=3478&&r.port!=443))throw std::runtime_error("missing temporary TURN configuration");
+            r.alternate=0; // The live diagnostic measures one explicitly requested port.
         }
     }else{
         juice_server_config_t cfg{};

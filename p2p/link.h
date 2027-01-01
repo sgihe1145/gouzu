@@ -46,12 +46,12 @@ class Link {
         link.inbox.emplace_back(std::move(plain));
     }
 public:
-    Link(bool isHost,const char* stun,uint16_t port,juice_turn_server_t* turn=nullptr):host(isHost){
+    Link(bool isHost,const char* stun,uint16_t port,juice_turn_server_t* turn=nullptr,int count=1):host(isHost){
         if(sodium_init()<0||crypto_box_keypair(pk,sk))throw std::runtime_error("key initialization failed");
         juice_config_t config{};
         config.user_ptr=this;
         if(stun&&*stun){config.stun_server_host=stun;config.stun_server_port=port;}
-        if(turn){config.turn_servers=turn;config.turn_servers_count=1;}
+        if(turn){config.turn_servers=turn;config.turn_servers_count=count;}
         config.cb_gathering_done=[](juice_agent_t*,void* ptr){static_cast<Link*>(ptr)->ready=true;};
         config.cb_recv=received;
         ice=juice_create(&config);

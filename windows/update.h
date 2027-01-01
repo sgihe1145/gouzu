@@ -13,7 +13,7 @@ struct Internet {
     ~Internet(){if(h)WinHttpCloseHandle(h);}
 };
 static bool get(const wchar_t* host,const std::wstring& path,std::string& out,size_t limit){
-    Internet session{WinHttpOpen(L"GouzuWindows/3.6",WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
+    Internet session{WinHttpOpen(L"GouzuWindows/3.7",WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
         WINHTTP_NO_PROXY_NAME,WINHTTP_NO_PROXY_BYPASS,0)};
     if(!session.h)return false;
     WinHttpSetTimeouts(session.h,6000,6000,10000,20000);
@@ -70,7 +70,7 @@ static std::string release(const std::string& json){
         if(c<'0'||c>'9'||++digits>4)return "";
         numbers[part]=10*numbers[part]+c-'0';
     }
-    return digits&&part&&numbers>std::array<int,3>{3,6,0}?tag:"";
+    return digits&&part&&numbers>std::array<int,3>{3,7,0}?tag:"";
 }
 struct Download {std::wstring file,version;std::string hash;};
 static std::wstring installPath;

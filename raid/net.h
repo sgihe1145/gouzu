@@ -16,19 +16,26 @@ inline Time nowMs(){
 }
 struct Route{
     std::string stun,host,user,secret;
-    int port=3478,stunPort=3478;
+    int port=3478,stunPort=3478,alternate=0;
     bool parse(const std::string& line){
         std::istringstream stream(line);std::string mode,addr,u,p,extra;int n=0;
         if(!(stream>>mode>>addr>>n)||addr.size()>240||n<1||n>65535)return false;
         if(mode=="TURN"&&(stream>>u>>p)&&!(stream>>extra)&&u.size()<=128&&p.size()<=200){
-            host=addr;user=u;secret=p;port=n;return true;
+            host=addr;user=u;secret=p;port=n;
+            // Cloudflare advertises both UDP listeners for the same short-lived credentials.
+            alternate=host=="turn.cloudflare.com"&&port==3478?443:0;
+            return true;
         }
         if(mode=="STUN"&&!(stream>>extra)){stun=addr;stunPort=n;return true;}
         return false;
     }
     std::unique_ptr<Link> make(bool owner)const{
-        juice_turn_server_t server{host.c_str(),user.c_str(),secret.c_str(),uint16_t(port)};
-        return std::make_unique<Link>(owner,stun.c_str(),uint16_t(stunPort),host.empty()?nullptr:&server);
+        juice_turn_server_t servers[]={
+            {host.c_str(),user.c_str(),secret.c_str(),uint16_t(port)},
+            {host.c_str(),user.c_str(),secret.c_str(),uint16_t(alternate)}
+        };
+        return std::make_unique<Link>(owner,stun.c_str(),uint16_t(stunPort),
+                                      host.empty()?nullptr:servers,alternate?2:1);
     }
 };
 inline void put(Writer& w,Vec v){w.pos(v.x);w.pos(v.y);}

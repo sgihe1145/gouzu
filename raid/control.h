@@ -3,11 +3,14 @@
 
 namespace raid {
 enum Action { Open,Leave,CreateRoom,JoinRoom,CopyCode,PasteCode,ResetSeat,Start,Import,Toggle,
-              Mode,Service,Submit,Erase,PasteNumber,Seat=20,Pick=30,Digit=40 };
+              Mode,Service,Submit,Erase,PasteNumber,CheckNetwork,Seat=20,Pick=30,Digit=40 };
 inline bool active=false,online=true,typing=false;
 inline std::string digits;
 inline std::unique_ptr<Room> room;
 inline Route route;
+inline std::unique_ptr<Link> stunCheck;
+inline Time checkStart=0;
+inline void stopCheck(){stunCheck.reset();checkStart=0;}
 inline int seat=1,focus=CreateRoom;
 inline std::string message;
 inline Time noticeUntil=0,confirmUntil=0;
@@ -28,6 +31,7 @@ inline void syncPage(){
     }
 }
 inline void close(){
+    stopCheck();
     match.end();typing=false;digits.clear();room.reset();route={};active=false;g.bossActive=false;release_inputs();g.hits.clear();start_title();
 }
 inline void action(int a){
@@ -52,6 +56,13 @@ inline void action(int a){
     try{
         if(!room){
             if(match.pending())return;
+            if(a==CheckNetwork&&online&&!typing){
+                if(stunCheck){stopCheck();noticeUntil=0;return;}
+                Route test;test.stun="stun.cloudflare.com";
+                stunCheck=test.make(false);checkStart=now;noticeUntil=0;
+                return;
+            }
+            if(stunCheck)stopCheck();
             if(a==Mode){online=!online;focus=CreateRoom;noticeUntil=0;return;}
             if(online){
                 if(a==Service){
@@ -147,6 +158,14 @@ inline void update(float dt){
             int d=(g.keyPressed[K_RIGHT]||g.keyPressed[K_DOWN])-(g.keyPressed[K_LEFT]||g.keyPressed[K_UP]);
             focus=opts[(it-opts.begin()+int(opts.size())+d)%opts.size()];
             if(g.keyPressed[K_CONFIRM]){action(focus);return;}
+        }
+    }
+    if(stunCheck){
+        bool mapped=false;
+        stunCheck->invitation(mapped);
+        if(mapped||stunCheck->failed()||nowMs()-checkStart>=8500){
+            stopCheck();
+            say(mapped?"已取得公网映射，可尝试直连":"未取得公网映射，可试局域网或中继");
         }
     }
     if(match.active()){
