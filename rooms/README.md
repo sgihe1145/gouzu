@@ -73,3 +73,29 @@ python3 -B check.py https://rooms.your-domain.cn
 ```
 
 第二条会在你部署的服务中创建一个短暂的测试房间并清理，若启用私密服务，应先在本地环境设置 ROOM_ACCESS，避免把口令写进命令历史。若启用计费中继，测试会申请临时凭证。使用私有测试证书时可将对应 CA 文件作为第二个参数。只做本机开发时，可用 `ROOM_STUN="" python3 -B service.py` 启动回环测试服务，勿将开发服务器直接暴露到公网。
+
+## Cloudflare 线路实验
+
+从源码根目录运行。以下三种测试的结论不同。
+
+1. 无需密钥的网络检查。用 Python 3 在玩家网络运行 `python3 rooms/turn_check.py`。脚本只向官方地址发 IPv4 UDP 请求，不显示玩家 IP。STUN 返回映射说明服务器响应了请求。TURN 返回 401 质询说明该端口可达，尚未认证，也没有测试转发。三项全通过时退出码为 0。没有响应时还需检查网络和 DNS。Cloudflare 对大陆用户使用境外节点。
+2. Linux 本地联机实验。按项目说明安装编译依赖后运行以下命令。除下载编译依赖和标明的公网 STUN 测试外，不需要访问 Cloudflare。
+
+```sh
+python3 -B -m unittest discover -s rooms -v
+make turn-trial
+.build/turn-trial local       # 五人，回环 TURN，战斗 30 秒
+.build/turn-trial local-full  # 同上，直到五人收到相同结算
+.build/turn-trial stun        # 游戏网络库连接公网 STUN，三次
+```
+
+3. Cloudflare 真中继。会消耗账号额度。仅在可信 Linux 测试机上配置 `CF_TURN_KEY_ID` 和 `CF_TURN_TOKEN` 环境变量，后者使用 TURN Key 对应的 API Token。不要把它们发到聊天、放在客户端或提交到仓库。禁用其他提供商的 TURN_SECRET。先检查账号剩余额度。编译上面的测试程序后按需运行其中一条。
+
+```sh
+python3 -B rooms/turn_check.py --live
+python3 -B rooms/turn_check.py --live --port 443
+```
+
+脚本调用房间服务同一套签发代码，申请五份有效期 300 秒的临时凭证，通过标准输入交给测试进程。未启动房间服务器。测试只允许指定中继端口，若无法确认四条连接均经中继，直接报错。游戏默认仍用 UDP 3478，优先直连。UDP 443 仅用于另一次诊断。当前客户端没有 TCP 或 TLS 中继。
+
+`downlink_bytes` 是战斗期间所有客户端从中继端口收到的 UDP 载荷合计，包括 TURN 封装，不含 IP 和 UDP 头。它与 `encrypted_bytes` 的统计范围重叠，不能相加。外推适合估算预算，用量以 Cloudflare 账单为准。同机跑公网中继也不能替代异地宽带、移动网络和双端实机测试。见[实验记录](../tests/network/cloudflare.txt)。

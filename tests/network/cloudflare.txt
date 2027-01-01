@@ -1,0 +1,95 @@
+《狗族》五人讨伐 · Cloudflare Realtime TURN 试验
+
+结论
+  五人加密战斗在本地强制 TURN 环境跑通。真实 Cloudflare 中继未打通，未测到大陆延迟。
+  没有购买服务、调用真实凭证签发接口、部署公网房间或使用计费中继。
+  建议保留 P2P 优先，仅在直连失败时使用中继。六位房间号服务需要另外部署。
+
+价格与容量
+  Cloudflare STUN 免费且不限量，只帮助找到公网地址映射。
+  Realtime TURN 与 SFU 等共享每月前 1,000 GB 免费出站量，超出按 0.05 美元/GB。
+  进站流量免费，TURN 计量看向客户端发送的数据。其他产品、房间服务和域名另计。
+  本地测得整个五人房间战斗下行合计约 0.105 GB/小时。五个人已合并计算。
+  以该负载持续对战，1000 / 0.105 约为 9500 个满房小时。
+  例如每天 100 个五人房间各战斗 2 小时，30 天约 630 GB。
+  这是样本外推，假设无其他共享用量。建房、挂机、重连、实际线路及云端计量都有影响。
+  额度不是硬性消费上限。内测应限制发放、监控用量，正式开放前应实现账号鉴权和预算保护。
+
+公网连通性
+  同一云端环境发起无凭证 IPv4 UDP 握手，没有收到有效 STUN 响应或 TURN 认证质询。
+  游戏实际使用的 libjuice 连续三次也未取得公网映射。此结果不能推广到其他地区或网络。
+  未配置 CF_TURN_KEY_ID 与 CF_TURN_TOKEN，--live 在请求外部服务前退出。
+  中国大陆不在 Cloudflare Realtime 的境内服务范围，TURN 将连接境外节点。
+  当前游戏只使用 UDP。443 端口的实验也是 UDP，没有测试 TCP 或 TLS。
+stun.cloudflare.com UDP 3478  ConnectionRefusedError 111
+turn.cloudflare.com UDP 3478  ConnectionRefusedError 111
+turn.cloudflare.com UDP 443  ConnectionRefusedError 111
+IPv4 only. A challenge confirms reachability, not successful relay or game latency.
+stun.cloudflare.com UDP 3478, libjuice srflx=0 elapsed_ms=8501
+stun.cloudflare.com UDP 3478, libjuice srflx=0 elapsed_ms=8504
+stun.cloudflare.com UDP 3478, libjuice srflx=0 elapsed_ms=8502
+
+本机验证范围
+  真实 UDP 回环，单进程 1 房主和 4 个客户端，使用游戏的 Room、World、libjuice、libsodium。
+  使用脚本控制玩家打 Boss。测试直接传递邀请，房间接口另测。没有远端真人或运营商路径。
+  初次仅过滤交换的 ICE 候选，无法确认每一条线路都经 TURN，结果弃用。
+  修正测试工具，仅允许客户端向 TURN 服务端口发包，开战和结束时检查四条连接的双端。
+  生产游戏的 ICE 选路未变。旧双人回归曾出现相同断言失败，修正测试后连续 10 次通过。
+  完整战斗要求全部五端收到相同胜负和最终帧。result=1 表示胜利，0 表示限时采样结束时战斗仍在继续。
+  downlink_bytes 是中继端口传给所有客户端的 UDP 载荷之和，含 TURN 封装及保活。
+  encrypted_bytes 是游戏成功交给 ICE 的加密消息，已包含在上述下行中，不可相加。
+  两者均不计网络层头部。暂停和本地发送失败统计不能代表公网丢包率。
+
+第一组完整战斗
+mode=local loopback UDP port=55820
+4/4 encrypted links selected relay. Setup ms=659
+duration_ms=69193 frames=4150 max_final_guest_lag_frames=0 result=1 pauses=0 breaks=6 packets=14416 send_failures=0 largest_bytes=313 encrypted_bytes=1937288 payload_GB_per_hour=0.100794 downlink_bytes=2015996 downlink_GB_per_hour=0.104889
+mode=local loopback UDP port=57586
+4/4 encrypted links selected relay. Setup ms=618
+duration_ms=68981 frames=4138 max_final_guest_lag_frames=0 result=1 pauses=0 breaks=6 packets=14376 send_failures=0 largest_bytes=313 encrypted_bytes=1933032 payload_GB_per_hour=0.100882 downlink_bytes=2011580 downlink_GB_per_hour=0.104981
+mode=local loopback UDP port=38382
+4/4 encrypted links selected relay. Setup ms=617
+duration_ms=69999 frames=4199 max_final_guest_lag_frames=0 result=1 pauses=0 breaks=6 packets=14580 send_failures=0 largest_bytes=313 encrypted_bytes=1957104 payload_GB_per_hour=0.100653 downlink_bytes=2037028 downlink_GB_per_hour=0.104763
+
+双人与五人测试共用线路限制后复测，三局完整战斗及一次 30 秒采样
+mode=local loopback UDP port=51503
+4/4 encrypted links selected relay. Setup ms=622
+duration_ms=69987 frames=4197 max_final_guest_lag_frames=0 result=1 pauses=0 breaks=6 packets=14644 send_failures=0 largest_bytes=313 encrypted_bytes=1963328 payload_GB_per_hour=0.10099 downlink_bytes=2042956 downlink_GB_per_hour=0.105086
+mode=local loopback UDP port=34002
+4/4 encrypted links selected relay. Setup ms=668
+duration_ms=70415 frames=4224 max_final_guest_lag_frames=0 result=1 pauses=0 breaks=6 packets=14736 send_failures=0 largest_bytes=313 encrypted_bytes=1975572 payload_GB_per_hour=0.101002 downlink_bytes=2055932 downlink_GB_per_hour=0.10511
+mode=local loopback UDP port=32986
+4/4 encrypted links selected relay. Setup ms=604
+duration_ms=69043 frames=4140 max_final_guest_lag_frames=0 result=1 pauses=0 breaks=6 packets=14448 send_failures=0 largest_bytes=313 encrypted_bytes=1937124 payload_GB_per_hour=0.101004 downlink_bytes=2016336 downlink_GB_per_hour=0.105135
+mode=local loopback UDP port=37371
+4/4 encrypted links selected relay. Setup ms=651
+duration_ms=30005 frames=1799 max_final_guest_lag_frames=0 result=0 pauses=0 breaks=2 packets=6280 send_failures=0 largest_bytes=305 encrypted_bytes=840948 payload_GB_per_hour=0.100897 downlink_bytes=875400 downlink_GB_per_hour=0.10503
+
+房间与诊断脚本离线测试，Cloudflare 签发接口采用模拟响应
+test_isolation_and_replay (test_service.TestRooms.test_isolation_and_replay) ... ok
+test_kick (test_service.TestRooms.test_kick) ... ok
+test_limits (test_service.TestRooms.test_limits) ... ok
+test_provider_mock (test_service.TestRooms.test_provider_mock) ... ok
+test_relay_guard_and_expiry (test_service.TestRooms.test_relay_guard_and_expiry) ... ok
+test_timeout_and_stale_kick (test_service.TestRooms.test_timeout_and_stale_kick) ... ok
+test_no_keys (test_turn_check.CheckTrial.test_no_keys) ... ok
+test_provider (test_turn_check.CheckTrial.test_provider) ... ok
+test_room_routes (test_turn_check.CheckTrial.test_room_routes) ... ok
+test_udp_responses (test_turn_check.CheckTrial.test_udp_responses) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.026s
+
+OK
+
+待验证
+  在 UDP 可达的可信机器配置 Cloudflare TURN Key 进行 --live 测试，并核对官方用量。
+  让不同运营商的 Windows 和 Android 玩家做异地联机，记录延迟、抖动、丢包、长局和切网恢复。
+  真实房间服务、密钥保管、签发限额和监控需在上线前落实。
+  复测命令及凭证处理见 rooms/README.md。请勿把密钥写入游戏、发到聊天或提交仓库。
+
+官方资料
+  https://developers.cloudflare.com/realtime/sfu/platform/pricing/
+  https://developers.cloudflare.com/realtime/turn/faq/
+  https://developers.cloudflare.com/realtime/turn/
+  https://developers.cloudflare.com/realtime/turn/generate-credentials/

@@ -36,10 +36,13 @@ hero-sweep: tools/hero_sweep.cpp $(filter-out src/main.cpp,$(SRCS)) $(wildcard s
 
 raid-nat-test: raid-test
 	python3 -B raid/nat_test.py .build/check-raid
-raid-relay-test: $(NET)/ok
+TURN_FLAGS=-iquote $(NET)/libjuice-1.7.6/src -Wl,--wrap=conn_send,--wrap=agent_conn_recv
+TURN_LIBS=.build/net/turn/libjuice.a $(NET)/lib/libsodium.a -pthread
+.build/net/turn/libjuice.a: $(NET)/ok
 	cmake -S $(NET)/libjuice-1.7.6 -B .build/net/turn -DBUILD_SHARED_LIBS=OFF -DNO_TESTS=ON -DNO_SERVER=OFF
 	cmake --build .build/net/turn -j2
-	$(CXX) $(CXXFLAGS) raid/relay_test.cpp -o .build/relay-test .build/net/turn/libjuice.a $(NET)/lib/libsodium.a -pthread
+raid-relay-test: .build/net/turn/libjuice.a
+	$(CXX) $(CXXFLAGS) $(TURN_FLAGS) raid/relay_test.cpp -o .build/relay-test $(TURN_LIBS)
 	.build/relay-test
 .PHONY: raid-nat-test raid-relay-test
 
@@ -52,3 +55,8 @@ score:
 	$(CXX) -std=c++17 -O3 -I src tools/render_score.cpp -o .build/render-score
 	.build/render-score .build/score > .build/score/tracks.tsv
 .PHONY: music-test score
+
+# Standalone TURN experiment. Building and local tests do not use a paid account.
+turn-trial: .build/net/turn/libjuice.a
+	$(CXX) $(CXXFLAGS) $(TURN_FLAGS) raid/turn_trial.cpp $(MUSIC_DATA) -Wl,--wrap=juice_send -o .build/turn-trial $(TURN_LIBS)
+.PHONY: turn-trial

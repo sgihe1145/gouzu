@@ -20,7 +20,7 @@ TOKEN = re.compile(r"[0-9a-f]{48}")
 INVITE = re.compile(r"GZ5([GH])-[a-zA-Z0-9_-]{43,5995}")
 
 
-def relay_config():
+def relay_config(*, cf_port=3478):
     """Generate only short-lived client credentials. Never return a master secret."""
     user = f"{int(time.time())+TURN_TTL}:{secrets.token_hex(8)}"
     secret = os.getenv("TURN_SECRET")
@@ -37,8 +37,10 @@ def relay_config():
             servers = json.loads(res.read(16384))["iceServers"]
         for item in servers if isinstance(servers, list) else [servers]:
             urls = item["urls"]
-            if "turn:turn.cloudflare.com:3478?transport=udp" in urls:
-                return f"TURN turn.cloudflare.com 3478 {item['username']} {item['credential']}"
+            if isinstance(urls, str):
+                urls = [urls]
+            if cf_port in (3478, 443) and f"turn:turn.cloudflare.com:{cf_port}?transport=udp" in urls:
+                return f"TURN turn.cloudflare.com {cf_port} {item['username']} {item['credential']}"
         raise ValueError("UDP unavailable")
     return ""
 
