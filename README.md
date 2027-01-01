@@ -2,7 +2,7 @@
 
 ## v3.8 · 白焰王座
 
-[安卓 ARM64](https://github.com/sgihe1145/gouzu/releases/download/v3.8/gouzu-v3.8-arm64.apk) · [Windows 安装器](https://github.com/sgihe1145/gouzu/releases/download/v3.8/gouzu-v3.8-setup.exe) · [Windows 便携版](https://github.com/sgihe1145/gouzu/releases/download/v3.8/gouzu-v3.8-win64.zip) · [测试范围](tests/network/v3.8.txt)
+[安卓 ARM64](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v3.8/builds/v3.8/gouzu-v3.8-arm64.apk) · [Windows 安装器](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v3.8/builds/v3.8/gouzu-v3.8-setup.exe) · [Windows 便携版](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v3.8/builds/v3.8/gouzu-v3.8-win64.zip) · [测试范围](tests/network/v3.8.txt)
 
 主菜单进入「联机讨伐」，房主创建房间，队友输入六位房号。Android ARM64 和 Windows x64 可混队，最多 5 人。默认使用 Cloudflare Workers 配对，战斗通过 P2P 直连，部分受限网络无法建立连接。
 
