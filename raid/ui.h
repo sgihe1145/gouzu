@@ -64,12 +64,12 @@ inline void showChoice(cairo_t* c){
             label(c,"在线组队",890,126,32,gold);
             button(c,CreateRoom,620,218,253,"创建房间",true);
             button(c,JoinRoom,899,218,253,"输入房间号",true,cyan);
-            label(c,"房主只需分享一次六位房间号",890,319,22);
+            label(c,"房主创建房间，将房间号发给队友",890,319,22);
             label(c,"队友自动入座，开战后停止加入",890,364,19,cyan);
             label(c,"房间号仅发给可信好友，直连会向对方提供网络地址",890,421,16);
             label(c,stunCheck?"正在检测 Cloudflare 公网映射…":
-                endpoint.origin.empty()?"未配置服务 · 请先导入服主提供的地址":"已配置房间服务",891,488,18,gold);
-            button(c,Service,620,539,185,"导入服务地址");
+                endpoint.origin.empty()?"未配置服务 · 请先导入服主提供的地址":endpoint.origin==GOUZU_ROOMS_DEFAULT?"输入六位房间号即可加入":"已导入自定义房间服务",891,488,18,gold);
+            button(c,Service,620,539,185,"自定义服务");
             button(c,CheckNetwork,819,539,155,stunCheck?"取消检测":"网络自测",bool(stunCheck),cyan);
             button(c,Mode,988,539,164,"手动连接",false,cyan);
         }

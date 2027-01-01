@@ -57,3 +57,15 @@ test("temporary provider routes only, failure falls back to direct ICE",async()=
   assert.equal(await getTurn(env,async()=>{throw new Error("private");}),"\nDIRECT");
   assert.equal(await getTurn({}),"");
 });
+test("public lobby uses room number only and never issues TURN credentials",async()=>{
+  const {call,env}=fixture();
+  env.PUBLIC_DIRECT="1";
+  assert.equal(await call("OPEN "+h+" - -"),"ERR ACCESS");
+  delete env.ROOM_ACCESS;
+  const welcome=await call("OPEN "+h+" - -");
+  assert.match(welcome,/^OK [1-9]\d{5} 0\nSTUN stun.cloudflare.com 3478$/);
+  assert.match(await call("OPEN "+g+" "+welcome.split(" ")[1]+" -"),/ 1\nSTUN /);
+  env.CF_TURN_TOKEN="example";
+  assert.equal(await call("OPEN "+j+" - -"),"ERR ACCESS");
+  assert.equal(await getTurn(env,()=>{throw Error("unexpected")}),"");
+});

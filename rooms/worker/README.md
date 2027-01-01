@@ -19,3 +19,7 @@ Android ARM64 和 Windows x64 共用同一地址。只有服主需要部署一�
 - https://developers.cloudflare.com/workers/platform/pricing/
 - https://developers.cloudflare.com/durable-objects/platform/pricing/
 - https://developers.cloudflare.com/realtime/turn/faq/
+
+## v3.8 公共大厅
+
+v3.8 已配置默认配对地址，玩家无需部署服务或导入口令。上文部署步骤仅适用于自建私密大厅。公共大厅使用独立的 wrangler.public.toml，PUBLIC_DIRECT 为 1，只支持直连，不使用 TURN 凭证。不要为公共服务添加任何私密房间或 TURN 密钥。发布私有大厅前请将游戏默认地址改为自己的服务地址。

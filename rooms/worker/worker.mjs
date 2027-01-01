@@ -17,20 +17,22 @@ export default {
     if (body.length !== length || /[^ -~]/.test(body)) return reply("ERR BAD");
     const fields = body.split(" ");
     if (!token.test(fields[1])) return reply("ERR BAD");
-    // Fail closed until the owner supplies a private access code.
-    if (!/^[!-~]{16,128}$/.test(env.ROOM_ACCESS || "")) return reply("ERR ACCESS");
+    // Public matchmaking runs in a separate Worker with no relay secrets.
+    const direct = env.PUBLIC_DIRECT === "1";
+    if (direct && (env.CF_TURN_KEY_ID || env.CF_TURN_TOKEN || env.ROOM_ACCESS)) return reply("ERR ACCESS");
+    if (!direct && !/^[!-~]{16,128}$/.test(env.ROOM_ACCESS || "")) return reply("ERR ACCESS");
     if (fields[0] === "OPEN") {
-      if (fields.length !== 4 || fields[3] !== env.ROOM_ACCESS) return reply("ERR ACCESS");
+      if (fields.length !== 4 || fields[3] !== (direct ? "-" : env.ROOM_ACCESS)) return reply("ERR ACCESS");
       fields.pop();
     }
-    const registry = env.PARTIES.get(env.PARTIES.idFromName("v37"));
+    const registry = env.PARTIES.get(env.PARTIES.idFromName(direct ? "public-v38" : "v37"));
     return registry.fetch("https://private/",{method:"POST",body:fields.join(" "),
       headers:{"X-Client":req.headers.get("CF-Connecting-IP") || "local"}});
   }
 };
 
 export async function getTurn(env, send=fetch) {
-  if (!env.CF_TURN_KEY_ID && !env.CF_TURN_TOKEN) return "";
+  if (env.PUBLIC_DIRECT==="1" || (!env.CF_TURN_KEY_ID && !env.CF_TURN_TOKEN)) return "";
   try {
     if (!/^[a-zA-Z0-9_-]{1,128}$/.test(env.CF_TURN_KEY_ID || "") || !env.CF_TURN_TOKEN)
       return "\nDIRECT";
