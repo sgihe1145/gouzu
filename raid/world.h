@@ -46,7 +46,20 @@ using Orders=std::array<Input,seats>;
 struct World{
     bool enhanced=false;
     AttackScore score;
-    float punish=0;
+    float punish=0,dropLife=0;
+    Vec drop{};
+    int collector()const{
+        if(dropLife<=0||dropLife>12.6f)return -1;
+        int best=-1;
+        for(int i=0;i<seats;i++)if(alive(i)&&player[i].hp<99.95f&&
+                distance(arenaPoint(player[i].p),drop)<21&&
+                (best<0||player[i].hp<player[best].hp))best=i;
+        return best;
+    }
+    bool canAnswer(int i)const{
+        return i>=0&&i<seats&&starter>=0&&starter<seats&&starter!=i&&
+               assist>0&&alive(starter)&&alive(i)&&player[i].chainCd<=0&&linkFx<=0;
+    }
     int chapter=0,action=-1;
     int hunt=Throne,tier=0;
     Build builds[seats];

@@ -245,6 +245,7 @@ inline void update(float dt){
     d.mouseAim=false;
     auto& w=room->world;
     const int local=room->local;
+    bool wasReady=w.canAnswer(local);
     auto player=w.player[local];
     int before=w.victory;
     float fx=w.linkFx,warning=w.warning;
@@ -257,6 +258,7 @@ inline void update(float dt){
        room->want&&room->team[room->local]!=int(room->want))say("该角色已被队友选中");
     if(!fighting()||room->paused)return;
     auto& after=w.player[room->local];
+    if(!wasReady&&w.canAnswer(room->local))audio_sfx(SFX_CALL);
     if(w.enhanced&&player.touch.serial!=after.touch.serial&&after.touch.age<.16f)
         audio_sfx(touch_sound(w.hero(room->local),after.touch.weight));
     if(!before&&w.victory)audio_sfx(w.victory==1?SFX_CLEAR:SFX_GAMEOVER);

@@ -244,6 +244,7 @@ inline void drawParty(cairo_t* c,const Room& room){
         pixel::kite(c,s.p.x,s.p.y,3,paper,1);
     }
 }
+#include "party_cues.h"
 inline void campaignBattle(cairo_t* c,Room& r){
     PartyFrame frame(r);
     const World& w=r.world;
@@ -264,11 +265,12 @@ inline void campaignBattle(cairo_t* c,Room& r){
         float x=160+2*(frame.pos[i].x-g.camX),y=2*frame.pos[i].y;
         auto& f=w.player[i];
         auto tint=w.redTarget==i?danger:colors[i];
-        if(i==r.local)pixel::kite(c,x,y-101,7,gold);
+        if(i==r.local)tint=0xffdf86;
         draw_text_stroked(c,to_string(i+1)+"P",x,y-91,15,tint,black,3,1,800,1);
         bar(c,x-25,y+8,50,4,w.alive(i)?f.hp/100:f.revive/1.5f,tint);
         if(i==w.starter&&w.assist>0)pixel::kite(c,x-23,y-80,6,cyan);
     }
+    guides(c,frame);
     if(w.alive(r.local))draw_aim_arrow(c);
     pixelStatus(c,g.time,true);
     if(g.redQteActive)drawRedQteOverlay(c,g.time);
@@ -310,7 +312,7 @@ inline void showBattle(cairo_t* c,Room& r){
         hint=to_string(w.caller+1)+"P   "+calls[w.echo]+"   /   闪开后队友追击";
     }
     else if(w.assist>0&&w.starter>=0)
-        hint=w.starter==r.local?"等待队友接招":to_string(w.starter+1)+"P 起手   ·   "+action_prompt(K_S2)+" 接招";
+        hint=w.starter==r.local?"等待队友接招":to_string(w.starter+1)+"P 起手   ·   "+(w.canAnswer(r.local)?"连携窗口":"等待队友接招");
     else if(w.linkFx>0&&w.starter>=0&&w.partner>=0&&w.team[w.starter]&&w.team[w.partner])
         hint=HEROES[w.hero(w.starter)].name+"  ×  "+HEROES[w.hero(w.partner)].name;
     else if(w.assist>0)hint="破防   ·   "+action_prompt(K_S2)+" 连携破招";
@@ -333,6 +335,7 @@ inline void showBattle(cairo_t* c,Room& r){
         label(c,hint,648,98,18,w.redTarget==r.local?danger:w.warning>0?gold:cyan);
     }
     bar(c,506,84,288,3,w.assist>0?w.assist/(w.starter<0?3.3f:1.6f):w.poise,w.assist>0?cyan:gold);
+    if(w.chapter)answer_prompt(c,r);
     if(w.victory||r.paused){
         ui_panel(c,331,261,618,181,.96f,gold,6);
         std::string result=w.victory==1?(w.expanded?HEROES[w.hero(r.local)].name+"  ·  天赋球 +1":"王座崩裂"):w.seconds()>=600?"白焰吞城":"全队倒下";

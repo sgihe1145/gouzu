@@ -8661,6 +8661,16 @@ bool dump_shots(const char* dir) {
         for(int i=0;i<27;i++)raid::storyStep(r.session,w,{});
         shot(hunt==1?"68_mirror.png":"69_thunder.png");
     }
+    {
+        r.session.reset();auto& w=r.world;w.begin(r.team);
+        w.enhanced=w.detailed=w.expanded=true;w.hunt=raid::Mirror;
+        for(int i=0;i<124;i++)raid::storyStep(r.session,w,{});
+        raid::Orders go{};go[1].buttons=raid::chain;go[2].buttons=raid::ultimate;
+        raid::storyStep(r.session,w,go);
+        for(int i=0;i<18;i++)raid::storyStep(r.session,w,{});
+        w.drop={436,231};w.dropLife=7;
+        shot("71_link.png");
+    }
     raid::close();
 #endif
     g.state=GS_EQUIP;g.training=true;g.track=TAL_SKILL_DMG;

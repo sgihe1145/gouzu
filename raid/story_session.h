@@ -8,8 +8,10 @@ struct CampaignScope {
     ~CampaignScope(){s.select(-1);s.view=nullptr;live=nullptr;std::swap(g,s.game);}
 };
 #include "hunt_logic.h"
+#include "field_aid.h"
 static void nextPhase(World& w){
     if(w.chapter){
+        if(w.dropLife>0){w.dropLife=0;live->nextDrop=9;}
         each_target([]{g.sharedHp=std::min(100.f,g.sharedHp+18);sync_shared_hp();});
     }
     ++w.chapter;
@@ -212,6 +214,7 @@ static void stepCampaign(StoryPtr& ptr,World& w,const Orders& in){
     update_combat_timers(dt);
     for(int i=0;i<seats;i++)if(w.team[i]){
         auto& p=w.player[i];
+        s.actors[i].recoveryCd=std::max(0.f,s.actors[i].recoveryCd-dt);
         for(float* t:{&p.perfect,&p.power,&p.finisher,&p.swing})*t=std::max(0.f,*t-dt);
         p.dashAge=std::min(1.f,p.dashAge+dt);
         if(!w.alive(i))continue;
@@ -271,6 +274,7 @@ static void stepCampaign(StoryPtr& ptr,World& w,const Orders& in){
             p.revive=0;sync_shared_hp();s.select(-1);
         }
     }
+    drop_step(s,w,e,dt);
     update_fx_entities(dt);update_particles(dt);update_texts(dt);update_ghosts(dt);
     exportScene(w,e);
     w.white=std::max(w.hp,w.white-w.maximum*dt*.09f);

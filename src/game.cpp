@@ -3331,6 +3331,10 @@ void update_projectiles(float dt) {
                             auto& me=raid::live->view->player[raid::live->current];
                             if(me.perfect<=0){
                                 me.perfect=.44f;
+                                auto& cd=raid::live->actors[raid::live->current].recoveryCd;
+                                if(raid::live->view->enhanced&&cd<=0){
+                                    heal_active(4);cd=5.f;
+                                }
                                 if(cur_hero().returnCd<=0){
                                     cur_hero().returnCd=1.4f;
                                     g.stamina=std::min(MAX_STAMINA,g.stamina+12);
@@ -4807,7 +4811,14 @@ static void resolve_red_qte_success() {
     // 前期保留原回复，双塔、黑松之后调低连次完美闪避的续航。
     {
         float beforeHeal = g.sharedHp;
-        g.sharedHp = std::min(g.sharedMaxHp, g.sharedHp + g.sharedMaxHp * (g.stageIdx>=PART_THREE ? .04f : g.stageIdx>=TOWERS ? .055f : g.stageIdx>0 ? .08f : PERFECT_DODGE_HEAL));
+        float portion=g.stageIdx>=PART_THREE ? .04f : g.stageIdx>=TOWERS ? .055f : g.stageIdx>0 ? .08f : PERFECT_DODGE_HEAL;
+#ifdef GOUZU_RAID
+        if(raid::live&&raid::live->view->enhanced){
+            portion=.135f-.012f*(raid::live->view->size-2);
+            raid::live->actors[raid::live->current].recoveryCd=5;
+        }
+#endif
+        g.sharedHp=std::min(g.sharedMaxHp,g.sharedHp+g.sharedMaxHp*portion);
         sync_shared_hp();
         if (g.sharedHp - beforeHeal > 0.5f) {
             combat_number(g.playerX,g.playerY-55,-1-g.active,g.sharedHp-beforeHeal,N_HEAL);

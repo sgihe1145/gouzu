@@ -8,6 +8,7 @@ struct Actor {
     float hasteT=0,gravitySlowT=0,riposteT=0,playerAnimT=0;
     bool dodging=false,playerMoving=false;
     Game::StoryCombat story;
+    float recoveryCd=0;
     int rescues=0;
     Build build;
     void exchange(){
@@ -25,7 +26,7 @@ struct Actor {
 };
 struct StorySession {
     Game game;
-    float nextEcho=3;
+    float nextEcho=3,nextDrop=13;
     int lastCaster=-1;
     Actor actors[seats];
     int current=-1,redSeat=-1,lastRed=-1;

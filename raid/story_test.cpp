@@ -64,6 +64,33 @@ int main(int argc,char** argv){
         assert(guest.receiveState(host.state(1),4)&&!guest.claim(peer));
         std::cout<<"PASS isolated loadouts, defeat, win, lobby catch-up and no duplicate orbs"<<std::endl;
     }
+    {
+        World w;w.begin({1,2,3,0,0});w.drop=arenaPoint(w.player[0].p);w.dropLife=11;
+        w.player[1].p=w.player[0].p;
+        assert(w.collector()==-1);w.player[0].hp=87;w.player[1].hp=15;
+        assert(w.collector()==1);w.dropLife=0;assert(w.collector()==-1);
+        w.starter=0;w.assist=1;w.player[2].chainCd=2;
+        assert(w.canAnswer(1)&&!w.canAnswer(0)&&!w.canAnswer(2));
+        w.player[1].hp=0;assert(!w.canAnswer(1));
+        std::cout<<"PASS pickup priority, single consumption gate and link eligibility"<<std::endl;
+    }
+    {
+        Room host,guest;host.host=true;host.team[0]=1;host.team[1]=2;
+        host.peers[1].last=0;host.peers[1].enhanced=true;
+        host.peers[1].action=storyProtocol|detailProtocol|growthProtocol|1;
+        assert(host.launch(0));auto& w=host.world;
+        auto step=[&](){Orders o{};storyStep(host.session,w,o);};
+        for(int j=0;j<550&&w.redTarget<0;j++)step();
+        assert(w.redTarget==0);while(w.redTarget>=0)step();
+        w.drop=arenaPoint(w.player[0].p);w.dropLife=8;
+        float hp=w.player[0].hp;assert(hp>0&&hp<90);
+        ++host.serial;auto old=host.state(1);assert(guest.receiveState(old,1));
+        step();assert(w.dropLife==0&&w.player[0].hp>hp);
+        ++host.serial;auto fresh=host.state(1);assert(guest.receiveState(fresh,2));
+        guest.receiveState(old,3);guest.receiveState(fresh,4);
+        assert(!guest.world.dropLife&&guest.world.player[0].hp>hp);
+        std::cout<<"PASS host pickup, late and duplicate snapshots"<<std::endl;
+    }
     int completed=0;
     for(int hunt=0;hunt<3;hunt++)
     for(int n=2;n<=5;++n)for(int start=0;start<(mode=="rosters"?128:7);++start){
@@ -111,6 +138,8 @@ int main(int argc,char** argv){
                 assert(packet.size()<=1160);
                 assert(guest.receiveState(packet,w.frame*16));
                 assert(w.hunt==guest.world.hunt&&w.chapter==guest.world.chapter&&w.victory==guest.world.victory);
+                assert(std::abs(guest.world.dropLife-w.dropLife)<.002f);
+                if(w.dropLife>.001f)assert(distance(w.drop,guest.world.drop)<.2f);
                 assert(guest.world.enhanced&&guest.world.expanded&&guest.world.detailed&&guest.world.redTarget==w.redTarget);
                 for(int j=0;j<n;j++)assert(guest.world.player[j].facing==w.player[j].facing);
             }
