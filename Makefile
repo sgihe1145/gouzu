@@ -73,3 +73,8 @@ raid-stream-test: raid/stream_test.cpp $(RAID_SIM) $(wildcard p2p/*.h raid/*.h) 
 	@test -n "$(RELAY_ORIGIN)" || { echo 'Set RELAY_ORIGIN to your relay HTTPS origin'; exit 2; }
 	$(CXX) $(CXXFLAGS) -DGOUZU_TEST_UDP_LOSS $(filter %.cpp,$^) -Wl,--wrap=juice_send -o .build/check-stream $(LDLIBS)
 	.build/check-stream "$(RELAY_ORIGIN)"
+
+.PHONY: growth-sweep
+growth-sweep: tools/growth_sweep.cpp $(filter-out src/main.cpp,$(SRCS)) $(wildcard src/*.h raid/*.h) | $(NET)/ok
+	$(CXX) $(CXXFLAGS) $(filter %.cpp,$^) -o .build/growth-sweep $(LDLIBS)
+	.build/growth-sweep

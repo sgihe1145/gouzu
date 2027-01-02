@@ -31,7 +31,8 @@ struct Build {
     }
     static Build from(const SaveData& s,int hero){
         Build b;
-        std::copy_n(s.equipSlots,3,b.item);std::copy_n(s.talentLv,TAL_COUNT,b.talent);
+        std::copy_n(s.equipSlots,3,b.item);
+        for(int j=0;j<TAL_COUNT;++j)b.talent[j]=std::min(TALENTS[j].maxLv,s.talentLv[j]+s.trained[j]);
         b.rank=std::min(s.orbs[hero],9);b.path=s.orbPath[hero];b.crests=s.crests[hero];
         return decode(b.encode());
     }

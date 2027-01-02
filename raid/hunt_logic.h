@@ -73,6 +73,13 @@ static void huntPattern(World& w,Enemy& e,const Orders& moves,float dt){
         if(hit){
             if(w.echo==2&&!g.dodging){g.playerX=clampX((g.playerX+b.x)*.5f);g.playerY=clampY((g.playerY+b.y)*.5f);}
             if(w.echo==5&&!g.dodging)g.gravitySlowT=.85f;
+            // Advanced groups can rotate the rescue role. A clean dodge or
+            // partner counter prevents the boss from pinning the rescuer down.
+            if(w.tier>=2&&!g.dodging&&g.dodgeIFrames<=0&&g.hurtInvuln<=0&&cur_hero().invuln<=0){
+                if(w.hunt==Throne)g.gravitySlowT=1.35f;
+                else if(w.hunt==Thunder)g.stamina=std::max(0.f,g.stamina-12);
+                else {e.mirrorHero=g.active;e.mirrorCount=3;e.mirrorT=2.2f;}
+            }
             take_damage(16.f+w.tier*2,e.x);
         }
     }

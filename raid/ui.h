@@ -156,7 +156,7 @@ inline void showLobby(cairo_t* c,Room& r){
     if(now>=noticeUntil&&r.team[r.local]){
         int hero=heroes[r.team[r.local]-1],path=g.save.orbPath[hero];
         tile(c,PathNext,60,644,302,51,false,cyan);
-        label(c,"天赋球 "+to_string(g.save.orbs[hero])+"   /   "+paths[path]+"  ›",211,655,20,cyan);
+        label(c,"天赋球  "+to_string(std::min(9,g.save.orbs[hero]))+"/9   ·   "+paths[path]+"  ›",211,655,20,cyan);
         label(c,pathNotes[path],552,656,17,paper);
         label(c,r.host?"点左上角切换首领  ·  胜利获天赋球":"等待房主选择首领  ·  胜利获天赋球",981,656,17,gold);
     }
@@ -323,7 +323,7 @@ inline void showBattle(cairo_t* c,Room& r){
     else if(w.chapter==4&&w.guard)hint="逆鳞   ·   村正连斩后开大，或破防时双人连携";
     else if(w.chapter==3&&w.guard)hint="审判  ·  时间零贴身连斩，或破防时连携";
     else if(w.hunt==Throne&&w.chapter==1&&w.guard)hint="王权  ·  才盛杰近身突袭，或破防时连携";
-    else if(w.countAlive()<w.size)hint="靠近倒地队友 1.5 秒救援";
+    else if(w.countAlive()<w.size)hint="靠近倒地队友救援 · 多次倒地需要更久";
     else if(w.chapter&&w.warning>0&&w.action>=0&&w.action<=8){
         static constexpr const char* moves[]={"王权 · 重压","扇形刃雨","王权 · 震地","烛龙吐息","白焰坠落","焰潮","完全版 · 审判","昆古尼尔","王座崩塌"};
         hint=moves[w.action];

@@ -66,11 +66,26 @@ int main(int argc,char** argv){
     }
     int completed=0;
     for(int hunt=0;hunt<3;hunt++)
-    for(int n=2;n<=5;++n)for(int start=0;start<7;++start){
+    for(int n=2;n<=5;++n)for(int start=0;start<(mode=="rosters"?128:7);++start){
+        int lineup[7]{},count=0;
+        if(mode=="rosters"){
+            for(int k=0;k<7;++k)if(start&(1<<k))lineup[count++]=k+1;
+            if(count!=n)continue;
+        }
         Room host,guest;host.host=true;host.selection=hunt;
         for(int i=0;i<n;i++){
-            host.team[i]=1+(start+i)%7;
+            host.team[i]=mode=="rosters"?lineup[i]:1+(start+i)%7;
             auto& load=i?host.peers[i].build:host.mine;
+            if(mode=="rosters"){
+                // Nine flex points, distinct from the five chest rewards and max-rank stress test.
+                constexpr int gear[][3]={{8,12,13},{0,3,7},{9,10,14}};
+                constexpr int ranks[][5]={{1,2,0,6,0},{4,3,0,2,0},{1,0,3,0,5}};
+                int route=(host.team[i]-1)%3;
+                load.path=route;load.rank=4;load.crests=3;
+                std::copy_n(gear[route],3,load.item);
+                std::copy_n(ranks[route],5,load.talent);
+                host.peers[i].profileHero=host.team[i];
+            }
             if(high||mid){
                 int route=(start+i)%3;
                 constexpr int kits[][3]={{8,13,1},{12,3,7},{10,6,14}};
@@ -110,5 +125,5 @@ int main(int argc,char** argv){
             ++completed;assert(visited==(hunt==0?15:3));}
         std::cout<<"hunt="<<hunt<<" "<<n<<"p lead="<<start<<" phase="<<w.chapter<<" result="<<w.victory<<" s="<<int(w.seconds())<<" peak="<<peak<<" hp="<<int(w.hp)<<" breaks="<<w.breaks<<std::endl;
     }
-    if(mode=="base"||mid||high)assert(completed);
+    if(mode=="base"||mid||high||mode=="rosters")assert(completed);
 }

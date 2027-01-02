@@ -2479,6 +2479,44 @@ static void drawEnemyEntity(cairo_t* cr, const Enemy& e, float sx, float sy, flo
         case ET_HEAVY: drawEnemyHumanoid(cr, e, sx, sy, 1.0f, alpha, flash); break;
         default: drawEnemyHumanoid(cr, e, sx, sy, 1.0f, alpha, flash); break;
     }
+    if(e.alive&&!e.boss){
+        if(e.ward>0){
+            for(int sign:{-1,1}){
+                rect(cr,sx+sign*14-1,sy-21,2,11,0x86ebbf,.95f);
+                rect(cr,sx+sign*12-1,sy-10,2,3,0xcdfcdf,.96f);
+            }
+        }
+        if(e.stance==5){
+            for(auto& a:g.enemies)if(a.id==e.wardId&&a.alive){
+                for(int j=0;j<10;j++){
+                    float t=fmodf(1.05f-e.prep+j*.1f,1.f);
+                    rect(cr,sx+t*(a.x-e.x),sy-18+t*(a.y-e.y)-sinf(t*3.14159f)*10,3,2,0x8ffac5,.88f);
+                }
+            }
+        }else if(e.stance==1){
+            float x=sx+e.aimX-e.x,y=sy+e.aimY-e.y;
+            for(int k:{-1,1}){
+                float u=-e.dirY*12*k,v=e.dirX*12*k;
+                line(cr,sx+u,sy+v,x+u,y+v,0xff8f6c,1,.78f);
+                line(cr,x+u-e.dirX*12,y+v-e.dirY*12,x,y,0xffdf87,2,1);
+            }
+        }else if(e.stance>=3){
+            bool shield=e.guard>0;
+            float angle=atan2f(e.dirY,e.dirX),r=shield?63:49,arc=shield?1.31f:1.07f;
+            int color=shield?0xffc867:0xff7869;
+            for(int i=-12;i<=12;i++){
+                float a=angle+arc*i/12;
+                rect(cr,sx+roundf(r*cosf(a)),sy+roundf(r*sinf(a)),3,2,color,.85f);
+                if(shield)rect(cr,sx+roundf(18*cosf(a)),sy-13+roundf(15*sinf(a)),3,6,0xa3d8ef,.97f);
+            }
+            float t=1-e.prep/(shield?.92f:.47f);
+            line(cr,sx,sy,sx+r*e.dirX*t,sy+r*e.dirY*t,color,2,.86f);
+        }
+        if(e.stance&&e.stance!=2){
+            rect(cr,sx-10,sy-45,20,3,0x192330,1);
+            rect(cr,sx-10,sy-45,20*std::min(1.f,e.prep/.92f),2,0xffdc99,1);
+        }
+    }
     // 状态标识：灼烧火苗 / 眩晕星 / 标记
     if (e.alive && e.spawnT <= 0.0f) {
         if (e.burnT > 0.0f) {
@@ -8175,6 +8213,35 @@ static void draw_equip_screen(cairo_t* cr, double time) {
     draw_text(cr, u8"装备与天赋", 128, 36, 34.0f, 0xFFF2D8, 1.0f, 800, 0, -1, -1, true, 0.7f);
     draw_text(cr, u8"共享饰品三槽 · 永久天赋成长 · 点击饰品即可装备", 130, 78, 12.5f, 0xD8B070, 0.92f, 500);
     ui_menu_button(cr, 1024, 36, 134, 38, u8"返回", u8"", false, HA_EQUIP_BACK, 0, g.input.last==Device::Pad?"B":"Esc", 0xFFD890, true, (float)time);
+    bool pad=g.input.last==Device::Pad;
+    std::string learn=g.training?u8"查看饰品":u8"分配天赋   +"+std::to_string(g.save.unspent());
+    ui_menu_button(cr,718,36,275,38,learn.c_str(),"",false,HA_TRAIN,0,pad?"Y":key_name(K_S1).c_str(),0x84e8cf,true,time);
+    if(g.training){
+        draw_text(cr,u8"可用天赋点  "+std::to_string(g.save.unspent())+" / "+std::to_string(g.save.budget()),128,115,24,pixel::gold,1,800);
+        draw_text(cr,u8"初始 1 点，每过 3 章再得 1 点。讨伐每获 3 球另得 1 点，最多额外 4 点。",420,120,16,0xbbccdd,1,500);
+        for(int i=0;i<TAL_COUNT;i++){
+            auto& t=TALENTS[i];int lv=talent_lv(i);
+            float y=164+81*i;
+            bool focus=g.track==i,can=g.save.unspent()&&lv<t.maxLv;
+            ui_panel(cr,128,y,1030,70,.94f,focus?t.color:0x425269,6);
+            rect(cr,131,y+5,5,60,t.color,focus?1:.55f);
+            draw_text(cr,t.name,160,y+18,23,t.color,1,800);
+            draw_text(cr,t.perLv,316,y+23,17,0xe8e8dc,1,600);
+            for(int k=0;k<t.maxLv;k++){
+                int x=846+k*24;
+                rect(cr,x,y+29,19,12,k<lv?t.color:0x344257,1);
+                if(k<g.save.talentLv[i])rect(cr,x+7,y+32,5,5,0x142332,1);
+            }
+            draw_text(cr,std::to_string(lv)+"/"+std::to_string(t.maxLv),1010,y+23,17,t.color,1,700);
+            draw_text(cr,lv==t.maxLv?u8"满级":"+1",1090,y+22,18,can?pixel::gold:0x758394,1,800);
+            push_hit(128,y,1030,70,HA_INVEST,i);
+        }
+        draw_text(cr,u8"点击条目或按确认投入。带中心刻印的宝箱天赋永久保留。",130,607,16,0xc6d8e8,1,600);
+        draw_text(cr,u8"二级专精    曲以达交叉斩留一层风  ·  才盛杰满速标记  ·  李佳铮接刀强化并减冷却  ·  李鹏宇第三球穿透",130,652,15,0xe4cfaa,1,600);
+        draw_text(cr,u8"                   王鸣谦强化灼烧  ·  黄梓轩风刃减速杂兵  ·  樊宗希两击扫描  ·  李昀泽扩大溅射",130,678,15,0xe4cfaa,1,600);
+        ui_menu_button(cr,849,592,309,52,u8"收回已分配点数","",false,HA_INVEST,TAL_COUNT,pad?"X":"Backspace",0xe7bd89,true,time);
+        return;
+    }
     // 左：三个槽位
     draw_text(cr, u8"饰品槽位", 128, 106, 17.0f, 0xFFE2B0, 0.96f, 700);
     for (int i = 0; i < 3; i++) {
@@ -8582,6 +8649,10 @@ bool dump_shots(const char* dir) {
     }
     raid::close();
 #endif
+    g.state=GS_EQUIP;g.training=true;g.track=TAL_SKILL_DMG;
+    g.save.unlockedStage=TOWERS;g.save.trained[3]=3;g.save.trained[1]=2;
+    g.save.talentLv[0]=1;
+    shot("70_growth.png");
     printf("[shots] %d screenshots written to %s\n", count, d.c_str());
     return true;
 }

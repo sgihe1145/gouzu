@@ -62,7 +62,7 @@ void init_sequel_data();
 
 // ============================ 永久成长：饰品与天赋球 ============================
 // 存档的饰品位序固定。沿用四个原本没有获取途径的槽位。
-enum KeepsakeId { ACC_OWL = 4, ACC_PURE = 6, ACC_H145 = 11, ACC_EARPIECE = 1, ACC_BRACER = 3, ACC_EMBER = 5, ACC_BELL = 7, ACC_GUARD = 2, ACC_MIRROR = 12, ACC_THUNDER = 13, ACC_FEATHER = 15, ACC_SHEATH = 16 };
+enum KeepsakeId { ACC_WHISTLE=0, ACC_CRYSTAL=8, ACC_ICE=9, ACC_CREST=10, ACC_SCALE=14, ACC_OWL = 4, ACC_PURE = 6, ACC_H145 = 11, ACC_EARPIECE = 1, ACC_BRACER = 3, ACC_EMBER = 5, ACC_BELL = 7, ACC_GUARD = 2, ACC_MIRROR = 12, ACC_THUNDER = 13, ACC_FEATHER = 15, ACC_SHEATH = 16 };
 struct AccessoryDef {
     int id;
     const char* name;
@@ -361,6 +361,8 @@ enum FxKind {
     FXK_SIGIL        // 施法法阵（旋转光环 + 符文 + 光柱）
 };
 struct Enemy {
+    int stance=0,wardId=-1;
+    float prep=0,recover=0,ward=0,guard=0,dirX=0,dirY=0;
     int id = 0;
     EnemyType type = ET_DEADPOOL;
     std::string name;
@@ -532,6 +534,7 @@ struct Ghost {
 
 // ============================ 英雄状态 ============================
 struct HeroState {
+    float strikeT=0,crystalCd=0,returnCd=0,scaleCd=0,iceCd=0;
     float hp = 100;
     float shield = 0;
     float shieldT = 0;
@@ -576,7 +579,7 @@ enum HitAction {
     HA_PAUSE, HA_RETRY_BEAT, HA_CREDITS_BACK, HA_TOGGLE_BTN,
     HA_ROSTER_OPEN, HA_ROSTER_PICK, HA_ROSTER_CLOSE, HA_SUMMON_LIU,
     HA_COMBO_PICK, HA_COMBO_CANCEL, HA_INTERACT,
-    HA_MENU_EQUIP, HA_EQUIP_SLOT, HA_EQUIP_ITEM, HA_EQUIP_UNEQUIP, HA_EQUIP_CLOSE, HA_EQUIP_BACK,
+    HA_MENU_EQUIP, HA_TRAIN, HA_INVEST, HA_EQUIP_SLOT, HA_EQUIP_ITEM, HA_EQUIP_UNEQUIP, HA_EQUIP_CLOSE, HA_EQUIP_BACK,
     HA_CHEST_OPEN, HA_CHEST_TAKE, HA_CHEST_SLOT, HA_CG_NEXT, HA_NEXT_HERO, HA_TUTOR_SKIP, HA_BIND, HA_RAID, HA_UPDATE
 };
 struct UIHit {
@@ -597,6 +600,18 @@ struct SaveData {
     int equipSlots[3] = { -1, -1, -1 };
     uint32_t accOwned = 0;
     int orbs[HERO_COUNT]{},orbPath[HERO_COUNT]{},crests[HERO_COUNT]{};
+    int bestStage=0;
+    int trained[TAL_COUNT]{};
+    int budget()const{
+        int balls=0;
+        for(int n:orbs)balls+=std::clamp(n,0,12);
+        return std::min(15,1+std::clamp(std::max(bestStage,unlockedStage),0,42)/3+std::min(4,balls/3));
+    }
+    int unspent()const{
+        int left=budget();
+        for(int x:trained)left-=x;
+        return left;
+    }
     int talentLv[5] = { 0, 0, 0, 0, 0 };
     uint64_t claimedChests = 0;
     // 连续剧情：精确记录退出时所在的剧情节拍，继续游戏时无缝接上
@@ -646,6 +661,8 @@ struct Game {
     int helpFrom = 0;
     int chapterScroll = 0;
     int equipFrom = 0;          // 0 标题 / 1 暂停返回
+    bool training=false;
+    int track=0;
     int equipSlot = 0;          // 当前选择槽位 0..2
     int equipSel = 0;           // 当前键盘选中饰品
     int newKeepsake = -1;

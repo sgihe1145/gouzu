@@ -8,6 +8,7 @@ struct Actor {
     float hasteT=0,gravitySlowT=0,riposteT=0,playerAnimT=0;
     bool dodging=false,playerMoving=false;
     Game::StoryCombat story;
+    int rescues=0;
     Build build;
     void exchange(){
         using std::swap;
@@ -37,6 +38,18 @@ struct StorySession {
     }
 };
 static thread_local StorySession* live=nullptr;
+// A zone or projectile can connect long after its owner stopped being the target.
+struct SourceScope {
+    int previous;
+    explicit SourceScope(int hero):previous(live?live->current:-1){
+        if(!live||hero<0||!live->view->expanded)return;
+        for(int i=0;i<seats;++i)if(live->view->team[i]&&live->view->hero(i)==hero){
+            live->select(i);
+            break;
+        }
+    }
+    ~SourceScope(){if(live)live->select(previous);}
+};
 }
 template<class F>static void each_target(F visit){
     auto* s=raid::live;

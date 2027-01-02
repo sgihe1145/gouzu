@@ -135,6 +135,7 @@ void gamepad_button(int i,bool down){
         if(action>=0)field_action(action,false,true);
     }else if(i==0||i==10)g.keyPressed[K_CONFIRM]=true;
     else if(i==1)g.keyPressed[K_CANCEL]=true;
+    else if(i==3&&g.state==GS_EQUIP)g.keyPressed[K_S1]=true;
     else if(i==2&&g.state==GS_EQUIP)g.keyPressed[K_BACKSPACE]=true;
 }
 void mouse_button(int i,bool down,float x,float y){

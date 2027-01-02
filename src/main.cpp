@@ -518,11 +518,14 @@ static int run_uitest() {
         if (fx.kind == FXK_SLASH || fx.kind == FXK_WIND_SLASH || fx.kind == FXK_FIRE_SLASH || fx.kind == FXK_BEAM || fx.kind == FXK_PILLAR || fx.kind == FXK_LIGHTNING || fx.kind == FXK_SHARD_BURST) hasShape = true;
     }
     check("hud: click skill casts, cooldown & skill-shaped VFX (no sigil circle)", sk && g.heroes[H_LYZ].cd[0] > 14.0f && hasShape && !hasSigil);
-    g.heroes[H_LYZ].atkCd = 0.0f;
+    // A roster switch enters a short dodge. Wait for its attack lock to expire,
+    // then check the actual shot, not leftover enemy bullets or the previous skill.
+    for(int k=0;k<45&&g.dodging;k++)update_game(1.f/60);
+    g.heroes[H_LYZ].atkCd=0;g.fxs.clear();g.projs.clear();
     layout_hits_offscreen();
     bool ba = click_action(HA_BASIC, 0, true);
     bool hasImpact = false; for (auto& fx : g.fxs) if (fx.kind == FXK_IMPACT) hasImpact = true;
-    check("hud: click basic attack triggers cooldown/projectile & impact star", ba && (g.heroes[H_LYZ].atkCd > 0.0f || !g.projs.empty()) && hasImpact);
+    check("hud: click basic attack triggers cooldown/projectile & impact star", ba && g.heroes[H_LYZ].atkCd>0 && !g.projs.empty() && g.projs.back().hero==H_LYZ && hasImpact);
     // 连携攻击：瞬发单次换人（不套娃、不停帧、不慢放），双方进入 15 秒冷却
     g.heroes[H_LYZ].cd[1] = 0.0f; g.heroes[H_QYD].cd[1] = 0.0f; g.switchCd = 0.0f; g.slowmoT = 0.0f; layout_hits_offscreen();
     float clockCombo = g.stageClock;
@@ -697,6 +700,21 @@ static int run_uitest() {
     write_save(g.save);SaveData awardSave;load_save(awardSave);
     check("save: raid growth coexists with dialogue checkpoint",awardSave.orbs[H_LJZ]==11&&
           awardSave.crests[H_LJZ]==5&&awardSave.orbPath[H_LJZ]==2&&awardSave.resumeStage==ts&&awardSave.resumeBeat==tb);
+    g.state=GS_EQUIP;g.training=false;layout_hits_offscreen();
+    bool trainUI=click_action(HA_TRAIN,0);
+    layout_hits_offscreen();
+    trainUI=trainUI&&click_action(HA_INVEST,TAL_HP);
+    SaveData progress;load_save(progress);
+    check("training: click, save and keep checkpoint",trainUI&&progress.trained[TAL_HP]==1&&
+          progress.resumeBeat==tb&&progress.orbs[H_LJZ]==11);
+    g.save.unlockedStage=32;
+    for(int i=0;i<8;i++)trigger_action(HA_INVEST,TAL_HP);
+    int beforeRefund=g.save.unspent();grant_talent(TAL_HP);
+    bool refunded=g.save.unspent()==beforeRefund+1&&talent_lv(TAL_HP)==5;
+    float ratio=g.sharedHp/g.sharedMaxHp;
+    trigger_action(HA_INVEST,TAL_COUNT);
+    check("training: rank cap, chest refund and respec preserve HP fraction",refunded&&talent_lv(TAL_HP)==1&&
+        g.save.unspent()==g.save.budget()&&fabsf(g.sharedHp/g.sharedMaxHp-ratio)<.001f);
     std::remove(tmpSave.c_str()); setenv("GOUZU_SAVE", "/dev/null", 1);
     // 11. 触屏动态摇杆（右侧区域）
     touch_joystick_begin(220.0f, 500.0f); touch_joystick_update(282.0f, 500.0f);
@@ -1044,6 +1062,45 @@ static int run_uitest() {
         g.props.clear();g.enemies.clear();g.projs.clear();g.zones.clear();
         g.playerX=ARENA_X;g.playerY=206;g.switchCd=0;g.story={};
     };
+    {
+        prepareFight();
+        auto& rush=spawn_enemy(ET_MUTANT,500,206);rush.spawnT=0;
+        update_enemy(rush,.01f);float fixed=rush.aimX,life=g.sharedHp;
+        g.playerY+=80;
+        for(int k=0;k<65;k++)update_enemy(rush,1.f/60);
+        check("enemy: dodge committed rush laterally",rush.recover>0&&fabsf(fixed-rush.x)<.1f&&g.sharedHp==life);
+        prepareFight(TOWERS);
+        auto& tank=spawn_enemy(ET_HEAVY,568,206);tank.spawnT=0;
+        update_enemy(tank,.01f);
+        bool guarded=tank.guard>0;
+        damage_enemy(tank,10,false,0,0,0,false,g.active);
+        float front=tank.maxHp-tank.hp;
+        g.playerX=548;
+        damage_enemy(tank,10,false,0,0,0,false,g.active);
+        check("enemy: flank breaks shield and interrupts slam",guarded&&tank.maxHp-tank.hp>3*front&&tank.stunT>0&&!tank.guard);
+        auto& warder=spawn_enemy(ET_POISON,618,206);warder.spawnT=0;
+        update_enemy(warder,.01f);
+        bool linking=warder.stance==5;
+        damage_enemy(warder,3,false,0,0,0,false,g.active);
+        check("enemy: interrupt ally ward",linking&&warder.stunT>0&&warder.stance==0);
+        prepareFight(TOWERS);
+        auto& captain=spawn_enemy(ET_REDSCARF,566,206,1);captain.spawnT=0;
+        update_enemy(captain,.01f);update_enemy(captain,.5f);
+        check("enemy: late second slash keeps initial facing",captain.stance==6&&captain.dirX>.95f);
+        prepareFight();g.active=H_QYD;
+        g.save.trained[TAL_DODGE_IFRAME]=2;g.save.equipSlots[0]=ACC_WHISTLE;
+        do_dodge();take_damage(12,g.playerX);
+        bool primed=g.story.echoT>0&&cur_hero().strikeT>0;
+        g.dodging=false;g.dodgeIFrames=0;cur_hero().atkCd=0;basic_attack();
+        check("growth: dodge counter consumed exactly once",primed&&g.story.echoT==0&&cur_hero().strikeT==0&&!g.projs.empty());
+        g.save.equipSlots[0]=ACC_ICE;g.sharedHp=g.sharedMaxHp*.34f;
+        life=g.sharedHp;take_damage(5,500,true);
+        check("gear: low HP shield absorbs and starts lockout",life==g.sharedHp&&cur_hero().iceCd>29);
+        prepareFight();g.active=H_LPY;g.save.equipSlots[0]=ACC_CRYSTAL;cur_hero().cd[0]=5;
+        auto& dummy=spawn_enemy(ET_HEAVY,634,206);dummy.spawnT=0;
+        for(int j=0;j<5;j++)damage_enemy(dummy,3,true,0,0,0,false,g.active);
+        check("gear: burst of crits refunds U only once",fabsf(cur_hero().cd[0]-4.2f)<.001f);
+    }
     prepareFight();spawn_boss_phase(BOSS_REN_1);
     {
         auto& e=g.enemies.front();e.spawnT=0;g.texts.clear();

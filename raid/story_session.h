@@ -55,10 +55,12 @@ static void relayStrike(World& w,Enemy& e,int i){
         for(int j:{w.starter,i}){
             auto& h=g.heroes[w.hero(j)];
             const auto& build=w.builds[j];
-            h.cd[1]=h.cdMax[1]=COMBO_CD-(build.path==2&&build.rank?1.8f+.32f*build.rank:0);
+            live->select(j);
+            h.cd[1]=h.cdMax[1]=std::max(8.f,chain_cooldown()-(build.path==2&&build.rank?1.8f+.32f*build.rank:0));
             h.invuln=std::max(h.invuln,.45f);
         }
     }
+    live->select(i);
     g.castingSkill=w.detailed;
     combo_execute_edge(w.hero(w.starter),w.hero(i),w.detailed?1:0);
     g.castingSkill=false;
@@ -253,9 +255,17 @@ static void stepCampaign(StoryPtr& ptr,World& w,const Orders& in){
     for(int i=0;i<seats;i++)if(w.team[i]&&!w.alive(i)){
         auto& p=w.player[i];bool aid=false;
         for(int j=0;j<seats;j++)if(w.alive(j)&&distance(p.p,w.player[j].p)<39)aid=true;
-        p.revive=std::clamp(p.revive+(aid?dt:-2*dt),0.f,1.5f);
+        auto& n=s.actors[i].rescues;
+        float effort=w.expanded&&w.size>=3?std::min(3,n)*.22f:0.f;
+        // A player hit during a rescue loses contact until they recover.
+        if(w.tier>=2&&w.size>=3&&aid){
+            aid=false;
+            for(int j=0;j<seats;j++)if(w.alive(j)&&g.heroes[w.hero(j)].hitFlash<=0&&
+                distance(p.p,w.player[j].p)<39)aid=true;
+        }
+        p.revive=std::clamp(p.revive+(aid?dt/(1+effort):-2*dt),0.f,1.5f);
         if(p.revive>=1.5f){
-            s.select(i);g.sharedHp=p.hp=58-6*w.size;g.hurtInvuln=1.6f;
+            s.select(i);g.sharedHp=p.hp=58-6*w.size-10*effort;++n;g.hurtInvuln=1.6f;
             p.revive=0;sync_shared_hp();s.select(-1);
         }
     }

@@ -6,10 +6,12 @@
 #include <cstring>
 int main(int argc,char** argv){
     setenv("GOUZU_SAVE","/dev/null",1);
-    bool quick=false,retry=false;
+    bool quick=false,retry=false;int route=0;
     for(int i=1;i<argc;++i){
         if(!strcmp(argv[i],"--quick-only"))quick=true;
         else if(!strcmp(argv[i],"--retry"))retry=true;
+        else if(!strcmp(argv[i],"--skill"))route=1;
+        else if(!strcmp(argv[i],"--guard"))route=2;
         else return 2;
     }
     int failed=0;
@@ -22,6 +24,21 @@ int main(int argc,char** argv){
         g.quickBot=quick;
         g.testMode=false;
         for(auto& st:STAGES){
+            if(route){
+                int skill[]={TAL_SKILL_DMG,TAL_DODGE_IFRAME,TAL_QTE_WINDOW,TAL_HP,TAL_DODGE_CD};
+                int guard[]={TAL_HP,TAL_DODGE_CD,TAL_DODGE_IFRAME,TAL_QTE_WINDOW,TAL_SKILL_DMG};
+                for(int i=0;i<TAL_COUNT;i++){
+                    int id=route==1?skill[i]:guard[i];
+                    g.save.trained[id]+=std::min(g.save.unspent(),TALENTS[id].maxLv-talent_lv(id));
+                }
+                int attack[]={8,12,13,1,0,4,3};
+                int support[]={9,14,10,7,6,2,0};
+                int slot=0;
+                for(int i=0;i<7&&slot<3;i++){
+                    int id=route==1?attack[i]:support[i];
+                    if(accessory_owned(id))equip_accessory_slot(slot++,id);
+                }
+            }
             start_stage(st.id,false,0);
             int frame=0;
             while(g.state!=GS_GAMEOVER && g.state!=GS_CLEAR && frame<60*60*14){

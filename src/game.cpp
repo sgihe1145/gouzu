@@ -48,15 +48,19 @@ static bool wearing(KeepsakeId id) {
 float equip_atk_mul() { float v = 0.0f; for (int i = 0; i < 3; i++) { int id = g.save.equipSlots[i]; if (id >= 0 && id < ACC_COUNT) v += ACCESSORIES[id].atk; } return 1.0f + v; }
 float equip_hp_mul()  { float v = 0.0f; for (int i = 0; i < 3; i++) { int id = g.save.equipSlots[i]; if (id >= 0 && id < ACC_COUNT) v += ACCESSORIES[id].hp; } return 1.0f + v; }
 float equip_speed_mul(){ float v = 0.0f; for (int i = 0; i < 3; i++) { int id = g.save.equipSlots[i]; if (id >= 0 && id < ACC_COUNT) v += ACCESSORIES[id].speed; } return 1.0f + v; }
-int talent_lv(int id) { if (id < 0 || id >= TAL_COUNT) return 0; return std::max(0, std::min(TALENTS[id].maxLv, g.save.talentLv[id])); }
-float talent_skill_mul() { return 1.0f + 0.03f * (float)talent_lv(TAL_SKILL_DMG); }
-float talent_hp_mul() { return 1.0f + 0.025f * (float)talent_lv(TAL_HP); }
-float stamina_rate() { return 24.f + 1.2f*talent_lv(TAL_DODGE_CD); }
+int talent_lv(int id) { if (id < 0 || id >= TAL_COUNT) return 0; return std::max(0, std::min(TALENTS[id].maxLv, g.save.talentLv[id]+g.save.trained[id])); }
+float talent_skill_mul() { return 1.0f + 0.06f * (float)talent_lv(TAL_SKILL_DMG); }
+float talent_hp_mul() { return 1.0f + 0.04f * (float)talent_lv(TAL_HP); }
+float stamina_rate() { return 24.f + 2.4f*talent_lv(TAL_DODGE_CD); }
 float talent_dodge_iframe() { return 0.02f * (float)talent_lv(TAL_DODGE_IFRAME); }
 float talent_qte_window() { return 0.04f * (float)talent_lv(TAL_QTE_WINDOW); }
 bool accessory_owned(int id) { return id >= 0 && id < ACC_COUNT && (g.save.accOwned & (1u << id)) != 0; }
 void grant_accessory(int id) { if (id >= 0 && id < ACC_COUNT) g.save.accOwned |= (1u << id); }
-void grant_talent(int id) { if (id >= 0 && id < TAL_COUNT) g.save.talentLv[id] = std::min(TALENTS[id].maxLv, g.save.talentLv[id] + 1); }
+void grant_talent(int id) { if (id >= 0 && id < TAL_COUNT) {
+    auto& s=g.save;
+    s.talentLv[id]=std::min(TALENTS[id].maxLv,s.talentLv[id]+1);
+    s.trained[id]=std::min(s.trained[id],TALENTS[id].maxLv-s.talentLv[id]);
+} }
 int get_equipped_accessory(int slot) { if (slot < 0 || slot >= 3) return -1; return g.save.equipSlots[slot]; }
 int get_owned_accessories(int* out, int maxN) {
     int n = 0;
@@ -479,6 +483,7 @@ void load_save(SaveData& s) {
         else if (k == "resumeBeat") s.resumeBeat = std::max(0, iv);
         else if (k == "resumeDlgLine") s.resumeDlgLine = std::max(0, iv);
         else if (k == "hasResume") s.hasResume = iv != 0;
+        else if(k=="bestStage")s.bestStage=std::clamp(iv,0,stage_cap());
         else if (k == "accOwned") s.accOwned = (uint32_t)strtoul(v.c_str(), nullptr, 10);
         else if (k == "claimedChests") s.claimedChests = strtoull(v.c_str(), nullptr, 10);
         else if (k == "equip0") s.equipSlots[0] = iv;
@@ -488,6 +493,7 @@ void load_save(SaveData& s) {
             int id=k[4]-'0';unsigned bits=unsigned(std::max(0,iv));
             s.orbs[id]=bits&65535;s.orbPath[id]=std::min(2,int(bits>>16&3));s.crests[id]=bits>>18&7;
         }
+        else if(k.size()==6&&k.rfind("train",0)==0&&k[5]>='0'&&k[5]<'0'+TAL_COUNT)s.trained[k[5]-'0']=iv;
         else if (k.rfind("talent", 0) == 0) { int ti = atoi(k.c_str() + 6); if (ti >= 0 && ti < TAL_COUNT) s.talentLv[ti] = std::max(0, std::min(TALENTS[ti].maxLv, iv)); }
     }
     // 兼容旧版（只有第一部）：通关第一部的老存档自动接续神犬之渊，不丢失已解锁李昀泽
@@ -510,6 +516,12 @@ void load_save(SaveData& s) {
         s.resumeStage = shift(s.resumeStage);
     }
     for (int i = 0; i < 3; i++) if (s.equipSlots[i] < 0 || s.equipSlots[i] >= ACC_COUNT) s.equipSlots[i] = -1;
+    s.bestStage=std::max(s.bestStage,s.unlockedStage);
+    int left=s.budget();
+    for(int i=0;i<TAL_COUNT;i++){
+        s.trained[i]=std::clamp(s.trained[i],0,std::min(left,TALENTS[i].maxLv-s.talentLv[i]));
+        left-=s.trained[i];
+    }
     // v6 splits the auction and the atrium. Never replay fights or move chest bits.
     if (fileVer > 0 && fileVer < 6 && s.hasResume) {
         const int st=s.resumeStage;
@@ -549,6 +561,8 @@ void write_save(const SaveData& s) {
         << "accOwned=" << (unsigned long)s.accOwned << "\n" << "claimedChests=" << (unsigned long long)s.claimedChests << "\n"
         << "equip0=" << s.equipSlots[0] << "\n" << "equip1=" << s.equipSlots[1] << "\n" << "equip2=" << s.equipSlots[2] << "\n";
     for(int j=0;j<HERO_COUNT;j++)out<<"hunt"<<j<<"="<<(s.orbs[j]|(s.orbPath[j]<<16)|(s.crests[j]<<18))<<"\n";
+    out<<"bestStage="<<std::max(s.bestStage,s.unlockedStage)<<"\n";
+    for(int i=0;i<TAL_COUNT;i++)out<<"train"<<i<<"="<<s.trained[i]<<"\n";
     for (int i = 0; i < TAL_COUNT; i++) out << "talent" << i << "=" << s.talentLv[i] << "\n";
     out<<"controller=";
     for(int id:s.controls.buttons)out<<id<<" ";
@@ -1051,12 +1065,13 @@ void trigger_action(HitAction a, int arg) {
     if (a == HA_MENU_START || a == HA_MENU_CONTINUE || a == HA_MENU_CHAPTERS || a == HA_MENU_HELP || a == HA_CHAPTER ||
         a == HA_BACK_TITLE || a == HA_RESUME || a == HA_RESTART_BEAT || a == HA_RETRY_BEAT || a == HA_CONTINUE || a == HA_PAUSE ||
         a == HA_ROSTER_OPEN || a == HA_ROSTER_CLOSE || a == HA_COMBO_PICK || a == HA_COMBO_CANCEL ||
-        a == HA_MENU_EQUIP || a == HA_EQUIP_SLOT || a == HA_EQUIP_ITEM || a == HA_EQUIP_UNEQUIP || a == HA_EQUIP_CLOSE || a == HA_EQUIP_BACK ||
+        a == HA_MENU_EQUIP || a==HA_TRAIN || a==HA_INVEST || a == HA_EQUIP_SLOT || a == HA_EQUIP_ITEM || a == HA_EQUIP_UNEQUIP || a == HA_EQUIP_CLOSE || a == HA_EQUIP_BACK ||
         a == HA_CHEST_OPEN || a == HA_CHEST_TAKE || a == HA_CHEST_SLOT || a == HA_CG_NEXT) audio_sfx(SFX_UI);
     switch (a) {
         case HA_MENU_START:
             if (g.state == GS_TITLE) {
                 // 从头开始一段完整故事：清空当前续玩点，保留已解锁的隐藏角色
+                g.save.bestStage=std::max(g.save.bestStage,g.save.unlockedStage);
                 g.save.unlockedStage = 0; g.save.cleared = false;
                 g.save.hasResume = false; g.save.resumeStage = 0; g.save.resumeBeat = 0; g.save.resumeDlgLine = 0;
                 write_save(g.save);
@@ -1091,7 +1106,7 @@ void trigger_action(HitAction a, int arg) {
             if (g.state == GS_TITLE || g.state == GS_PAUSE) {
                 g.equipFrom = (g.state == GS_PAUSE) ? 1 : 0;
                 g.equipSlot = 0; g.equipSel = 0; g.equipMsg = u8"选择槽位，再选择一件已拥有的饰品。"; g.equipMsgT = 2.0f;
-                g.state = GS_EQUIP; g.rosterOpen = false;
+                g.training=false; g.state = GS_EQUIP; g.rosterOpen = false;
             }
             break;
         case HA_MENU_HELP:
@@ -1139,6 +1154,20 @@ void trigger_action(HitAction a, int arg) {
             if (g.state == GS_CHEST && g.chestOpened == 1 && g.chestRewardKind == 0 && g.chestRewardId >= 0) {
                 equip_accessory_slot(arg, g.chestRewardId); g.chestEquippedSlot = arg;
                 g.equipMsg = std::string(u8"已装备至槽位 ") + std::to_string(arg + 1); g.equipMsgT = 2.0f;
+            }
+            break;
+        case HA_TRAIN:
+            if(g.state==GS_EQUIP)g.training=!g.training;
+            break;
+        case HA_INVEST:
+            if(g.state==GS_EQUIP && g.training){
+                if(arg==TAL_COUNT)for(int& rank:g.save.trained)rank=0;
+                else if(arg>=0&&arg<TAL_COUNT){
+                    g.track=arg;
+                    if(g.save.unspent()>0&&talent_lv(arg)<TALENTS[arg].maxLv)++g.save.trained[arg];
+                }
+                refresh_stage_stats(true);
+                write_save(g.save);
             }
             break;
         case HA_EQUIP_SLOT:
@@ -1257,6 +1286,15 @@ void update_menu(float dt) {
             if (g.chestOpened == 0) trigger_action(HA_CHEST_OPEN); else trigger_action(HA_CHEST_TAKE);
         }
     } else if (g.state == GS_EQUIP) {
+        if(g.keyPressed[K_S1]){trigger_action(HA_TRAIN);return;}
+        if(g.training){
+            if(g.keyPressed[K_UP])g.track=(g.track+TAL_COUNT-1)%TAL_COUNT;
+            if(g.keyPressed[K_DOWN])g.track=(g.track+1)%TAL_COUNT;
+            if(g.keyPressed[K_CONFIRM])trigger_action(HA_INVEST,g.track);
+            if(g.keyPressed[K_BACKSPACE])trigger_action(HA_INVEST,TAL_COUNT);
+            if(g.keyPressed[K_CANCEL])trigger_action(HA_TRAIN);
+            return;
+        }
         if (g.keyPressed[K_LEFT]) { g.equipSlot = (g.equipSlot + 2) % 3; trigger_action(HA_EQUIP_SLOT, g.equipSlot); }
         if (g.keyPressed[K_RIGHT]) { g.equipSlot = (g.equipSlot + 1) % 3; trigger_action(HA_EQUIP_SLOT, g.equipSlot); }
         int owned[ACC_COUNT]; int n = get_owned_accessories(owned, ACC_COUNT);
@@ -1296,8 +1334,8 @@ void open_chest_now() {
     } else {
         if (arg < 0 || arg >= TAL_COUNT) arg = TAL_DODGE_CD;
         // 已满级时自动改发尚未满级的天赋球，避免浪费宝箱
-        if (talent_lv(arg) >= TALENTS[arg].maxLv) {
-            for (int i = 0; i < TAL_COUNT; i++) if (talent_lv(i) < TALENTS[i].maxLv) { arg = i; break; }
+        if (g.save.talentLv[arg] >= TALENTS[arg].maxLv) {
+            for (int i = 0; i < TAL_COUNT; i++) if (g.save.talentLv[i] < TALENTS[i].maxLv) { arg = i; break; }
         }
         grant_talent(arg);
         g.chestRewardKind = 1; g.chestRewardId = arg;
@@ -1338,6 +1376,32 @@ static void fx_sigil_fx(float x, float y, float radius, int c1, int c2, float li
 static bool g_fx_deathGuard = false;
 static void apply_damage(Enemy& e, float dmg, bool crit, int color, bool big, bool ignoreDefense, int sourceHero, float knockX, float knockY, bool silent) {
     if (!e.alive || e.spawnT > 0.35f) return;
+#ifdef GOUZU_RAID
+    raid::SourceScope owner(sourceHero);
+#endif
+    if(sourceHero>=0 && sourceHero<HERO_COUNT && !silent){
+        auto& striker=g.heroes[sourceHero];
+        if(crit&&wearing(ACC_CRYSTAL)&&striker.crystalCd<=0){
+            striker.crystalCd=2;
+            striker.cd[0]=std::max(0.f,striker.cd[0]-.8f);
+            if(wearing(ACC_MIRROR))e.markT=std::max(e.markT,1.1f);
+        }
+        if(!e.boss){
+            if(e.stance==5){
+                e.stance=0;e.stunT=.55f;e.recover=2.7f;
+                fx_ring(e.x,e.y,.24f,0x83ffcf,26,0,0);
+            }
+            if(e.guard>0){
+                bool flank=(g.playerX-e.x)*e.dirX+(g.playerY-e.y)*e.dirY<0;
+                if(flank||g.castingSkill||big||crit||ignoreDefense){
+                    e.guard=0;e.stance=0;e.recover=1.3f;e.stunT=.75f;
+                    fx_ring(e.x,e.y,.24f,0xffca76,33,0,0);
+                    dmg*=1.2f;
+                }else dmg*=.45f;
+            }
+            if(e.ward>0)dmg*=.72f;
+        }
+    }
     if(e.scanT>0 && !silent && sourceHero>=0 && sourceHero!=H_FZX){
         dmg*=1.18f;
         if(e.scanT>1.6f)fx_ring(e.x,e.y,.16f,0x76eeff,22,0,8);
@@ -1519,6 +1583,7 @@ static bool roll_crit(int hero) {
     float c = 0.11f;
     if (hero == H_CSJ) c = 0.2f;
     if (hero == H_FZX && g.overclockT > 0) c = 0.18f;
+    if(wearing(ACC_CRYSTAL))c+=.09f;
     return frand() < c;
 }
 static void aim_dir(float& dx, float& dy) {
@@ -1658,6 +1723,8 @@ void take_damage(float dmg, float srcX, bool ignoreIframe) {
     (void)srcX;
     if (g.state != GS_PLAY || g.sharedHp <= 0.0f) return;
     HeroState& h = cur_hero();
+    if(!ignoreIframe&&g.dodging&&g.dodgeIFrames>0&&talent_lv(TAL_DODGE_IFRAME)>=2)
+        g.story.echoT=std::max(g.story.echoT,1.8f);
     if (!ignoreIframe && (g.dodgeIFrames > 0.0f || g.hurtInvuln > 0.0f || h.invuln > 0.0f)) return;
     float d = dmg * ENEMY_DMG_MUL * (1.0f - HEROES[g.active].defense);
 #ifdef GOUZU_RAID
@@ -1690,6 +1757,16 @@ void take_damage(float dmg, float srcX, bool ignoreIframe) {
                 g.shake = std::max(g.shake, 0.45f);
             }
         }
+    }
+    if(d>=8&&wearing(ACC_SCALE)&&h.scaleCd<=0){
+        h.scaleCd=7;d*=.55f;
+        g.riposteT=1.75f;
+        fx_ring(g.playerX,g.playerY,.29f,0xb5a3f4,34,0,8);
+    }
+    if(d>0&&wearing(ACC_ICE)&&h.iceCd<=0&&g.sharedHp-d<g.sharedMaxHp*.35f){
+        h.iceCd=30;h.shield=std::max(h.shield,g.sharedMaxHp*.13f);
+        h.shieldT=std::max(h.shieldT,4.f);
+        fx_ring(g.playerX,g.playerY,.4f,0x9eeaff,42,0,8);
     }
     if (h.shield > 0.0f) {
         float s = std::min(h.shield, d); h.shield -= s; d -= s;
@@ -1751,10 +1828,13 @@ static void melee_swing(float range, float dmg, int color, float knock, bool bur
         float dot = d > 0.001f ? (ex * dx + ey * dy) / d : 1.0f;
         if (dot < -0.22f && d > range * 0.62f) continue;
         bool crit = roll_crit(hero);
+        bool expert=talent_lv(TAL_SKILL_DMG)>=2;
+        if(expert && hero==H_CSJ && g.haste==3 && !hitAny)e.markT=std::max(e.markT,1.15f);
+        if(expert && hero==H_QYD && range>=90 && !hitAny)g.story.wind=1;
         apply_damage(e, dmg, crit, color, false, false, hero, dx * knock, dy * knock * 0.55f, false);
         if(hero==H_QYD && !hitAny && range<90)g.story.wind=std::min(2,g.story.wind+1);
         if (hero == H_LJZ && e.alive && g.timeZeroT > 0 && e.timeCuts < 3) ++e.timeCuts;
-        if (burn) ignite_enemy(e, 2.0f, 4.0f);
+        if (burn) ignite_enemy(e, expert?3.f:2.f,expert?6.f:4.f);
         hitAny = true;
     }
     if (hitAny && hero == H_CSJ) {
@@ -1790,7 +1870,9 @@ void basic_attack() {
     if (h.hp <= 0.0f || h.atkCd > 0.0f) return;
     int id = g.active;
     if (g.dodging && g.dodgeT > 0.08f) return;
-    float mult = 1.0f;
+    bool expert=talent_lv(TAL_SKILL_DMG)>=2;
+    float mult = h.strikeT>0?(wearing(ACC_BRACER)?1.55f:1.35f):1.f;
+    h.strikeT=0;
     float interval = HEROES[id].atkInterval;
     if(id==H_LJZ && g.stageIdx>=ALLEY && g.timeZeroT>0)interval*=.76f;
     if (id == H_FZX && g.overclockT > 0.0f) interval *= 0.78f;
@@ -1847,6 +1929,10 @@ void basic_attack() {
             bool follow=g.story.catchT>0;
             g.story.catchT=0;
             if(follow){
+                if(expert){
+                    h.cd[0]=std::max(0.f,h.cd[0]-1.2f);
+                    mult*=1.22f;
+                }
                 float x,y;aim_dir(x,y);
                 add_ghost(g.playerX,g.playerY,id,.32f,.9f,g.playerFacing);
                 fx_beam(g.playerX,g.playerY-14,g.playerX+x*143,g.playerY+y*143-14,.21f,0xcaffff,5,0);
@@ -1861,13 +1947,13 @@ void basic_attack() {
         case H_LPY:{
             bool air=g.stageIdx>=ALLEY && g.story.pureT>0;
             bool bank=h.comboStep%3==0;
-            shoot_basic(PK_BASKETBALL,air?620:440,HEROES[id].atkDmg*(bank?1.32f:1.f),
-                air?13:9,air?2:0,air?0xcaffff:bank?0xffd36b:0xc08aff,air?2:0,0,0,3,1.5f);
+            shoot_basic(PK_BASKETBALL,air?620:440,HEROES[id].atkDmg*mult*(bank?(expert?1.57f:1.32f):1.f),
+                air?13:9,air?2:bank&&expert?1:0,air?0xcaffff:bank?0xffd36b:0xc08aff,air?2:0,0,0,3,1.5f);
             break;
         }
-        case H_HZX: shoot_basic(PK_WIND_BLADE, 430.0f, HEROES[id].atkDmg, 8.0f, 2, 0x8FF0E4, 2.4f, 0.0f, 0.0f, 0, 1.3f); break;
-        case H_FZX: shoot_basic(PK_DATA_BOLT, 540.0f, HEROES[id].atkDmg * (g.overclockT > 0 ? .81f : 1.0f), 6.0f, 1, 0x6FE8FF, 2.0f, 0.0f, 0.0f, 0, 1.15f); break;
-        case H_LYZ: shoot_basic(PK_EMBER, 400.0f, HEROES[id].atkDmg, 8.0f, 0, 0xFF9A5A, 0.8f, 38.0f, 9.0f, 0, 1.35f); break;
+        case H_HZX: shoot_basic(PK_WIND_BLADE, 430.0f, HEROES[id].atkDmg*mult, 8.0f, 2, 0x8FF0E4, 2.4f, 0.0f, 0.0f, 0, 1.3f); break;
+        case H_FZX: shoot_basic(PK_DATA_BOLT, 540.0f, HEROES[id].atkDmg * mult * (g.overclockT > 0 ? .81f : 1.0f), 6.0f, 1, 0x6FE8FF, 2.0f, 0.0f, 0.0f, 0, 1.15f); break;
+        case H_LYZ: shoot_basic(PK_EMBER, 400.0f, HEROES[id].atkDmg*mult*.71f, 8.0f, 0, 0xFF9A5A, 0.8f, expert?55.f:38.0f, 9.f*mult, 0, 1.35f); break;
         default: melee_swing(64.0f, 10.0f, 0xFFFFFF, 50.0f, false, id); break;
     }
 }
@@ -1881,6 +1967,7 @@ void do_dodge() {
     if (len < 0.15f) { ix = (float)(-g.playerFacing); iy = 0.0f; len = 1.0f; }
     ix /= len; iy /= len;
     g.dodging = true; g.dodgeT = 0.2f; g.stamina-=DODGE_COST; g.dodgeIFrames = 0.34f + talent_dodge_iframe(); audio_sfx(SFX_DODGE);
+    if(wearing(ACC_WHISTLE))cur_hero().strikeT=1.4f;
     g.dodgeVX = ix * 600.0f; g.dodgeVY = iy * 600.0f * 0.72f;
     if (fabsf(ix) > 0.2f) g.playerFacing = ix >= 0 ? 1 : -1;
     g.pressFx[4] = 1.0f; g.tutDodged = true;
@@ -1932,6 +2019,10 @@ static void fx_sigil_fx(float x, float y, float radius, int c1, int c2, float li
 // 序章（曲以达+李昀泽）：曲以达→李昀泽→曲以达；主线七人：曲以达→才盛杰→李佳铮→李鹏宇→黄梓轩→王明谦→樊宗希；
 // 通关八人：曲以达→李昀泽→才盛杰→李佳铮→李鹏宇→黄梓轩→王明谦→樊宗希。
 static const float COMBO_CD = 15.0f;
+static float chain_cooldown(){
+    if(wearing(ACC_CREST))g.stamina=std::min(MAX_STAMINA,g.stamina+(wearing(ACC_BELL)?30.f:18.f));
+    return COMBO_CD*(1-.06f*talent_lv(TAL_QTE_WINDOW));
+}
 static const float COMBO_ANIM_DUR = 0.20f; // 连携演出定格时间：0.2 秒
 static const int COMBO_NEXT[HERO_COUNT][2] = {
     { H_CSJ, H_LYZ },   // 曲以达：才盛杰（双刃疾影）/ 李昀泽（最后的嘱托）
@@ -2277,7 +2368,7 @@ static int combo_pick_partner(int from) {
 // 固定搭档不在场（或不可用）时的单人连携：只释放自身连携技，不换人、不套娃，仍进入 15 秒冷却
 static void combo_solo_release(int hero) {
     HeroState& h = g.heroes[hero];
-    h.cd[1] = COMBO_CD; h.cdMax[1] = COMBO_CD;
+    h.cd[1]=h.cdMax[1]=chain_cooldown();
     g.pressFx[2] = 1.0f; g.tutCombo = true; audio_sfx(SFX_SKILL);
     float dx, dy; aim_dir(dx, dy); float ang = atan2f(dy, dx);
     Enemy* t = nearest_enemy(g.playerX, g.playerY, 900.0f);
@@ -2323,7 +2414,7 @@ static void start_combo_chain() {
     g.comboHandoffX = g.playerX; g.comboHandoffY = g.playerY; g.comboHandoffDir = g.playerFacing;
     g.comboHandoffDur = 0.30f; g.comboHandoffT = g.comboHandoffDur;
     g.slowmoT = 0.0f; // 连携不继承也不延长完美闪避慢放，只保留 0.3 秒接力定格
-    h.cd[1] = COMBO_CD; h.cdMax[1] = COMBO_CD;
+    h.cd[1]=h.cdMax[1]=chain_cooldown();
     g.pressFx[2] = 1.0f; g.tutCombo = true; audio_sfx(SFX_SKILL);
     float dx, dy; aim_dir(dx, dy); float ang = atan2f(dy, dx);
     FxKind sk = (starter == H_WMQ) ? FXK_FIRE_SLASH : ((starter == H_QYD || starter == H_HZX) ? FXK_WIND_SLASH : FXK_SLASH);
@@ -2344,7 +2435,7 @@ static void start_combo_chain() {
     g.comboChain.clear(); g.comboChain.push_back(starter); g.comboChain.push_back(partner);
     for (int i = 0; i < HERO_COUNT; i++) g.comboUsed[i] = false;
     g.comboUsed[starter] = true; g.comboUsed[partner] = true;
-    g.heroes[partner].cd[1] = COMBO_CD; g.heroes[partner].cdMax[1] = COMBO_CD;
+    g.heroes[partner].cd[1]=g.heroes[partner].cdMax[1]=h.cd[1];
     bool prevCast = g.castingSkill; g.castingSkill = true;
     combo_execute_edge(starter, partner, 1);
     g.castingSkill = prevCast;
@@ -2914,7 +3005,8 @@ void cast_skill(int slot) {
         if(slot==2)g.tutUltimate=true;
         audio_sfx(SFX_SKILL);
         h.cd[slot] = HEROES[g.active].skills[slot].cd;
-        h.cdMax[slot] = HEROES[g.active].skills[slot].cd;
+        if(slot==0)h.cd[slot]*=1-.02f*talent_lv(TAL_SKILL_DMG);
+        h.cdMax[slot] = h.cd[slot];
         h.comboStep = 0;
         g.pressFx[1 + slot] = 1.0f;
         g.castFxT = 0.42f + slot * 0.05f; g.castFxHero = g.active; g.castFxSlot = slot;
@@ -3131,11 +3223,16 @@ void update_projectiles(float dt) {
                 if (dist2(p.x, p.y, e.x, e.y) > p.radius + e.radius + 2.0f) continue;
                 float len = std::max(1.0f, sqrtf(p.vx * p.vx + p.vy * p.vy));
                 float kx = p.vx / len * (p.kind == PK_BLOOD_BLADE ? 35.0f : 85.0f), ky = p.vy / len * (p.kind == PK_BLOOD_BLADE ? 18.0f : 45.0f);
+#ifdef GOUZU_RAID
+                raid::SourceScope source(p.hero);
+#endif
+                bool expert=talent_lv(TAL_SKILL_DMG)>=2;
+                if(expert&&p.hero==H_HZX&&p.kind==PK_WIND_BLADE&&!e.boss)e.slowT=std::max(e.slowT,.66f);
                 bool crit = roll_crit(p.hero);
                 apply_damage(e, p.dmg, crit, p.color, p.explodeR > 0.0f || p.kind == PK_BASKETBALL, false, p.hero, kx, ky, false);
                 if(p.hero==H_FZX && e.alive && e.scanT<=0){
                     e.packetT=1.6f;
-                    if(++e.packets>=3){
+                    if(++e.packets>=(expert?2:3)){
                         e.packets=0;e.scanT=2.8f;
                         if(!e.boss){
                             e.slowT=std::max(e.slowT,.75f);
@@ -3197,10 +3294,17 @@ void update_projectiles(float dt) {
                 }
                 if (dist2(p.x, p.y, g.playerX, g.playerY) < p.radius + 10.0f) {
                     if (g.dodgeIFrames > 0.0f || cur_hero().invuln > 0.0f) {
+                        if(g.dodging&&talent_lv(TAL_DODGE_IFRAME)>=2)g.story.echoT=std::max(g.story.echoT,1.8f);
 #ifdef GOUZU_RAID
                         if(raid::live&&g.dodging&&g.dodgeT>.04f){
                             auto& me=raid::live->view->player[raid::live->current];
-                            if(me.perfect<=0){me.perfect=.44f;g.stamina=std::min(MAX_STAMINA,g.stamina+15);}
+                            if(me.perfect<=0){
+                                me.perfect=.44f;
+                                if(cur_hero().returnCd<=0){
+                                    cur_hero().returnCd=1.4f;
+                                    g.stamina=std::min(MAX_STAMINA,g.stamina+12);
+                                }
+                            }
                         }
 #endif
                         return;
@@ -3504,6 +3608,7 @@ static void enemy_melee_ai(Enemy& e, float edt, float d, float dx, float dy, flo
         }
     }
 }
+#include "squad_ai.h"
 void update_enemy(Enemy& e, float dt) {
     if (!e.alive) {
         if ((e.phaseId==BOSS_HUO || e.phaseId==BOSS_REMNANT) && e.deathT<0.58f && e.deathT+dt>=0.58f)
@@ -3513,6 +3618,10 @@ void update_enemy(Enemy& e, float dt) {
     }
     e.flash = std::max(0.0f, e.flash - dt); e.hitFlashT = std::max(0.0f, e.hitFlashT - dt); e.animT += dt;
     if (e.spawnT > 0.0f) { e.spawnT -= dt; if (e.spawnT < 0.0f) e.spawnT = 0.0f; return; }
+    e.ward=std::max(0.f,e.ward-dt);
+    if(e.stunT>0&&e.stance){
+        e.stance=0;e.guard=0;e.recover=std::max(e.recover,.9f);
+    }
     // 点燃
     if (e.burnT > 0.0f) {
         e.burnT -= dt;
@@ -3586,27 +3695,7 @@ void update_enemy(Enemy& e, float dt) {
             return;
         }
     }
-    // 近战杂兵也会间歇性吐出扇形/环形弹幕，逼迫玩家持续走位
-    if (!e.boss && !(e.type == ET_DEADPOOL && e.variant == 3 && e.id % 3 == 0) && g.state == GS_PLAY && (e.type == ET_DEADPOOL || e.type == ET_MUTANT || e.type == ET_HEAVY || e.type == ET_REDSCARF || e.type == ET_POISON)) {
-        if (e.specialCd > 0.0f) e.specialCd -= edt * ENEMY_ATK_RATE;
-        if (e.specialCd <= 0.0f) {
-            float base = atan2f((g.playerY - e.y) * 1.15f, g.playerX - e.x);
-            if (e.type == ET_REDSCARF) {
-                enemy_fan(e.x, e.y - 8.0f, base, e.variant == 1 ? 4 : 3, 0.46f, 196.0f, 4.2f, 4.0f, 0xFF5A6A); e.specialCd = 1.82f + frandRange(0.0f, 0.22f);
-            } else if (e.type == ET_POISON) {
-                enemy_fan(e.x, e.y - 8.0f, base, 4, 0.66f, 180.0f, 4.4f, 4.2f, 0x7AE0A0); e.specialCd = 1.90f + frandRange(0.0f, 0.25f);
-            } else if (e.type == ET_DEADPOOL) {
-                if (e.variant == 2) { enemy_fan(e.x, e.y - 8.0f, base, 7, 1.05f, 175.0f, 4.4f, 3.8f, 0xFF8A5A); e.specialCd = 1.55f + frandRange(0.0f, 0.22f); }
-                else if (e.variant == 1) { enemy_fan(e.x, e.y - 8.0f, base, 3, 0.38f, 205.0f, 4.0f, 3.3f, 0x9A7AFF); e.specialCd = 1.68f + frandRange(0.0f, 0.22f); }
-                else { enemy_fan(e.x, e.y - 8.0f, base, 3, 0.44f, 188.0f, 4.2f, 3.8f, 0xFFD45A); e.specialCd = 1.78f + frandRange(0.0f, 0.24f); }
-            } else if (e.type == ET_MUTANT) {
-                enemy_fan(e.x, e.y - 8.0f, base, 4, 0.64f, 210.0f, 3.8f, 3.3f, 0xFF6AA8); e.specialCd = 1.42f + frandRange(0.0f, 0.22f);
-            } else {
-                enemy_ring(e.x, e.y - 8.0f, 12, e.animT, 150.0f, 4.8f, 4.4f, 0xFF8A5A, PK_ENEMY_ORB); e.specialCd = 1.85f + frandRange(0.0f, 0.22f);
-            }
-            Fx fb = makeFx(FXK_BURST, e.x, e.y - 8.0f, 0.14f, 0xFFE0A0, 10.0f); fb.z = 16.0f; add_fx(fb);
-        }
-    }
+    if(squad_step(e,edt,d,dx,dy))return;
     switch (e.type) {
         case ET_DEADPOOL: {
             float sp = e.speed;
@@ -3614,35 +3703,6 @@ void update_enemy(Enemy& e, float dt) {
             float oldSpeed = e.speed; e.speed = sp;
             enemy_melee_ai(e, edt, d, dx, dy, e.variant == 1 ? 0.24f : 0.34f, e.variant == 2 ? 1.35f : 1.1f, e.variant == 2 ? 36.0f : 29.0f);
             e.speed = oldSpeed;
-            break;
-        }
-        case ET_MUTANT: {
-            if (e.attackCd > 0.0f) e.attackCd -= edt * ENEMY_ATK_RATE;
-            e.facing = dx >= 0 ? 1.0f : -1.0f;
-            if (e.state == 0) {
-                float ox = dx / d, oy = dy / d;
-                float px = -oy, py = ox; float zig = sinf(e.animT * 6.5f) * 0.55f;
-                float vx = ox + px * zig, vy = oy + py * zig; float vl = std::max(0.01f, sqrtf(vx * vx + vy * vy));
-                if (d > e.radius + 14.0f) {
-                    e.x = clampX(e.x + vx / vl * e.speed * edt);
-                    e.y = clampY(e.y + vy / vl * e.speed * edt * 0.72f);
-                }
-                if (d < e.radius + 28.0f && e.attackCd <= 0.0f) { e.state = 1; e.stateT = 0.16f; }
-            } else if (e.state == 1) {
-                e.stateT -= edt;
-                if (e.stateT <= 0.0f) {
-                    if (d < 44.0f) take_damage(e.dmg, e.x);
-                    e.state = 0; e.attackCd = 0.52f + frandRange(0.0f, 0.16f);
-                }
-            }
-            break;
-        }
-        case ET_HEAVY: {
-            enemy_melee_ai(e, edt, d, dx, dy, 0.56f, 1.75f, 44.0f);
-            break;
-        }
-        case ET_REDSCARF: {
-            enemy_melee_ai(e, edt, d, dx, dy, e.variant == 1 ? 0.24f : 0.28f, e.variant == 1 ? 0.84f : 0.96f, e.variant == 1 ? 38.0f : 33.0f);
             break;
         }
         case ET_POISON: {
@@ -4732,6 +4792,7 @@ static void resolve_red_qte_success() {
     for (int i = 0; i < 12; i++) { float a = atan2f(g.dodgeVY, g.dodgeVX) + (i - 5.5f) * 0.16f; add_particle(g.playerX, g.playerY - 12.0f, frandRange(8, 34), cosf(a) * 260.0f, sinf(a) * 150.0f, 0, 0.34f, 2.2f, i % 2 ? 0x9FF4FF : 0xFFFFFF, 2, 0); }
     add_text(g.playerX, g.playerY - 60.0f, u8"完美闪避", 0x9FF4FF, 20.0f, true);
     if(wearing(ACC_H145))g.sonarT=std::max(g.sonarT,1.6f);
+    if(talent_lv(TAL_DODGE_IFRAME)>=2)g.story.echoT=1.8f;
     if(wearing(ACC_MIRROR))g.story.echoT=3;
     if (wearing(ACC_BELL)) {
         combo_clear_bullets(g.playerX, g.playerY, 72.0f);
@@ -4995,6 +5056,8 @@ static void update_combat_timers(float dt){
     for (int i = 0; i < HERO_COUNT; i++) {
         HeroState& h = g.heroes[i];
         if (h.hp <= 0.0f && !(i == H_LYZ && g.stageIdx == 0)) { /* 可仍有冷却流逝 */ }
+        for(float* t:{&h.strikeT,&h.crystalCd,&h.returnCd,&h.scaleCd,&h.iceCd})
+            *t=std::max(0.f,*t-dt);
         h.atkCd = std::max(0.0f, h.atkCd - dt);
         h.invuln = std::max(0.0f, h.invuln - dt);
         h.hitFlash = std::max(0.0f, h.hitFlash - dt);
@@ -5300,13 +5363,15 @@ void run_auto_bot(float dt) {
             if(g.interactPromptKind==1){try_player_interact();return;}
         }
         float dx=tx-g.playerX,dy=ty-g.playerY;
-        if(fabsf(g.playerY-206)>12 && fabsf(dx)>32){
+        if(fabsf(g.playerY-206)>12 && (fabsf(dx)>32 || fabsf(ty-206)<1)){
             dx=0;dy=206-g.playerY;
             for(const auto& p:g.props)if(p.solid &&
                     g.playerX>p.x-9 && g.playerX<p.x+p.w+9 &&
                     ((dy>0 && p.y>g.playerY && p.y<206)||
                      (dy<0 && p.y+p.h<g.playerY && p.y+p.h>206))){
                 dx=(g.playerX<p.x+p.w/2 && p.x>g.arenaL+24) || p.x+p.w>g.arenaR-24 ? -1 : 1;
+                float around=dx>0?p.x+p.w+10:p.x-10;
+                if(collides_props(around,g.playerY,9))dx=-dx;
                 dy=0;break;
             }
         }
