@@ -1,22 +1,35 @@
 # 狗族：三部曲 · 2D 动作游戏
 
-## v3.9.5 · 联机战斗与更新测试
+## v3.9.5 · 白焰王座
 
-请全员手动覆盖安装同一版，安卓不要卸载，Windows 选择原目录。联机沿用剧情保存的键位、角色动作、招式演出和战场。红光点名后由本人闪避反击，连携由两人先后按 I。见[多人玩法](raid/README.md)、[更新入口](UPDATE.md)和[回归与待办](tests/network/v3.9.5.txt)。测试包未在 GitHub 发布。
+[安卓 ARM64 安装包](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v3.9.5/builds/v3.9.5/gouzu-v3.9.5-arm64.apk) · [Windows x64 安装器](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v3.9.5/builds/v3.9.5/gouzu-v3.9.5-setup.exe) · [Windows 便携版](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v3.9.5/builds/v3.9.5/gouzu-v3.9.5-win64.zip) · [SHA-256](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v3.9.5/builds/v3.9.5/gouzu-v3.9.5-SHA256SUMS.txt)
 
-## v3.9.4 · 北京中继测试版
+**建议全队升级到 v3.9.5。** 旧版检查更新失败时，可从上方直接下载安装。安卓请保留旧应用并覆盖安装。Windows 安装器未签名，请先备份存档，再选择原游戏目录。
+
+### 联机讨伐
+
+- 主界面进入「联机讨伐」，输入六位房间号。安卓和 Windows 可组队挑战任禹翰，支持 2 至 5 人。默认使用北京中继，连接失败时尝试 Cloudflare。无需额外软件。
+- 战斗沿用剧情的技能判定、战场、角色动作、招式演出和个人键位。支持鼠标指向、手柄右摇杆瞄准。每人操控一名角色，倒地后队友可靠近救援。
+- 红光点名后由本人闪避反击。按 I 主动发起连携，另一名队友在 1.6 秒内按 I 接招，成功后双方基础冷却 15 秒。与旧版混队会减少可用机制。
+- 新版增加备用更新入口和错误提示。北京的更新缓存需要服主另行启用，联机房间不受影响。
+
+本地五端已验证断线恢复、战斗与结算同步，跨运营商真机体验仍待验证。[玩法说明](https://github.com/sgihe1145/gouzu/blob/v3.9.5/raid/README.md) · [测试记录](https://github.com/sgihe1145/gouzu/blob/v3.9.5/tests/network/v3.9.5.txt)
+
+## 历史版本
+
+### v3.9.4 · 北京中继测试版
 
 全队使用同一版。默认仅中继，北京优先，Cloudflare 备用。请在「联机讨伐 → 网络自测」和房间标题核对线路。参见[组队说明](raid/README.md)、[Ubuntu 部署](rooms/relay/ubuntu/README.md)与[实测范围](tests/network/v3.9.4.txt)。尚未发布到 GitHub。
 
-## v3.9.3 · 历史测试版
+### v3.9.3 · 历史测试版
 
 全队安装同一版，进入「联机讨伐」创建或加入六位房号。任禹翰四阶段战斗接入原剧情代码。默认开战后尝试 UDP 直连，房主与相应队员会互见网络地址。仅与可信好友联机，或组队前选择仅中继。查看[玩法和网络说明](raid/README.md)与[测试结果及限制](tests/network/v3.9.3.txt)。本次安装包单独交付，下面的旧版下载不含这些改动。
 
-## v3.9.2 · 历史版本
+### v3.9.2 · 历史版本
 
 本轮只修复联机接入与更新提示。详见[进度](PROGRESS.md)及[验证范围](tests/network/v3.9.2.txt)。下方链接仍指向已发布的 v3.9.1。源码压缩包不含安装文件、运行库模板、签名材料或 SDK，Android 和 Windows 构建环境要求分别见 apk/CROSS_BUILD.md 和 windows/build_windows.sh。
 
-## v3.9.1 · 白焰王座
+### v3.9.1 · 白焰王座
 
 [安卓 ARM64](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v3.9.1/builds/v3.9.1/gouzu-v3.9.1-arm64.apk) · [Windows 安装器](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v3.9.1/builds/v3.9.1/gouzu-v3.9.1-setup.exe) · [Windows 便携版](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v3.9.1/builds/v3.9.1/gouzu-v3.9.1-win64.zip) · [测试范围](tests/network/v3.9.1.txt)
 
