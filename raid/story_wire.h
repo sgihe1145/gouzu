@@ -4,11 +4,12 @@
 struct StorySession;
 using StoryPtr=std::shared_ptr<StorySession>;
 inline void (*storyStep)(StoryPtr&,World&,const Orders&)=nullptr;
+constexpr unsigned growthProtocol=1u<<27;
 constexpr unsigned detailProtocol=1u<<28;
 constexpr unsigned storyProtocol=1u<<30;
 inline Vec screenPoint(float x,float y){return {x-280,182+(y-206)*.78f};}
 inline void packStory(Writer& w,const World& a){
-    w.byte(a.chapter);w.byte(a.action+1);w.timer(a.sun);w.byte(unsigned(a.guard)|(a.detailed?2:0));
+    w.byte(a.chapter);w.byte(a.action+1);w.timer(a.sun);w.byte(unsigned(a.guard)|(a.detailed?2:0)|(a.expanded?4:0));
     for(int i=0;i<seats;i++)if(a.team[i])w.timer(a.player[i].ultCd);
     if(a.detailed){
         w.byte(a.redTarget+1);w.timer(a.redTime);w.timer(a.overclock);
@@ -33,6 +34,14 @@ inline void packStory(Writer& w,const World& a){
         w.byte(z.kind);w.pos(z.x);w.pos(z.y);w.pos(z.radius);
         w.timer(z.age);w.timer(z.ttl);w.timer(z.delay);w.word(z.color);++w.b[count];
     }
+    if(a.expanded){
+        auto n=w.b.size();w.byte(0);
+        for(auto it=a.numbers.rbegin();it!=a.numbers.rend()&&w.b[n]<6&&w.b.size()+9<=1150;++it){
+            const auto& t=*it;
+            w.byte(t.kind|(t.lane<<3));w.pos(t.x);w.pos(t.y);
+            w.half(std::min(65535,int(std::lround(t.amount))));w.byte(int(t.life*250));++w.b[n];
+        }
+    }
     count=w.b.size();w.byte(0);
     for(auto& f:a.art){
         if(w.b.size()+27>1150)break;
@@ -44,7 +53,7 @@ inline void packStory(Writer& w,const World& a){
 }
 inline void unpackStory(Reader& r,World& a){
     a.chapter=r.byte(4);if(!a.chapter)throw std::invalid_argument("phase");
-    a.action=int(r.byte(9))-1;a.sun=r.timer();unsigned flags=r.byte(3);a.guard=flags&1;a.detailed=flags&2;
+    a.action=int(r.byte(9))-1;a.sun=r.timer();unsigned flags=r.byte(7);a.expanded=flags&4;a.guard=flags&1;a.detailed=flags&2;
     for(int i=0;i<seats;i++)if(a.team[i])a.player[i].ultCd=r.timer();
     if(a.detailed){
         a.redTarget=int(r.byte(seats))-1;a.redTime=r.timer();a.overclock=r.timer();
@@ -62,6 +71,14 @@ inline void unpackStory(Reader& r,World& a){
     for(auto& z:a.fields){
         z.kind=ZoneKind(r.byte(ZK_ELEC_FIELD));z.x=r.pos();z.y=r.pos();
         z.radius=std::clamp(r.pos(),1.f,320.f);z.age=r.timer();z.ttl=r.timer();z.delay=r.timer();z.color=r.word();
+    }
+    if(a.expanded){
+        a.numbers.resize(r.byte(6));
+        for(auto& t:a.numbers){
+            int info=r.byte(31);t.kind=info&7;t.lane=info>>3;
+            if(!t.kind||t.kind>N_HEAL)throw std::invalid_argument("number");
+            t.x=r.pos();t.y=r.pos();t.amount=r.half();t.life=r.byte(160)*.004f;t.maxLife=.64f;
+        }
     }
     a.art.resize(r.byte(32));
     for(auto& f:a.art){

@@ -110,6 +110,8 @@ static void exportScene(World& w,const Enemy& e){
         constexpr float lead[]={.65f,.55f,.72f,.95f,.55f,.35f,.9f,.4f,.3f};
         w.warning=std::max(0.f,lead[e.act]-e.actT);
     }
+    w.numbers.clear();
+    if(w.expanded)for(auto& t:g.texts)if(t.kind)w.numbers.push_back(t);
     w.shots.clear();w.fields.clear();w.art.clear();
     // Always send hostile entities before cosmetic detail. Projectiles and
     // delayed floor attacks are drawn by the campaign renderers on both ends.

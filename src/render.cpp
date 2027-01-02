@@ -3201,8 +3201,10 @@ static void drawParticlePixel(cairo_t* cr, const Particle& p, float camX) {
         rect(cr, sx - p.size * 0.5f, sy - p.size * 0.5f, p.size, p.size, (uint32_t)p.color, 0.85f * t);
     }
 }
+#include "pixel_numbers.h"
 static void drawWorldTextsPixel(cairo_t* cr, float camX) {
     for (auto& t : g.texts) {
+        if(t.kind){drawNumber(cr,t,camX);continue;}
         float a = clampf(t.life / std::max(0.01f, t.maxLife), 0.0f, 1.0f);
         float sz = clampf(t.size * 0.72f, 8.0f, 20.0f);
         float alpha = a > 0.55f ? 1.0f : a / 0.55f;
@@ -5255,11 +5257,11 @@ static void renderWorldPixels(cairo_t* cr) {
     pixel::cast(cr);
     if(inVortex&&g.comboHandoffT<=0&&g.relayLanding<=0)drawPlayerPixel(cr);
     pixel::hitCue(cr);
+    drawWorldTextsPixel(cr,g.camX);
     for(auto& p:g.projs)if(!p.fromPlayer)drawProjectilePixel(cr,p,g.camX,(float)g.time);
     // 落地时绘制在连携残留的火柱和刀芒之上，避免新角色被完全挡住。
     if(g.relayLanding>0 && g.comboHandoffT<=0)drawPlayerPixel(cr);
     drawComboHandoffWorld(cr,g.camX);
-    drawWorldTextsPixel(cr, g.camX);
     // 时间零视觉：冷蓝、钟面环、静止光尘
     if (g.timeZeroT > 0.0f) {
         float a = clampf(g.timeZeroT / 0.6f, 0.0f, 1.0f);
@@ -8548,7 +8550,7 @@ bool dump_shots(const char* dir) {
     m[2].buttons=raid::chain;r.world.step(m);
     for(int i=0;i<8;i++)r.world.step({});
     shot("62_chain.png");
-    r.world.begin(r.team);r.world.detailed=true;g.save.screenButtons=true;
+    r.world.begin(r.team);r.world.expanded=r.world.detailed=true;g.save.screenButtons=true;
     for(int i=0;i<100;i++)raid::storyStep(r.session,r.world,{});
     shot("63_room_campaign.png");
     m={};m[0]={{-.45f,-1},raid::roll};m[1].buttons=raid::skill;

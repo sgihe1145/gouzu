@@ -1040,6 +1040,16 @@ static int run_uitest() {
         g.props.clear();g.enemies.clear();g.projs.clear();g.zones.clear();
         g.playerX=ARENA_X;g.playerY=206;g.switchCd=0;g.story={};
     };
+    prepareFight();spawn_boss_phase(BOSS_REN_1);
+    {
+        auto& e=g.enemies.front();e.spawnT=0;g.texts.clear();
+        float before=e.hp;
+        for(int i=0;i<8;i++)damage_enemy(e,6,i==3,0,0,0xffffff,false,g.active);
+        check("numbers: crit groups eight hits at actual HP loss",g.texts.size()==1&&
+              g.texts[0].kind==N_CRIT&&fabs(g.texts[0].amount-before+e.hp)<.01);
+        g.sharedHp=g.sharedMaxHp-6;heal_active(20);
+        check("numbers: healing excludes excess",g.texts.size()==2&&g.texts.back().kind==N_HEAL&&g.texts.back().amount==6);
+    }
     auto sendTestRound=[](float distance){
         Projectile p;p.kind=PK_ENEMY_BULLET;p.fromPlayer=false;p.ttl=5;
         p.x=g.playerX+distance;p.y=g.playerY;p.vx=-300;p.dmg=7;

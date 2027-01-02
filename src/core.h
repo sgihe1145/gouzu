@@ -498,7 +498,10 @@ struct Fx {
     float delay = 0;
     std::string text;
 };
+enum NumberKind { N_TEXT, N_HIT, N_HEAVY, N_CRIT, N_BREAK, N_HURT, N_HEAL };
 struct FloatText {
+    int kind=N_TEXT,target=0,lane=0;
+    float amount=0;
     float x = 0, y = 0, vy = -38;
     float life = 0.75f, maxLife = 0.75f;
     std::string text;

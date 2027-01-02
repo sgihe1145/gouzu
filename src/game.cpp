@@ -346,6 +346,28 @@ void configure_scene_arena(int scene) {
 static int count_utf8(const std::string& s) {
     int n = 0; for (unsigned char c : s) if ((c & 0xC0) != 0x80) n++; return n;
 }
+// Group by actual recipient and damage family, never by screen proximity.
+static void combat_number(float x,float y,int target,float amount,int kind){
+    if(amount<=0)return;
+    int count=0,first=-1,taken=0;
+    for(int j=0;j<int(g.texts.size());++j){
+        auto& t=g.texts[j];
+        if(!t.kind)continue;
+        if(first<0)first=j;
+        ++count;
+        if(t.target==target&&t.maxLife-t.life<.165f&&
+           (kind==t.kind||(kind<=N_CRIT&&t.kind<=N_CRIT))){
+            t.amount+=amount;t.kind=std::max(kind,t.kind);
+            t.x=x;t.y=y;return;
+        }
+        if(fabsf(x-t.x)<60&&fabsf(y-t.y)<38)taken|=1<<t.lane;
+    }
+    if(count>=8)g.texts.erase(g.texts.begin()+first);
+    FloatText t;t.kind=kind;t.amount=amount;t.target=target;
+    while(t.lane<3&&(taken&(1<<t.lane)))++t.lane;
+    t.x=x;t.y=y;t.vy=0;t.maxLife=t.life=.64f;
+    g.texts.push_back(t);
+}
 void add_text(float x, float y, const std::string& text, int color, float size, bool crit) {
     // 战斗中的招式、换人和机关均有实时画面反馈，只保留伤害与回复数字。
     if(g.state==GS_PLAY && !text.empty() && static_cast<unsigned char>(text.front())>=128)return;
@@ -1380,16 +1402,15 @@ static void apply_damage(Enemy& e, float dmg, bool crit, int color, bool big, bo
         e.lossHp=std::max(e.lossHp,e.hp);
         e.lossHold=.19f;
     }
+    float loss=std::min(e.hp,dmg);
     e.hp -= dmg; e.flash = 0.16f; e.hitFlashT = 0.14f;
     float resist = e.boss ? 0.05f : (e.type == ET_HEAVY ? 0.35f : (e.type == ET_TURRET ? 0.0f : 1.0f));
     e.knockVx += knockX * resist; e.knockVy += knockY * resist;
     float km = sqrtf(e.knockVx * e.knockVx + e.knockVy * e.knockVy);
     if (km > 460.0f) { e.knockVx *= 460.0f / km; e.knockVy *= 460.0f / km; }
     int tc = crit ? 0xFFE27A : (color == 0 ? 0xFFFFFF : mixColor(color, 0xFFFFFF, 0.55f));
-    if (!silent) {
-        char buf[32]; snprintf(buf, sizeof(buf), "%d", (int)roundf(dmg));
-        add_text(e.x, e.y - (e.boss ? 78.0f : e.radius + 24.0f), buf, tc, crit ? 19.0f : 14.0f, crit);
-    }
+    if(!silent)combat_number(e.x,e.y-(e.boss?89.f:e.radius+38),e.id,loss,
+        e.openingT>0?N_BREAK:crit?N_CRIT:big||g.castingSkill?N_HEAVY:N_HIT);
     add_burst(e.x, e.y, big ? 8 : (crit ? 4 : 2), color == 0 ? 0xFFFFFF : color, big ? 220.0f : 95.0f, 0.36f, 1, 50);
     g.stageDamage += dmg;
     if (!silent) {
@@ -1596,8 +1617,7 @@ void heal_active(float amount) {
     g.sharedHp = std::min(g.sharedMaxHp, g.sharedHp + amount);
     sync_shared_hp();
     if (g.sharedHp - before > 0.5f) {
-        char buf[48]; snprintf(buf, sizeof(buf), u8"共享生命 +%d", (int)roundf(g.sharedHp - before));
-        add_text(g.playerX, g.playerY - 40.0f, buf, 0x7DFFA0, 15.0f, false);
+        combat_number(g.playerX,g.playerY-55,-1-g.active,g.sharedHp-before,N_HEAL);
     }
 }
 void add_shield(float amount, float dur) {
@@ -1650,14 +1670,14 @@ void take_damage(float dmg, float srcX, bool ignoreIframe) {
     if (d < 0.5f) { g.hurtInvuln = std::max(g.hurtInvuln, 0.12f); h.shieldT = std::max(h.shieldT, 1.0f); return; }
     g.haste = 0; g.hasteT = 0;
     if(bronze_rescue(d))return;
+    float lost=std::min(d,g.sharedHp);
     g.sharedHp -= d; if (g.sharedHp < 0.0f) g.sharedHp = 0.0f; sync_shared_hp();
     audio_sfx(SFX_HURT);
     g.hurtInvuln = 0.62f; h.hitFlash = 0.3f;
     g.flashRed = std::max(g.flashRed, std::min(0.5f, 0.12f + d / 65.0f));
     g.shake = std::max(g.shake, std::min(0.8f, 0.32f + d / 80.0f));
     g.stageDamage += d; g.totalHitsTaken++; g.comboCount = 0; g.comboT = 0.0f;
-    char buf[32]; snprintf(buf, sizeof(buf), "-%d", (int)roundf(d));
-    add_text(g.playerX, g.playerY - 22.0f, buf, 0xFF5A5A, 16.0f, true);
+    combat_number(g.playerX,g.playerY-55,-1-g.active,lost,N_HURT);
     add_burst(g.playerX, g.playerY, 7, 0xFF6A5A, 130.0f, 0.4f, 1, 120.0f);
 #ifdef GOUZU_RAID
     if(raid::live)return; // the team can still revive this seat
@@ -4668,8 +4688,7 @@ static void resolve_red_qte_success() {
         g.sharedHp = std::min(g.sharedMaxHp, g.sharedHp + g.sharedMaxHp * (g.stageIdx>=PART_THREE ? .04f : g.stageIdx>=TOWERS ? .055f : g.stageIdx>0 ? .08f : PERFECT_DODGE_HEAL));
         sync_shared_hp();
         if (g.sharedHp - beforeHeal > 0.5f) {
-            char hbuf[64]; snprintf(hbuf, sizeof(hbuf), u8"完美闪避 · 回复 +%d", (int)roundf(g.sharedHp - beforeHeal));
-            add_text(g.playerX, g.playerY - 84.0f, hbuf, 0x7DFFA0, 17.0f, true);
+            combat_number(g.playerX,g.playerY-55,-1-g.active,g.sharedHp-beforeHeal,N_HEAL);
             add_burst(g.playerX, g.playerY - 8.0f, 12, 0x7DFFA0, 130.0f, 0.55f, 1, 36.0f);
         }
     }
@@ -4694,6 +4713,7 @@ static void resolve_red_qte_fail(Enemy* e) {
     float dmg = g.sharedMaxHp * 0.36f + 12.0f; // 必中红光裁决：高伤害已下调（原 48%+18），无视无敌/护盾/吸收
     g.haste = 0; g.hasteT = 0;
     if(bronze_rescue(dmg))return;
+    float lost=std::min(dmg,g.sharedHp);
     g.sharedHp -= dmg; if (g.sharedHp < 0.0f) g.sharedHp = 0.0f; sync_shared_hp();
     g.flashRed = std::max(g.flashRed, 0.95f); g.shake = std::max(g.shake, 1.45f);
     g.hurtInvuln = std::max(g.hurtInvuln, 0.35f);
@@ -4703,8 +4723,7 @@ static void resolve_red_qte_fail(Enemy* e) {
     fx_beam(g.playerX - 150.0f, g.playerY - 76.0f, g.playerX + 150.0f, g.playerY + 50.0f, 0.4f, 0xFF3A3A, 6.0f);
     fx_beam(g.playerX + 150.0f, g.playerY - 76.0f, g.playerX - 150.0f, g.playerY + 50.0f, 0.4f, 0xFFB0B0, 3.0f, 0.03f);
     add_burst(g.playerX, g.playerY - 12.0f, 34, 0xFF2A2A, 320.0f, 0.6f, 1, 40.0f);
-    char buf[40]; snprintf(buf, sizeof(buf), u8"红光裁决 -%d", (int)roundf(dmg));
-    add_text(g.playerX, g.playerY - 48.0f, buf, 0xFF4A4A, 22.0f, true);
+    combat_number(g.playerX,g.playerY-55,-1-g.active,lost,N_HURT);
     g.stageDamage += dmg; g.totalHitsTaken++; g.comboCount = 0; g.comboT = 0.0f;
     if (g.sharedHp <= 0.01f) {
         g.sharedHp = 0.0f; sync_shared_hp(); g.stageDeaths++;
@@ -4778,7 +4797,7 @@ static void update_arena_items(float dt) {
             sync_shared_hp();
             float healed = g.sharedHp - before;
             pk.taken = true;
-            add_text(pk.x, pk.y - 34.0f, std::string(pickup_name(pk.kind)) + u8" 生命 +" + std::to_string((int)roundf(healed)), 0x7DFFB4, 16.0f, true);
+            combat_number(g.playerX,g.playerY-55,-1-g.active,healed,N_HEAL);
             add_burst(pk.x, pk.y - 8.0f, 14, 0x7DFFB4, 150.0f, 0.45f, 1, -40.0f);
             audio_sfx(SFX_UI);
         }

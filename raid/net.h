@@ -193,6 +193,8 @@ struct Room{
         world.begin(team);
         world.detailed=classic;
         for(int i=1;i<seats;i++)if(team[i]&&!(peers[i].action&detailProtocol))world.detailed=false;
+        world.expanded=world.detailed;
+        for(int i=1;i<seats;i++)if(team[i]&&!(peers[i].action&growthProtocol))world.expanded=false;
         fight=true;paused=false;missing=0;barrier=serial;lastTick=now;
         clearInput();return true;
     }
@@ -238,13 +240,13 @@ struct Room{
                 if(!copy.alive(slot)||copy.chapter!=world.chapter)prediction.reset();
                 else if(ack&&ack<=serial&&serial-ack<64)prediction.acknowledge(sentAt[ack%64]);
             }
-            allowHostDirect=(response&directProtocol)!=0;measure(p,ack,now);confirmed=response&~(storyProtocol|directProtocol|detailProtocol);local=slot;team=lineup;fight=battle;missing=gap;paused=gap;
+            allowHostDirect=(response&directProtocol)!=0;measure(p,ack,now);confirmed=response&~(storyProtocol|directProtocol|detailProtocol|growthProtocol);local=slot;team=lineup;fight=battle;missing=gap;paused=gap;
             if(battle)world=std::move(copy);
             p.rx=seq;p.last=now;return true;
         }catch(const std::invalid_argument&){return false;}
     }
     Bytes controls(Input in){
-        Writer w;w.byte('I');w.word(serial);w.word(peers[0].rx);w.word(revision|(storyStep?(storyProtocol|detailProtocol):0)|(autoDirect?directProtocol:0));w.byte(want);
+        Writer w;w.byte('I');w.word(serial);w.word(peers[0].rx);w.word(revision|(storyStep?(storyProtocol|detailProtocol|growthProtocol):0)|(autoDirect?directProtocol:0));w.byte(want);
         // In detailed fights only, use the seven unused bits above held fire.
         // Zero = auto-target. The 22-byte relay contract is unchanged.
         unsigned angle=0;

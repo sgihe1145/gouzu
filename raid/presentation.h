@@ -18,7 +18,7 @@ struct PartyFrame {
         g.state=GS_PLAY;g.stageIdx=w.chapter<=2?4:5;g.sceneId=SC_THRONE;
         g.time=g.sceneT=w.seconds();g.camX=partyCamera;g.arenaL=344;g.arenaR=856;
         g.timeZeroT=w.slow;g.barrierT=w.shield;g.overclockT=w.overclock;
-        g.fxs=w.art;g.zones=w.fields;
+        g.texts=w.numbers;g.fxs=w.art;g.zones=w.fields;
         Enemy e;e.type=ET_REN;e.boss=true;e.id=1;e.phaseId=BOSS_REN_1+w.chapter-1;
         static const char* names[]={"王权","烛龙","完全版审判","王座崩塌"};
         e.name=std::string("任禹翰 · ")+names[std::clamp(w.chapter,1,4)-1];

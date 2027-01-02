@@ -43,7 +43,8 @@ using Team=std::array<int,seats>; // zero denotes an empty seat, otherwise 1-bas
 using Orders=std::array<Input,seats>;
 struct World{
     int chapter=0,action=-1;
-    bool detailed=false;
+    bool detailed=false,expanded=false;
+    std::vector<FloatText> numbers;
     int redTarget=-1,guardStep=0;
     float redTime=0,overclock=0,spawn=0,guardPulse=0,actTime=0;
     bool executing=false;
