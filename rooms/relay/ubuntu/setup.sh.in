@@ -1,0 +1,141 @@
+install_gouzu() {
+set -Eeuo pipefail
+umask 022
+trap 'echo "GOUZU_ERROR line=$LINENO stage=$stage" >&2' ERR
+stage=preflight
+ip=@@IP@@
+app=/opt/gouzu39
+site=/etc/nginx/conf.d/gouzu39.conf
+source /etc/os-release
+[[ $ID == ubuntu && $VERSION_ID == 24.04 ]]
+if [[ ! -f $app/.managed ]]; then
+    if [[ -e $app || -e $site || -e /etc/systemd/system/gouzu39.service || -e /etc/letsencrypt/live/gouzu39 ]]; then
+        echo 'Existing files found. Stop.'; exit 1
+    fi
+    ports=$(ss -H -lnt 'sport = :80 or sport = :443 or sport = :8789')
+    if [[ -n $ports ]]; then echo "Ports in use: $ports"; exit 1; fi
+    install -d -m 755 "$app"
+    echo "$ip" > "$app/.managed"
+fi
+[[ $(cat "$app/.managed") == "$ip" ]]
+cd "$app"
+stage=packages
+export DEBIAN_FRONTEND=noninteractive
+apt-get -q update
+apt-get -q -y install --no-install-recommends nodejs nginx ca-certificates curl openssl python3-venv
+stage=websocket
+mkdir -p node_modules/ws
+for registry in registry.npmjs.org registry.npmmirror.com; do
+    if curl -fsSL --proto '=https' --max-time 30 "https://$registry/ws/-/ws-@@WS_VERSION@@.tgz" -o ws.tgz; then break; fi
+done
+[[ $(openssl dgst -sha512 -binary ws.tgz | openssl base64 -A) == '@@WS_SUM@@' ]]
+tar -xzf ws.tgz --strip-components=1 -C node_modules/ws --no-same-owner
+cat >hub.mjs <<'HUB'
+@@HUB@@
+HUB
+cat >server.mjs <<'SERVER'
+@@SERVER@@
+SERVER
+cat >probe.cjs <<'PROBE'
+@@PROBE@@
+PROBE
+node --experimental-global-webcrypto --check server.mjs
+stage=service
+cat >/etc/systemd/system/gouzu39.service <<'UNIT'
+[Unit]
+Description=Gouzu party relay
+After=network.target
+[Service]
+WorkingDirectory=/opt/gouzu39
+ExecStart=/usr/bin/node --experimental-global-webcrypto /opt/gouzu39/server.mjs
+DynamicUser=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+MemoryMax=320M
+Restart=always
+RestartSec=3
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable gouzu39
+systemctl restart gouzu39
+sleep 2
+node probe.cjs
+stage=acme
+python3 -m venv certenv
+certenv/bin/pip install -q --retries 2 --timeout 15 'certbot==5.12.1' || certenv/bin/pip install -q -i https://pypi.org/simple 'certbot==5.12.1'
+mkdir -p /var/www/gouzu39
+cat >http.conf <<EOF
+server {
+ listen 80;
+ server_name $ip;
+ location ^~ /.well-known/acme-challenge/ { root /var/www/gouzu39; }
+ location / { return 404; }
+}
+EOF
+if [[ ! -e $site ]]; then cp http.conf "$site"; fi
+nginx -t
+systemctl enable --now nginx
+systemctl reload nginx
+stage=ip_certificate
+certenv/bin/certbot certonly --non-interactive --agree-tos --register-unsafely-without-email --webroot -w /var/www/gouzu39 --ip-address "$ip" --cert-name gouzu39 --required-profile shortlived --keep-until-expiring
+stage=tls
+cp http.conf https.conf
+cat >>https.conf <<'NGINX'
+limit_req_zone $binary_remote_addr zone=gouzu39:1m rate=3r/s;
+limit_conn_zone $binary_remote_addr zone=gouzu39conn:1m;
+server {
+ listen 443 ssl;
+ server_name @@IP@@;
+ ssl_certificate /etc/letsencrypt/live/gouzu39/fullchain.pem;
+ ssl_certificate_key /etc/letsencrypt/live/gouzu39/privkey.pem;
+ access_log off;
+ limit_req zone=gouzu39 burst=24 nodelay;
+ limit_conn gouzu39conn 32;
+ location = /health { default_type text/plain; return 200 "gouzu-39\n"; }
+ location = /v39/party {
+  if ($http_upgrade !~* ^websocket$) { return 400; }
+  proxy_pass http://127.0.0.1:8789;
+  proxy_http_version 1.1;
+  proxy_set_header Upgrade $http_upgrade;
+  proxy_set_header Connection "upgrade";
+  proxy_set_header X-Real-IP $remote_addr;
+  proxy_buffering off;
+  proxy_read_timeout 30s;
+ }
+ location / { return 404; }
+}
+NGINX
+cp https.conf "$site"
+if ! nginx -t; then cp http.conf "$site"; exit 1; fi
+systemctl reload nginx
+stage=renewal
+cat >/etc/systemd/system/gouzu39-renew.service <<'UNIT'
+[Unit]
+Description=Renew Gouzu short-lived IP certificate
+After=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/opt/gouzu39/certenv/bin/certbot renew --cert-name gouzu39 --quiet --deploy-hook "/usr/bin/systemctl reload nginx"
+UNIT
+cat >/etc/systemd/system/gouzu39-renew.timer <<'UNIT'
+[Unit]
+Description=Check Gouzu IP certificate every six hours
+[Timer]
+OnCalendar=*-*-* 00,06,12,18:15:00
+RandomizedDelaySec=900
+Persistent=true
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now gouzu39-renew.timer
+stage=check
+sleep 1
+node probe.cjs "$ip"
+echo "GOUZU_READY https://$ip"
+}
+install_gouzu </dev/null

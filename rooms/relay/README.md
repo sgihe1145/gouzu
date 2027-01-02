@@ -1,6 +1,6 @@
 # 狗族 v3.9 联机中继
 
-在线组队沿用六位数字房号。服务器在一个 WebSocket 上处理组队与战斗，默认入口为 raid/endpoint.h 中的 Cloudflare Worker。建房不需要玩家安装代理，不需要账号或额外口令。Windows 用 WinHTTP，安卓用 nv-websocket-client，Linux 调试需要支持 WSS 的 libcurl。客户端始终校验证书。
+在线组队沿用六位数字房号。服务器在一个 WebSocket 上处理组队与战斗，v3.9.4 默认入口为 raid/endpoint.h 中的北京中继，两个 Cloudflare Worker 为备用入口。详见 [Ubuntu 安装和验证](ubuntu/README.md)。建房不需要玩家安装代理，不需要账号或额外口令。Windows 用 WinHTTP，安卓用 nv-websocket-client，Linux 调试需要支持 WSS 的 libcurl。客户端始终校验证书。
 
 ## v3.9.3 自动直连
 
@@ -22,7 +22,7 @@
 
 在仓库根目录运行 node --test tests/network/relay39.mjs。Cloudflare 使用本目录 wrangler.toml 和 cloud.mjs，部署前核对目标账号和 Worker。保留 v3.8 的独立配对服务。中继只转发限定大小的本游戏输入与快照，限制每房五人、最多 32 房，带握手和消息速率限制。并发上限是保护值，未经 32 房并发压测。观察 Workers 与 Durable Objects 的请求、消息和时长用量。这里没有使用 Realtime TURN，不能套用 TURN 每月 1000 GB 的额度。计费见 https://developers.cloudflare.com/durable-objects/platform/pricing/ 。
 
-可选自建版本使用 Node.js 22 以上，在本目录运行 npm ci --ignore-scripts 和 npm start。server.mjs 只监听 127.0.0.1:8789。前置 HTTPS 反代只需开放 /v39/party 的 WebSocket 升级，确保覆盖 X-Real-IP，限制握手频率并设置合适的空闲超时。所有房间需指向同一个进程。该服务可独立使用，当前默认走 Cloudflare。
+可选自建版本使用 Node.js 22 以上，在本目录运行 npm ci --ignore-scripts 和 npm start。server.mjs 只监听 127.0.0.1:8789。前置 HTTPS 反代只需开放 /v39/party 的 WebSocket 升级，确保覆盖 X-Real-IP，限制握手频率并设置合适的空闲超时。所有房间需指向同一个进程。该服务可独立使用，v3.9.3 及以前版本默认走 Cloudflare。
 
 ## 短时换网回归
 

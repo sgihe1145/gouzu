@@ -65,3 +65,24 @@ test('probe does not consume a seat and cross-room messages are isolated',()=>{
  assert.equal(messages.at(-1),'ERR BAD')
  assert.equal(h.rooms.get(code).locked,false)
 })
+test('a delayed burst from a full room can recover, sustained floods still stop',t=>{
+ let now=1234000
+ t.mock.method(Date,'now',()=>now)
+ const hub=new Hub(), log=[]
+ const host=hub.connect('host',data=>log.push(data),()=>{})
+ host.receive('G39 '+'d'.repeat(48)+' -')
+ const snapshot=new Uint8Array(21)
+ snapshot[0]=83
+ for(let step=0;step<60;step++){
+   // Flush queued traffic after a 480 ms stall, then resume at ~118/s.
+   now=1234000+Math.max(480,step*34)
+   for(let seat=1;seat<5;seat++){
+     snapshot[5]=seat
+     host.receive(snapshot)
+   }
+ }
+ host.receive('PING')
+ assert.equal(log.at(-1),'PONG')
+ for(let i=0;i<151;i++)host.receive(snapshot)
+ assert.equal(log.at(-1),'ERR RATE')
+})

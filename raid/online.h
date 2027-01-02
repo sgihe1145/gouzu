@@ -84,13 +84,21 @@ inline Mailbox http;
 inline Endpoint endpoint;
 // Never forward a custom room address or key to a different operator.
 inline bool publicRelay(){return endpoint.origin==GOUZU_ROOMS_DEFAULT&&endpoint.access=="-";}
-inline unsigned preferredRoute=0;
+enum RelayRoute : unsigned { Beijing=0, Cloud=1, Gate=2, RouteCount=3 };
+inline unsigned preferredRoute=Beijing;
 inline std::string relayOrigin(unsigned route){
-    return publicRelay()&&route%2?GOUZU_ROOMS_GATE:endpoint.origin;
+    if(!publicRelay())return endpoint.origin;
+    return route==Beijing?GOUZU_ROOMS_DEFAULT:route==Cloud?GOUZU_ROOMS_CLOUD:GOUZU_ROOMS_GATE;
 }
 inline std::string routeName(unsigned route){
     if(!publicRelay())return "自定义服务";
-    return route%2?"Cloudflare 备用入口":"Cloudflare 主入口";
+    return route==Beijing?"北京中继":route==Cloud?"Cloudflare 中继":"Cloudflare 备用入口";
+}
+inline unsigned nextRoute(unsigned route,bool inRoom){
+    if(!publicRelay())return route;
+    if(!inRoom)return (route+1)%RouteCount;
+    // Never send a seat's reconnection key to a different room service.
+    return route==Beijing?Beijing:route==Cloud?Gate:Cloud;
 }
 inline std::string relayError(unsigned code){
     std::string why=code==12007?"域名解析失败":code==12002?"连接超时":
@@ -121,11 +129,22 @@ struct Match{
     Channel channel;
     Time lastPacket=0,lastPing=0,retryAt=0,outage=0;
     unsigned routeIndex=0,lastError=0;
-    bool ready=false;
+    bool ready=false,missedBeijing=false,missedCloud=false;
+    void newToken(){
+        unsigned char secret[24];char key[49];
+        randombytes_buf(secret,sizeof secret);
+        token=sodium_bin2hex(key,sizeof key,secret,sizeof secret);
+    }
+    bool advance(bool inRoom){
+        auto next=nextRoute(routeIndex,inRoom);
+        if(!inRoom && (next==Beijing?missedBeijing:missedCloud))return false;
+        if((routeIndex==Beijing)!=(next==Beijing))newToken();
+        routeIndex=next;connect();return true;
+    }
     void connect(){
         if(channel)channel->closed=true;
         channel=std::make_shared<Stream>();ready=false;
-        channel->autoProxyFirst=routeIndex%2;
+        channel->autoProxyFirst=(routeIndex==Gate) != bool(failures%2);
         lastPing=lastPacket=nowMs();
         channel->command("G39 "+token+" "+(code.empty()?requested:code));
         openChannel(channel,relayOrigin(routeIndex));
@@ -150,6 +169,12 @@ struct Match{
                 continue;
             }
             std::string text(b.begin(),b.end());
+            if(text=="ERR MISSING"&&publicRelay()&&!r&&requested!="-"){
+                if(routeIndex==Beijing)missedBeijing=true;else missedCloud=true;
+                if((missedBeijing&&missedCloud)||now-created>=openLimit)return describe(text);
+                routeIndex=routeIndex==Beijing?Cloud:Beijing;
+                newToken();connect();return {};
+            }
             if(text.rfind("ERR ",0)==0)return describe(text);
             if(text.rfind("OK ",0)==0){
                 std::istringstream ss(text.substr(3));std::string actual;int id;
@@ -163,7 +188,7 @@ struct Match{
                     if(r->host)r->team[0]=1;
                     slot=id;code=actual;
                 }
-                if(publicRelay())preferredRoute=routeIndex%2;
+                if(publicRelay())preferredRoute=routeIndex;
                 ready=true;lastError=0;failures=0;outage=retryAt=0;status.clear();r->stream=channel;
                 if(!r->host)r->peers[0].connected=r->peers[0].relay=true;
                 else channel->command(r->fight||starting?"LOCK":"BACK");
@@ -190,7 +215,10 @@ struct Match{
                 retryAt=now+std::min(1500u,350u*++failures);
             }
             status="正在重新连接中继…";
-            if(now>=retryAt){retryAt=0;++routeIndex;connect();}
+            if(now>=retryAt){
+                retryAt=0;
+                if(!advance(bool(r)))return describe("ERR MISSING");
+            }
         }else if(ready&&now-lastPing>2200){
             channel->command("PING");lastPing=now;
         }
@@ -207,11 +235,9 @@ struct Match{
     }
     void begin(std::string target){
         if(!post||endpoint.origin.empty()||sodium_init()<0)throw std::runtime_error("service");
-        unsigned char secret[24];char key[49];
-        randombytes_buf(secret,sizeof secret);
-        token=sodium_bin2hex(key,sizeof key,secret,sizeof secret);requested=target;
+        newToken();requested=target;
         created=nowMs();
-        if(openChannel&&endpoint.access=="-"){routeIndex=publicRelay()?preferredRoute:0;connect();}
+        if(openChannel&&endpoint.access=="-"){routeIndex=publicRelay()&&target=="-"?preferredRoute:unsigned(Beijing);connect();}
     }
     void kick(Room& r,int i){
         if(i<=0||i>=seats||r.fight||!r.host)return;

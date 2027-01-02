@@ -382,17 +382,42 @@ static int run_uitest() {
         raid::action(raid::Open);
         raid::action(raid::CreateRoom);
         auto first=raid::match.channel;
+        auto firstToken=raid::match.token;
+        check("rooms: Beijing relay first, no automatic UDP by default",
+            !raid::preferDirect&&raid::match.routeIndex==raid::Beijing);
         raid::match.lastPacket-=raid::dialLimit+1;
         raid::update(.016f);
         raid::match.retryAt=raid::nowMs()-1;
         raid::update(.016f);
         check("rooms: stalled dial rotates and discards old socket",first&&first->closed&&
-            raid::match.channel!=first&&raid::relayOrigin(raid::match.routeIndex)==GOUZU_ROOMS_GATE);
+            raid::match.channel!=first&&raid::relayOrigin(raid::match.routeIndex)==GOUZU_ROOMS_CLOUD&&
+            firstToken!=raid::match.token);
         raid::match.created-=raid::openLimit+1;
         if(raid::match.channel)raid::match.channel->error=12007;
         raid::update(.016f);
         check("rooms: opening ends with visible network code",!raid::match.active()&&
             raid::message.find("12007")!=std::string::npos&&raid::noticeUntil>raid::nowMs());
+        auto packet=[](const std::string& text){raid::match.channel->receive(raid::Bytes(text.begin(),text.end()));};
+        raid::match.begin("123456");
+        packet("ERR MISSING");raid::update(.016f);
+        check("rooms: missing local number searches Cloudflare",raid::match.routeIndex==raid::Cloud);
+        packet("OK 123456 1");raid::update(.016f);
+        auto savedKey=raid::match.token;
+        raid::match.advance(true);
+        check("rooms: Cloudflare resume keeps seat and key",raid::room&&raid::match.routeIndex==raid::Gate&&
+            raid::match.token==savedKey&&raid::match.code=="123456");
+        raid::match.end();raid::room.reset();raid::preferredRoute=raid::Beijing;
+        raid::match.begin("-");
+        packet("OK 654321 0");raid::update(.016f);
+        savedKey=raid::match.token;
+        raid::match.advance(true);
+        check("rooms: Beijing resume never crosses services",raid::room&&!raid::room->autoDirect&&
+            raid::match.routeIndex==raid::Beijing&&raid::match.token==savedKey);
+        raid::match.end();raid::room.reset();
+        raid::match.begin("123456");
+        packet("ERR MISSING");raid::update(.016f);
+        packet("ERR MISSING");raid::update(.016f);
+        check("rooms: stop after two missing replies",!raid::match.active()&&raid::message.find("未找到")!=std::string::npos);
         raid::endpoint.set("https://custom.example");
         check("rooms: custom relay stays isolated",raid::relayOrigin(1)==raid::endpoint.origin);
         raid::close();raid::endpoint=oldEndpoint;raid::post=oldPost;raid::openChannel=oldOpen;

@@ -96,7 +96,7 @@ inline void showLobby(cairo_t* c,Room& r){
     Time now=nowMs();
     rect(c,0,0,1280,720,black,.74f);
     draw_text(c,"白焰王座",60,29,33,gold,1,800);
-    draw_text(c,(r.host?"房主  /  ":"队员  /  ")+(match.active()?std::string("在线组队"):network()),247,43,18,cyan,1,600);
+    draw_text(c,(r.host?"房主  /  ":"队员  /  ")+(match.active()?routeName(match.routeIndex):network()),247,43,18,cyan,1,600);
     if(match.active())label(c,"房间  "+match.code,690,29,31,gold);
     label(c,to_string(r.count())+" / 5   集结",966,39,21);
     button(c,Leave,1082,24,144,"离开房间");

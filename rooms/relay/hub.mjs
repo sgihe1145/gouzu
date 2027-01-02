@@ -26,7 +26,7 @@ export class Hub {
       q={until:now+60000,n:0,hosts:0}
       this.ips.set(ip,q)
     }
-    let p=null,done=false,count=0,start=now
+    let p=null,done=false,credit=150000,updated=now
     const c={
       send(data){ if(!done)try{send(data)}catch{c.end()} },
       end(){done=true;if(p?.client===c)p.client=null},
@@ -34,8 +34,12 @@ export class Hub {
       receive:data=>{
         if(done)return
         const t=Date.now()
-        if(t-start>1000){count=0;start=t}
-        if(++count>150)return c.fail('RATE')
+        // A five-player host emits four frames per update. TCP can release a
+        // backlog at once. Refill continuously at 150 messages/s, cap at 150.
+        credit=Math.min(150000,credit+150*Math.max(0,t-updated))
+        updated=Math.max(updated,t)
+        if(credit<1000)return c.fail('RATE')
+        credit-=1000
         if(!p){
           if(data==='CHECK'){c.send('PONG');c.end();close();return}
           if(typeof data!=='string'||data.length>64)return c.fail('BAD')

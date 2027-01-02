@@ -18,15 +18,13 @@ extern "C" int __wrap_juice_send(juice_agent_t* a,const char* d,size_t n){
 #endif
 namespace {
 int activeSeat=-1;
-bool blockedPrimary=false,usedBackup=false;
+bool sawBeijing=false;
 Time blockedUntil[seats]{};
 void dial(Channel s,const std::string& origin){
     if(nowMs()<blockedUntil[activeSeat]){s->failed=true;return;}
-    // Force 2P to join through the other entry, with a host on the primary.
-    if(publicRelay()&&activeSeat==1&&!blockedPrimary&&origin==GOUZU_ROOMS_DEFAULT){
-        blockedPrimary=true;s->failed=true;return;
-    }
-    if(activeSeat==1&&origin==GOUZU_ROOMS_GATE)usedBackup=true;
+    // Integration tests must not silently move traffic to another server.
+    if(origin!=endpoint.origin){s->failed=true;return;}
+    if(origin==GOUZU_ROOMS_DEFAULT)sawBeijing=true;
     desktopChannel(s,origin);
 }
 void check(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
@@ -75,8 +73,7 @@ int main(int argc,char** argv){
             until([&]{return group[i].m.ready&&group[i].room->local==i;},12000,"join timeout");
         }
         if(publicRelay()){
-            check(blockedPrimary&&usedBackup,"secondary entry was not used");
-            std::cout<<"PASS 2P joined via backup after primary failed"<<std::endl;
+            check(sawBeijing,"wrong relay");
         }
         Room& host=*group[0].room;
         group[0].m.start(host);

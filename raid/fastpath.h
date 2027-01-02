@@ -2,7 +2,7 @@
 // Included inside namespace raid. Keep the authenticated room socket for
 // control, handovers and fallback. A UDP path is optional per guest.
 constexpr unsigned directProtocol=1u<<29;
-inline bool preferDirect=true;
+inline bool preferDirect=false;
 struct FastPath{
     std::unique_ptr<Link> transport;
     std::string local,remote;

@@ -7578,7 +7578,7 @@ void render_title_scene(cairo_t* cr) {
         const int stage=appUpdate::status.load();
         rect(cr,879,644,359,50,0x0a1626,.94f);
         rect(cr,879,644,359,2,stage>=appUpdate::LookupError&&stage<=appUpdate::StorageError?0xff9876:pixel::cyan);
-        draw_text(cr,"v3.9.3",896,655,18,pixel::gold,1,700);
+        draw_text(cr,"v3.9.4",896,655,18,pixel::gold,1,700);
         draw_text(cr,appUpdate::label(stage),982,655,18,pixel::paper,1,600);
         if(!appUpdate::busy(stage))push_hit(879,644,359,50,HA_UPDATE,0);
     }

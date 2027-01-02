@@ -16,7 +16,7 @@ inline void probeRelay(){
     if(checkChannel)checkChannel->closed=true;
     checkStart=nowMs();
     checkChannel=std::make_shared<Stream>();
-    checkChannel->autoProxyFirst=checkRoute%2;
+    checkChannel->autoProxyFirst=checkRoute==Gate;
     checkChannel->command("CHECK");
     openChannel(checkChannel,relayOrigin(checkRoute));
 }
@@ -72,7 +72,7 @@ inline void action(int a){
             if(a==CheckNetwork&&online&&!typing){
                 if(stunCheck||checkChannel){stopCheck();noticeUntil=0;return;}
                 if(openChannel&&endpoint.access=="-"){
-                    checkAttempt=0;checkRoute=publicRelay()?preferredRoute:0;
+                    checkAttempt=0;checkRoute=Beijing;
                     probeRelay();noticeUntil=0;return;
                 }
                 Route test;test.stun="stun.cloudflare.com";
@@ -182,11 +182,11 @@ inline void update(float dt){
         auto data=checkChannel->take(true);
         auto elapsed=nowMs()-checkStart;
         if(std::string(data.begin(),data.end())=="PONG"){
-            if(publicRelay())preferredRoute=checkRoute%2;
+            if(publicRelay())preferredRoute=checkRoute;
             say(routeName(checkRoute)+"可达 · 建连用时 "+std::to_string(elapsed)+" ms");
             stopCheck();
         }else if(!data.empty()||checkChannel->failed||elapsed>=dialLimit){
-            if(publicRelay()&&!checkAttempt){++checkAttempt;++checkRoute;probeRelay();}
+            if(publicRelay()&&++checkAttempt<RouteCount){checkRoute=nextRoute(checkRoute,false);probeRelay();}
             else {
                 say(relayError(checkChannel->error.load()));noticeUntil=nowMs()+15000;
                 stopCheck();
