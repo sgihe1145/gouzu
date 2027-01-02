@@ -1,0 +1,36 @@
+PASS mixed negotiation, manual aim, partner chain, targeted counter and missed judgement
+PASS isolated loadouts, defeat, win, lobby catch-up and no duplicate orbs
+PASS pickup priority, single consumption gate and link eligibility
+PASS host pickup, late and duplicate snapshots
+hunt=2 2p lead=0 phase=2 result=1 s=85 peak=1086 hp=0 breaks=4
+hunt=2 2p lead=1 phase=2 result=1 s=76 peak=1112 hp=0 breaks=4
+hunt=2 2p lead=2 phase=2 result=1 s=84 peak=1020 hp=0 breaks=4
+hunt=2 2p lead=3 phase=2 result=1 s=74 peak=1124 hp=0 breaks=4
+hunt=2 2p lead=4 phase=2 result=1 s=76 peak=1106 hp=0 breaks=4
+hunt=2 2p lead=5 phase=2 result=1 s=82 peak=1112 hp=0 breaks=4
+hunt=2 2p lead=6 phase=2 result=1 s=82 peak=1075 hp=0 breaks=5
+hunt=2 2p lead=7 phase=2 result=1 s=84 peak=1101 hp=0 breaks=4
+hunt=2 2p lead=8 phase=2 result=1 s=75 peak=1107 hp=0 breaks=4
+hunt=2 2p lead=9 phase=2 result=1 s=79 peak=1106 hp=0 breaks=4
+hunt=2 2p lead=10 phase=2 result=1 s=87 peak=1100 hp=0 breaks=4
+hunt=2 2p lead=11 phase=2 result=1 s=75 peak=1081 hp=0 breaks=4
+hunt=2 2p lead=12 phase=2 result=1 s=86 peak=1087 hp=0 breaks=4
+hunt=2 2p lead=13 phase=2 result=1 s=77 peak=1106 hp=0 breaks=4
+hunt=2 2p lead=14 phase=2 result=1 s=81 peak=1098 hp=0 breaks=4
+hunt=2 2p lead=15 phase=2 result=1 s=82 peak=1069 hp=0 breaks=4
+hunt=2 2p lead=16 phase=2 result=1 s=87 peak=1081 hp=0 breaks=4
+hunt=2 2p lead=17 phase=2 result=1 s=82 peak=1098 hp=0 breaks=4
+hunt=2 2p lead=18 phase=2 result=1 s=74 peak=1003 hp=0 breaks=4
+hunt=2 2p lead=19 phase=2 result=1 s=87 peak=1071 hp=0 breaks=4
+hunt=2 2p lead=20 phase=2 result=1 s=79 peak=1081 hp=0 breaks=4
+hunt=2 2p lead=21 phase=2 result=1 s=84 peak=1110 hp=0 breaks=4
+hunt=2 2p lead=22 phase=2 result=1 s=87 peak=1112 hp=0 breaks=4
+hunt=2 2p lead=23 phase=2 result=1 s=75 peak=1067 hp=0 breaks=4
+hunt=2 2p lead=24 phase=2 result=1 s=85 peak=1047 hp=0 breaks=4
+hunt=2 2p lead=25 phase=2 result=1 s=83 peak=1147 hp=0 breaks=4
+hunt=2 2p lead=26 phase=2 result=1 s=84 peak=1045 hp=0 breaks=4
+hunt=2 2p lead=27 phase=2 result=1 s=78 peak=1071 hp=0 breaks=4
+hunt=2 2p lead=28 phase=2 result=1 s=81 peak=1107 hp=0 breaks=4
+hunt=2 2p lead=29 phase=2 result=1 s=74 peak=1100 hp=0 breaks=4
+hunt=2 2p lead=30 phase=2 result=1 s=76 peak=1083 hp=0 breaks=4
+hunt=2 2p lead=31 phase=2 result=2 s=68 peak=1020 hp=1484 breaks=3

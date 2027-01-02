@@ -65,7 +65,15 @@ int main(){
         assert(run(55)==Raid&&int((context.load()>>5)&3)==i);
     }
     r.paused=true;assert(run(12)==Raid&&(context.load()&128));
-    r.paused=false;r.world.victory=1;assert(run(23)==Clear);
+    r.paused=false;r.world.enhanced=true;r.world.chapter=2;
+    const unsigned themes[]={King,Mirror,Thunder};
+    for(int i=0;i<3;i++){
+        r.world.hunt=i;r.world.cut=100;
+        assert(run(25)==themes[i]&&(context.load()&128));
+        r.world.cut=32;
+        assert(run(25)==themes[i]&&!(context.load()&128));
+    }
+    r.world.cut=0;r.world.victory=1;assert(run(23)==Clear);
     r.world.victory=2;assert(run(23)==Defeat);
     raid::room.reset();raid::active=false;
     for(int i=0;i<Count;i++)if(!seen.count(i))std::fprintf(stderr,"Unreached cue %s\n",songs[i].title);

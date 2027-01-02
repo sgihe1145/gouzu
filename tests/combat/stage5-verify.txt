@@ -1,0 +1,43 @@
+PASS silent install and byte-identical previous save
+UI TEST OK (pass=200 fail=0)
+SELFTEST OK
+SELFTEST OK
+PASS installed game tests
+package: name='com.gouzu.chenxi.story' versionCode='37' versionName='4.1.0' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+PASS version selection and SHA-256 for gouzu-v4.1.0-arm64.apk
+gouzu-v4.1.0-arm64.apk: OK
+gouzu-v4.1.0-setup.exe: OK
+gouzu-v4.1.0-win64.zip: OK
+PASS 35 stages, 191 beats, 28 cues, pauses, outcomes, 17 SFX. Peak voices 26, dropped 0.
+✔ closed until configured, idempotent host, guests need access (434.360861ms)
+✔ old host messages and expired seating do not affect a replacement (66.0446ms)
+✔ temporary provider routes only, failure falls back to direct ICE (33.062404ms)
+✔ public lobby uses room number only and never issues TURN credentials (12.355912ms)
+✔ only the public release and consistent versioned app files are mirrored (7.988365ms)
+✔ WebSocket upgrade and health use the bound room service unchanged (162.044995ms)
+✔ upstream requests strip user headers and reject redirects (10.843186ms)
+✔ room seats, routing, lock, reconnect, kick and cleanup (155.508727ms)
+✔ rate limits and inactive peers (54.612558ms)
+✔ probe does not consume a seat and cross-room messages are isolated (0.711527ms)
+✔ a delayed burst from a full room can recover, sustained floods still stop (31.80381ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1005.061629
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.375s
+
+OK
+UPDATE_CACHE_OK v3.9.1
+UPDATE_CACHE_OK v3.9.6
+UPDATE_CACHE_OK v3.9.6

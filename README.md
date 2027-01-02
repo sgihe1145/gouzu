@@ -1,6 +1,25 @@
 # 狗族：三部曲 · 2D 动作游戏
 
-## v4.0.0 · 镜瞳与雷海
+## v4.1.0 · 锋刃回响
+
+[安卓 ARM64](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v4.1.0/builds/v4.1.0/gouzu-v4.1.0-arm64.apk) · [Windows x64 完整安装程序](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v4.1.0/builds/v4.1.0/gouzu-v4.1.0-setup.exe) · [Windows 便携版](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v4.1.0/builds/v4.1.0/gouzu-v4.1.0-win64.zip) · [完整源码 ZIP](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v4.1.0/builds/v4.1.0/gouzu-v4.1-stage5-source.zip) · [SHA-256](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v4.1.0/builds/v4.1.0/gouzu-v4.1.0-SHA256SUMS.txt)
+
+**建议全队更新到 v4.1.0**。安卓 ARM64 沿用原签名，请覆盖安装，卸载会清除本地存档。Windows x64 先备份 gouzu_save.cfg，安装到原目录。Windows 安装程序没有代码签名。
+
+### 进入战斗
+
+- 角色命中后出现专属斩痕、撞击或元素反馈，重击、暴击、终结技和破防有不同节奏。暂停菜单可把震屏调低或关闭，联机沿用此设置。
+- 留意锁向与起手动作。横扫会回折，追踪会再次锁向，雷轨之间有缺口。青色破绽是反击机会。重装会盾击，狙击兵会锁线，炮台会按方向扫射。
+- 在联机讨伐中输入六位房间号即可组队。金色头标和脚环指向自己。队友起手后，符合条件的玩家可按屏幕提示的连携键接招。完美闪避可以回复生命值，绿色血包一次只能由一人拾取。
+- 王座、冰川和雷海使用同步实时过场。形态转换后存活队友获得一次恢复。守住队伍，注意分散点名，及时救援倒地同伴。房主统一判定，房间服务无需升级。全员新版时启用完整的联机扩展。
+
+[回归记录与构建说明](https://github.com/sgihe1145/gouzu/blob/v4.1.0/CHECKPOINT.md) · [分阶段测试数据](https://github.com/sgihe1145/gouzu/tree/v4.1.0/tests/combat)
+
+已做本地多客户端与 Wine 回归。Android 和 Windows 实体设备、真实移动网络及跨网互通仍待验证。旧客户端若连不上更新源，可用上方链接手动覆盖安装。
+
+## 历史版本
+
+### v4.0.0 · 镜瞳与雷海
 
 [安卓 ARM64](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v4.0.0/builds/v4.0.0/gouzu-v4.0.0-arm64.apk) · [Windows x64 完整安装程序](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v4.0.0/builds/v4.0.0/gouzu-v4.0.0-setup.exe) · [Windows 便携版](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v4.0.0/builds/v4.0.0/gouzu-v4.0.0-win64.zip) · [完整源码 ZIP](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v4.0.0/builds/v4.0.0/gouzu-v4-stage4-source.zip) · [SHA-256](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v4.0.0/builds/v4.0.0/gouzu-v4.0.0-SHA256SUMS.txt)
 
@@ -23,8 +42,6 @@
 [回归记录](https://github.com/sgihe1145/gouzu/blob/v4.0.0/CHECKPOINT.md) · [数值测试](https://github.com/sgihe1145/gouzu/tree/v4.0.0/tests/growth)
 
 本次联机验证使用本机五客户端与测试中继。尚未完成 Android、Windows 实体设备跨网互通和真实移动网络验证。北京更新缓存需另外部署，房间服务与更新缓存相互独立。
-
-## 历史版本
 
 ### v3.9.5 · 白焰王座
 

@@ -92,18 +92,21 @@ int main(int argc,char** argv){
         std::cout<<"PASS host pickup, late and duplicate snapshots"<<std::endl;
     }
     int completed=0;
-    for(int hunt=0;hunt<3;hunt++)
-    for(int n=2;n<=5;++n)for(int start=0;start<(mode=="rosters"?128:7);++start){
+    const bool retry=mode=="duo-seeds";
+    for(int hunt=retry?2:0;hunt<3;hunt++)
+    for(int n=2;n<=(retry?2:5);++n)for(int start=0;start<(retry?32:mode=="rosters"?128:7);++start){
         int lineup[7]{},count=0;
-        if(mode=="rosters"){
+        if(retry){
+            lineup[0]=5;lineup[1]=7;
+        }else if(mode=="rosters"){
             for(int k=0;k<7;++k)if(start&(1<<k))lineup[count++]=k+1;
             if(count!=n)continue;
         }
         Room host,guest;host.host=true;host.selection=hunt;
         for(int i=0;i<n;i++){
-            host.team[i]=mode=="rosters"?lineup[i]:1+(start+i)%7;
+            host.team[i]=retry||mode=="rosters"?lineup[i]:1+(start+i)%7;
             auto& load=i?host.peers[i].build:host.mine;
-            if(mode=="rosters"){
+            if(retry||mode=="rosters"){
                 // Nine flex points, distinct from the five chest rewards and max-rank stress test.
                 constexpr int gear[][3]={{8,12,13},{0,3,7},{9,10,14}};
                 constexpr int ranks[][5]={{1,2,0,6,0},{4,3,0,2,0},{1,0,3,0,5}};
@@ -125,7 +128,7 @@ int main(int argc,char** argv){
             host.peers[i].enhanced=true;
             host.peers[i].action=storyProtocol|detailProtocol|growthProtocol|1;host.peers[i].last=0;
         }
-        assert(host.launch(0)&&host.classic);
+        assert(host.launch(retry?start+1:0)&&host.classic);
         auto& w=host.world;size_t peak=0;int visited=0;
         int transitions=0;
         while(!w.victory){
@@ -169,5 +172,5 @@ int main(int argc,char** argv){
             ++completed;assert(visited==(hunt==0?15:3));}
         std::cout<<"hunt="<<hunt<<" "<<n<<"p lead="<<start<<" phase="<<w.chapter<<" result="<<w.victory<<" s="<<int(w.seconds())<<" peak="<<peak<<" hp="<<int(w.hp)<<" breaks="<<w.breaks<<std::endl;
     }
-    if(mode=="base"||mid||high||mode=="rosters")assert(completed);
+    if(mode=="base"||mid||high||mode=="rosters"||retry)assert(completed);
 }

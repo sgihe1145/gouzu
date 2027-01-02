@@ -1,0 +1,37 @@
+Loopback 0
+PASS five seats, locked battle
+PASS simultaneous phase across five seats
+PASS recovered 3P after 3883 ms at frame 2181
+PASS recovered 1P after 3925 ms at frame 2247
+PASS same final frame 9353 result 2 staggers 7 elapsed 162718 ms
+Loopback 1
+PASS five seats, locked battle
+PASS simultaneous phase across five seats
+PASS recovered 3P after 3930 ms at frame 4105
+PASS recovered 1P after 3905 ms at frame 4170
+PASS same final frame 9837 result 1 staggers 6 elapsed 170808 ms
+Loopback 2
+PASS five seats, locked battle
+PASS simultaneous phase across five seats
+PASS recovered 3P after 3959 ms at frame 6518
+PASS recovered 1P after 4028 ms at frame 6585
+PASS same final frame 13376 result 1 staggers 6 elapsed 230358 ms
+Loopback B0
+PASS five seats, locked battle
+PASS simultaneous phase across five seats
+PASS recovered 3P after 3918 ms at frame 1115
+PASS recovered 1P after 3898 ms at frame 1182
+PASS same final frame 6003 result 1 staggers 8 elapsed 106752 ms
+Loopback B1
+PASS five seats, locked battle
+PASS simultaneous phase across five seats
+PASS recovered 3P after 3940 ms at frame 3344
+PASS recovered 1P after 4165 ms at frame 3408
+PASS same final frame 6744 result 1 staggers 4 elapsed 119463 ms
+Loopback B2
+PASS five seats, locked battle
+PASS simultaneous phase across five seats
+PASS recovered 3P after 3938 ms at frame 4103
+PASS recovered 1P after 3901 ms at frame 4170
+PASS same final frame 9133 result 1 staggers 5 elapsed 158925 ms
+PASS nv-websocket-client verified local IP SAN and CHECK/PONG

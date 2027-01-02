@@ -23,7 +23,7 @@ static std::string redirectedTag(const std::wstring& location){
 }
 static bool fetchFile(const wchar_t* host,const std::wstring& path,std::string& out,size_t limit,DWORD proxy,bool page=false){
     out.clear();
-    Internet session{WinHttpOpen(L"GouzuWindows/4.0.0",proxy,
+    Internet session{WinHttpOpen(L"GouzuWindows/4.1.0",proxy,
         WINHTTP_NO_PROXY_NAME,WINHTTP_NO_PROXY_BYPASS,0)};
     if(!session.h)return false;
     WinHttpSetTimeouts(session.h,3000,3500,4500,limit<=262144?5000:18000);
@@ -93,7 +93,7 @@ static std::string release(const std::string& json,bool& valid){
         numbers[part]=10*numbers[part]+c-'0';
     }
     valid=digits&&part;
-    return valid&&numbers>std::array<int,3>{4,0,0}?tag:"";
+    return valid&&numbers>std::array<int,3>{4,1,0}?tag:"";
 }
 static bool published(const std::string& meta){
     auto flag=[&](const std::string& key){
