@@ -14,6 +14,7 @@ inline void packStory(Writer& w,const World& a){
         const auto& s=a.score;
         w.byte(s.shape);w.byte(s.beat|(s.side<0?8:0));
         w.pos(s.angle*600);w.timer(s.left);w.timer(a.punish);w.timer(a.dropLife);put(w,a.drop);
+        w.byte(a.cut);w.byte(a.recovered);w.byte(a.second+1);put(w,a.extra);
     }
     if(a.enhanced)for(int i=0;i<seats;i++)if(a.team[i]){
         const auto& h=a.player[i].touch;
@@ -72,6 +73,8 @@ inline void unpackStory(Reader& r,World& a){
         auto& s=a.score;s.shape=r.byte(AttackScore::Seal);int bits=r.byte(15);
         s.beat=bits&7;s.side=bits&8?-1:1;s.angle=r.pos()/600;
         s.left=r.timer();s.wind=s.delay();a.punish=r.timer();a.dropLife=r.timer();a.drop=get(r);
+        a.cut=r.byte(World::cutLength);a.recovered=r.byte(4);
+        a.second=int(r.byte(seats))-1;a.extra=get(r);
     }
     if(a.enhanced)for(int i=0;i<seats;i++)if(a.team[i]){
         auto& h=a.player[i].touch;

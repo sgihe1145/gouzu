@@ -38,6 +38,11 @@ struct Client {
         if(!error.empty())throw std::runtime_error("seat "+std::to_string(i+1)+" "+error);
         if(!room)return;
         Room& r=*room;
+        if(!r.fight&&std::getenv("GOUZU_LOADOUT")){
+            auto& b=r.mine;b.rank=5;b.crests=3;b.path=i%3;
+            b.item[0]=8;b.item[1]=3;b.item[2]=13;
+            b.talent[0]=3;b.talent[1]=2;b.talent[3]=4;
+        }
         r.poll(nowMs(),r.fight?bot(r.world,r.local):Input{});
         if(!r.fight)return;
         check(r.local==i&&r.count()==seats,"roster changed");
@@ -81,7 +86,8 @@ int main(int argc,char** argv){
             host.selection=target?std::clamp(std::atoi(target),0,2):0;
             until([&]{
                 for(int j=1;j<seats;j++)if(group[j].room->selection!=host.selection||
-                    host.peers[j].profileHero!=host.team[j])return false;
+                    host.peers[j].profileHero!=host.team[j]||
+                    (std::getenv("GOUZU_LOADOUT")&&host.peers[j].build.rank!=5))return false;
                 return true;
             },6000,"loadouts did not converge");
         }
@@ -127,6 +133,14 @@ int main(int argc,char** argv){
             until([&]{return group[2].room->world.frame>frame+90;},4000,"WSS fallback failed");
             std::cout<<"PASS same battle after returning to WSS"<<std::endl;
         }
+        if(storyStep&&std::getenv("GOUZU_CUT_TEST")){
+            until([&]{
+                for(auto& c:group)if(!c.room->world.cut)return false;
+                return true;
+            },170000,"missing shared phase");
+            check(host.world.enhanced&&!host.world.recovered,"early recovery");
+            std::cout<<"PASS simultaneous phase across five seats"<<std::endl;
+        }
         for(int slot:{2,0}){
             auto& client=group[slot];
             Time cut=nowMs();auto code=client.m.code;
@@ -151,6 +165,7 @@ int main(int argc,char** argv){
             const auto& w=c.room->world;
             if(storyStep){
                 check(w.hunt==host.selection,"wrong boss");
+                check(w.recovered==host.world.recovered&&!w.cut,"inconsistent phase recovery");
                 SaveData save;
                 check(c.room->claim(save)==(w.victory==1)&&!c.room->claim(save),"invalid award");
                 if(w.victory==1)check(save.orbs[w.hero(c.room->local)]==1,"wrong recipient");

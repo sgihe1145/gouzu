@@ -1763,6 +1763,7 @@ void take_damage(float dmg, float srcX, bool ignoreIframe) {
         d*=(.55f+.075f*(w.size-2))/(talent_hp_mul()*equip_hp_mul());
         if(w.expanded){
             d*=1+.035f*w.tier;
+            if(w.enhanced)d*=1+.028f*(w.size-2)+.024f*w.tier+(w.hunt==raid::Throne?.12f:0.f);
             if(w.hunt==raid::Thunder&&w.size<=3)d*=w.size==2?.80f:.91f;
         }
     }

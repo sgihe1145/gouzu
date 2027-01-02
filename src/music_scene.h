@@ -78,6 +78,11 @@ inline Mix sceneMix(const Game& game){
         if(!raid::fighting())return {Lobby};
         auto& w=raid::room->world;
         if(w.victory)return {w.victory==1?Clear:Defeat};
+        if(w.enhanced&&w.chapter>1){
+            auto m=boss(w.phaseId());
+            m.duck=raid::room->paused||w.cut>63;
+            return m;
+        }
         return {Raid,w.phase(),raid::room->paused};
     }
 #endif

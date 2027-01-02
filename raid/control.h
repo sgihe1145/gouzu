@@ -247,7 +247,7 @@ inline void update(float dt){
     const int local=room->local;
     bool wasReady=w.canAnswer(local);
     auto player=w.player[local];
-    int before=w.victory;
+    int before=w.victory,cut=w.cut,chapter=w.chapter;
     float fx=w.linkFx,warning=w.warning;
     unsigned response=room->confirmed;
     try{room->poll(nowMs(),{v.unit(),b,aim});}
@@ -257,6 +257,11 @@ inline void update(float dt){
     if(!room->host&&room->confirmed==room->revision&&response!=room->confirmed&&
        room->want&&room->team[room->local]!=int(room->want))say("该角色已被队友选中");
     if(!fighting()||room->paused)return;
+    if(w.cut){
+        if(chapter!=w.chapter)audio_sfx(SFX_CALL);
+        else if(cut>63&&w.cut<=63)audio_sfx(SFX_BOOM);
+        return;
+    }
     auto& after=w.player[room->local];
     if(!wasReady&&w.canAnswer(room->local))audio_sfx(SFX_CALL);
     if(w.enhanced&&player.touch.serial!=after.touch.serial&&after.touch.age<.16f)

@@ -12,12 +12,16 @@ struct CampaignScope {
 static void nextPhase(World& w){
     if(w.chapter){
         if(w.dropLife>0){w.dropLife=0;live->nextDrop=9;}
-        each_target([]{g.sharedHp=std::min(100.f,g.sharedHp+18);sync_shared_hp();});
+        if(w.enhanced){
+            w.cut=World::cutLength;
+            g.texts.clear();g.slowmoT=0;
+            live->nextDrop=std::max(7.f,live->nextDrop);
+        }else each_target([]{g.sharedHp=std::min(100.f,g.sharedHp+18);sync_shared_hp();});
     }
     ++w.chapter;
     live->redSeat=-1;g.redQteActive=false;g.redQteEnemyId=-1;g.redQteCd=6.f;
     g.stageIdx=w.stage();g.sceneId=w.scene();
-    w.echo=0;w.caller=-1;w.counter=0;live->nextEcho=3.3f;live->lastCaster=-1;
+    w.second=-1;w.echo=0;w.caller=-1;w.counter=0;live->nextEcho=3.3f;live->lastCaster=-1;
     g.fxs.clear();
     spawn_boss_phase(w.phaseId());
     auto& e=g.enemies.front();
@@ -31,6 +35,12 @@ static void nextPhase(World& w){
         if(!close||close==w.size)scaling*=.94f;
         scaling*=1+.065f*w.tier;
         if(w.hunt!=Throne)scaling*=w.size==2?1.09f:1.19f;
+    }
+    if(w.enhanced){
+        float allies=w.size-2;
+        scaling*=1+.027f*allies+.022f*w.tier;
+        if(w.hunt==Throne)scaling*=1.10f+.032f*allies;
+        if(w.cut)e.spawnT=.32f;
     }
     e.maxHp=std::min(16000.f,e.maxHp*scaling);
     w.white=w.maximum=w.hp=e.lossHp=e.hp=e.maxHp;
@@ -68,6 +78,7 @@ static void relayStrike(World& w,Enemy& e,int i){
     g.castingSkill=false;
     float aid=6;
     for(int j:{w.starter,i})if(w.builds[j].path==2&&w.builds[j].rank)aid+=1.5f+.35f*w.builds[j].rank;
+    if(w.enhanced)aid*=1-.12f*(w.size-2);
     for(int j=0;j<seats;j++)if(w.alive(j)){
         live->select(j);heal_active(aid);
     }
@@ -177,6 +188,7 @@ static void stepCampaign(StoryPtr& ptr,World& w,const Orders& in){
     CampaignScope scope(s,w);
     constexpr float dt=1.f/60;
     if(!w.frame){
+        if(w.enhanced)g.rngState^=w.hostSeed;
         g.state=GS_PLAY;g.sharedMaxHp=100;g.arenaL=344;g.arenaR=856;
         g.tutorialDone=true;g.camX=280;
         for(int i=0;i<seats;i++)if(w.team[i]){
@@ -186,8 +198,23 @@ static void stepCampaign(StoryPtr& ptr,World& w,const Orders& in){
         }
         nextPhase(w);
     }else if(!g.enemies.front().alive)nextPhase(w);
-    ++w.frame;g.time+=dt;g.stageClock+=dt;
+    ++w.frame;
     auto& e=g.enemies.front();
+    // Authoritative ticks stop on disconnect. No presentation callback may
+    // grant healing or advance the combat clock.
+    if(w.cut){
+        if(--w.cut==0&&w.recovered<w.chapter){
+            w.recovered=w.chapter;
+            for(int j=0;j<seats;j++)if(w.alive(j)){
+                s.select(j);heal_active(16-2*(w.size-2));
+                g.hurtInvuln=std::max(.72f,g.hurtInvuln);
+                w.player[j].hp=g.sharedHp;w.player[j].immune=g.hurtInvuln;
+            }
+            s.select(-1);
+        }
+        exportScene(w,e);return;
+    }
+    g.time+=dt;g.stageClock+=dt;
     float before=e.hp;
     for(auto t:{&w.assist,&w.linkFx,&w.weak})*t=std::max(0.f,*t-dt);
     if(!w.countAlive()){w.victory=2;return;}
@@ -235,6 +262,8 @@ static void stepCampaign(StoryPtr& ptr,World& w,const Orders& in){
         if(w.chapter==2&&!e.gridLive())e.barrageCd=1.5f;
         else if(w.size==2&&e.barrageCd>0)e.barrageCd+=dt*enemy_speed_scale()*.12f;
     }
+    if(w.enhanced&&e.barrageCd>0&&e.act<0&&!e.score.shape)
+        e.barrageCd+=dt*enemy_speed_scale()*(.075f-.044f*(w.size-2)-.014f*w.tier);
     huntPattern(w,e,in,dt);
     update_enemy(e,dt);
     update_projectiles(dt);update_zones(dt);
@@ -262,6 +291,7 @@ static void stepCampaign(StoryPtr& ptr,World& w,const Orders& in){
         for(int j=0;j<seats;j++)if(w.alive(j)&&distance(p.p,w.player[j].p)<39)aid=true;
         auto& n=s.actors[i].rescues;
         float effort=w.expanded&&w.size>=3?std::min(3,n)*.22f:0.f;
+        if(w.enhanced&&w.size>=4)effort+=.08f*std::min(n,4);
         // A player hit during a rescue loses contact until they recover.
         if(w.tier>=2&&w.size>=3&&aid){
             aid=false;

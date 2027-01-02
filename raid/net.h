@@ -212,6 +212,7 @@ struct Room{
         for(int i=1;i<seats;i++)if(team[i]&&!peers[i].fresh(now))return false;
         classic=supportsStory();session.reset();
         world.begin(team);
+        world.hostSeed=uint64_t(now);
         world.detailed=classic;
         for(int i=1;i<seats;i++)if(team[i]&&!(peers[i].action&detailProtocol))world.detailed=false;
         world.expanded=world.detailed;
@@ -280,7 +281,7 @@ struct Room{
                 }
                 blendStart=now;
             }
-            if(fight!=battle||gap||paused)clearInput();
+            if(fight!=battle||gap||paused||bool(copy.cut)!=bool(world.cut))clearInput();
             else if(battle){
                 if(!copy.alive(slot)||copy.chapter!=world.chapter)prediction.reset();
                 else if(ack&&ack<=serial&&serial-ack<64)prediction.acknowledge(sentAt[ack%64]);
@@ -338,7 +339,7 @@ struct Room{
             for(int c=1;c<=choices;c++)if(std::find(team.begin(),team.end(),c)==team.end()){team[slot]=c;break;}
         }
         if(request>p.action){if(choice)choose(slot,choice);p.action=request;}
-        if(fight&&!paused&&ack>barrier&&serial-ack<=16){
+        if(fight&&!paused&&!world.cut&&ack>barrier&&serial-ack<=16){
             if(p.input.buttons&&aim.len()==0)aim=p.input.aim;
             p.input={move,buttons|edges|p.input.buttons,aim};
             p.held=buttons;
@@ -357,6 +358,7 @@ struct Room{
                 if(host)receiveInput(i,packet,now);else receiveState(packet,now);
             }
         }
+        if(world.cut)in={};
         bool firstAttack=!heldFire&&(in.buttons&fire);
         heldFire=in.buttons&fire;
         if(fight&&!paused){
@@ -389,6 +391,7 @@ struct Room{
                         p.input.buttons=p.held;
                     }
                     if(classic)storyStep(session,world,moves);else world.step(moves);
+                    if(world.cut)barrier=serial;
                     settle();remainder-=1;
                 }
             }
@@ -398,7 +401,7 @@ struct Room{
             if(peers[0].last>=0&&!peers[0].fresh(now)){paused=true;clearInput();}
             if(fight&&!paused){
                 pending|=in.buttons&edgeMask;
-                if(world.chapter)prediction.advance(world,local,now,in);
+                if(world.chapter&&!world.cut)prediction.advance(world,local,now,in);
             }
         }
         // Five seats must stay under the relay's 150 messages/second limit.

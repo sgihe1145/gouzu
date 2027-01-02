@@ -245,6 +245,7 @@ inline void drawParty(cairo_t* c,const Room& room){
     }
 }
 #include "party_cues.h"
+#include "phase_cinema.h"
 inline void campaignBattle(cairo_t* c,Room& r){
     PartyFrame frame(r);
     const World& w=r.world;
@@ -336,6 +337,7 @@ inline void showBattle(cairo_t* c,Room& r){
     }
     bar(c,506,84,288,3,w.assist>0?w.assist/(w.starter<0?3.3f:1.6f):w.poise,w.assist>0?cyan:gold);
     if(w.chapter)answer_prompt(c,r);
+    if(w.cut)transformation(c,w);
     if(w.victory||r.paused){
         ui_panel(c,331,261,618,181,.96f,gold,6);
         std::string result=w.victory==1?(w.expanded?HEROES[w.hero(r.local)].name+"  ·  天赋球 +1":"王座崩裂"):w.seconds()>=600?"白焰吞城":"全队倒下";

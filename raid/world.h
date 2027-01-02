@@ -47,7 +47,12 @@ struct World{
     bool enhanced=false;
     AttackScore score;
     float punish=0,dropLife=0;
-    Vec drop{};
+    uint64_t hostSeed=0;
+    static constexpr int cutLength=102;
+    int cut=0,recovered=0,second=-1;
+    Vec extra{},drop{};
+    bool split()const{return second>=0&&echo>0&&echo<6;}
+    bool crossed()const{return tier>=2&&!split();}
     int collector()const{
         if(dropLife<=0||dropLife>12.6f)return -1;
         int best=-1;
@@ -57,7 +62,7 @@ struct World{
         return best;
     }
     bool canAnswer(int i)const{
-        return i>=0&&i<seats&&starter>=0&&starter<seats&&starter!=i&&
+        return !cut&&i>=0&&i<seats&&starter>=0&&starter<seats&&starter!=i&&
                assist>0&&alive(starter)&&alive(i)&&player[i].chainCd<=0&&linkFx<=0;
     }
     int chapter=0,action=-1;

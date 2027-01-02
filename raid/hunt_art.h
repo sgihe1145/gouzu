@@ -23,7 +23,7 @@ static void huntFloor(cairo_t* c){
         return;
     }
     unsigned co=w.echo==4?0x69dfff:w.echo==3?0xff8652:w.echo==2?0x80facc:0xffcb63;
-    float t=std::clamp(1-w.counter/(w.echo==4?1.15f:.92f),0.f,1.f);
+    float t=std::clamp(1-w.counter/((w.echo==4?1.15f:.92f)+(w.split()?.12f:0.f)),0.f,1.f);
     auto beam=[&](Vec p,Vec q,float radius){
         line(c,p.x,p.y,q.x,q.y,co,2*radius,.17f);
         auto d=q-p;
@@ -40,9 +40,14 @@ static void huntFloor(cairo_t* c){
             pixel::kite(c,pt.x+d.x,pt.y+d.y,3,co);
         }
     };
+    if(w.split()){
+        Vec q=w.extra-offset;
+        field(q,35);
+        pixel::kite(c,q.x,q.y-40,5,co);
+    }
     if(w.echo==1||w.echo==5){
-        beam(a,b,19);if(w.tier>=2)beam({a.x,b.y},{b.x,a.y},15);
+        beam(a,b,19);if(w.crossed())beam({a.x,b.y},{b.x,a.y},15);
     }else{
-        field(b,w.echo==2?74:52);if(w.tier>=2)field(a,39);
+        field(b,w.echo==2?74:52);if(w.crossed())field(a,39);
     }
 }

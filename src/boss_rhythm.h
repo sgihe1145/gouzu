@@ -23,6 +23,21 @@ static void aim_beat(Enemy& e){
     s.angle=atan2f(g.playerY-e.y,g.playerX-e.x);
     e.facing=g.playerX<e.x?-1:1;
     s.left=s.wind=s.delay();
+#ifdef GOUZU_RAID
+    // Older clients know the line-warning effect but not the score extension.
+    if(raid::live&&!raid::live->view->enhanced){
+        auto ray=[&](float x,float y,float a){
+            float length=s.arc()||s.rush()?s.reach():210;
+            fx_linewarn(e.x+x,e.y+y,e.x+x+length*cosf(a),e.y+y+length*sinf(a),
+                        s.left,s.color(),s.rush()?22:3);
+        };
+        if(s.arc())for(int j=-1;j<=1;j++)ray(0,0,s.angle+j*1.135f);
+        else if(s.rush())ray(0,0,s.angle);
+        else if(s.shape==AttackScore::Sweep||s.shape==AttackScore::Return)
+            for(int n=0;n<s.beats();n++)s.paths(n,ray);
+        else s.paths(s.beat,ray);
+    }
+#endif
 }
 static void rhythm_step(Enemy& e,float dt){
     auto& s=e.score;

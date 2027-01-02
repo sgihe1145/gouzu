@@ -8670,6 +8670,10 @@ bool dump_shots(const char* dir) {
         for(int i=0;i<18;i++)raid::storyStep(r.session,w,{});
         w.drop={436,231};w.dropLife=7;
         shot("71_link.png");
+        for(int k=0;k<3;k++){
+            w.hunt=k;w.cut=32;w.chapter=k?2:3;
+            shot(k==0?"72_judgement.png":k==1?"73_glass.png":"74_line.png");
+        }
     }
     raid::close();
 #endif

@@ -127,17 +127,30 @@ int main(int argc,char** argv){
         }
         assert(host.launch(0)&&host.classic);
         auto& w=host.world;size_t peak=0;int visited=0;
+        int transitions=0;
         while(!w.victory){
+            int cut=w.cut,paid=w.recovered;
+            auto seatsBefore=w.player[0];
             Orders o{};
             for(int i=0;i<n;++i)o[i]=bot(w,i);
             if(mode=="--no-dodge"||mode=="high-passive")for(auto& a:o)a.buttons&=~(roll|chain);
             storyStep(host.session,w,o);visited|=1<<(w.chapter-1);
+            if(w.cut){
+                if(!cut)++transitions;
+                assert(w.recovered==paid&&w.player[0].hp==seatsBefore.hp);
+            }else if(cut==1){
+                assert(w.recovered==w.chapter&&paid<w.chapter);
+                float hp=seatsBefore.hp;
+                assert(w.player[0].hp==(hp<=0?hp:std::min(100.f,hp+(16-2*(n-2)))));
+            }else assert(w.recovered==paid);
             if(w.frame%3==0||w.victory){
                 ++host.serial;auto packet=host.state(1);
                 peak=std::max(peak,packet.size());
                 assert(packet.size()<=1160);
                 assert(guest.receiveState(packet,w.frame*16));
                 assert(w.hunt==guest.world.hunt&&w.chapter==guest.world.chapter&&w.victory==guest.world.victory);
+                assert(guest.world.cut==w.cut&&w.recovered==guest.world.recovered&&w.second==guest.world.second);
+                if(w.split())assert(distance(w.extra,guest.world.extra)<.2f);
                 assert(std::abs(guest.world.dropLife-w.dropLife)<.002f);
                 if(w.dropLife>.001f)assert(distance(w.drop,guest.world.drop)<.2f);
                 assert(guest.world.enhanced&&guest.world.expanded&&guest.world.detailed&&guest.world.redTarget==w.redTarget);
@@ -152,6 +165,7 @@ int main(int argc,char** argv){
                 assert(client.receiveState(host.state(seat),w.frame*16));
                 assert(client.claim(other)&&!client.claim(other)&&other.orbs[w.hero(seat)]==1);
             }
+            assert(transitions==w.chapters()-1&&w.recovered==w.chapters());
             ++completed;assert(visited==(hunt==0?15:3));}
         std::cout<<"hunt="<<hunt<<" "<<n<<"p lead="<<start<<" phase="<<w.chapter<<" result="<<w.victory<<" s="<<int(w.seconds())<<" peak="<<peak<<" hp="<<int(w.hp)<<" breaks="<<w.breaks<<std::endl;
     }

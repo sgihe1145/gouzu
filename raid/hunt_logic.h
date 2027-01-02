@@ -40,7 +40,8 @@ static void huntPattern(World& w,Enemy& e,const Orders& moves,float dt){
     s.nextEcho-=dt;
     if(!w.echo){
         if(s.nextEcho>0||w.redTime>0||e.stunT>0)return;
-        if(w.hunt==Throne&&!w.tier)return;
+        if(w.hunt==Throne&&!w.tier&&(!w.enhanced||w.chapter<2))return;
+        if(w.enhanced&&(e.score.shape||e.act>=0))return;
         int target=w.focus;
         if(w.hunt==Mirror){
             // Sample a real cast first, then fall back to the last attacker's sword.
@@ -55,6 +56,20 @@ static void huntPattern(World& w,Enemy& e,const Orders& moves,float dt){
         w.follow={e.x,e.y};
         w.counter=w.echo==4?1.15f:.92f;
         s.nextEcho=(w.hunt==Throne?11.f:8.f)+.35f*(5-w.size);
+        w.second=-1;
+        if(w.enhanced){
+            s.nextEcho-=.45f*(w.size-2)+.3f*w.tier;
+            if(w.countAlive()>=3&&(w.size>=4||(w.size==3&&w.tier>=2&&w.chapter>1))){
+                // Lock a different lane, never stack both marks on a rescue.
+                for(int k=1;k<seats;k++){
+                    int j=(target+k)%seats;
+                    if(!w.alive(j))continue;
+                    s.select(j);Vec q{g.playerX,g.playerY};s.select(w.focus);
+                    if(distance(q,w.lock)<67)continue;
+                    w.second=j;w.extra=q;w.counter+=.12f;break;
+                }
+            }
+        }
         audio_sfx(SFX_BLIP);return;
     }
     w.counter-=dt;
@@ -67,8 +82,9 @@ static void huntPattern(World& w,Enemy& e,const Orders& moves,float dt){
         s.select(j);
         Vec p{g.playerX,g.playerY};
         bool hit=slash?segment(p,a,b)<19:distance(p,b)<(w.echo==2?74:52);
-        if(w.tier>=2&&slash)hit|=segment(p,{a.x,b.y},{b.x,a.y})<15;
-        if(w.tier>=2&&!slash)hit|=distance(p,a)<39;
+        if(w.split())hit|=distance(p,w.extra)<35;
+        if(w.crossed()&&slash)hit|=segment(p,{a.x,b.y},{b.x,a.y})<15;
+        if(w.crossed()&&!slash)hit|=distance(p,a)<39;
         if(j==w.caller)escaped=!hit||g.dodgeIFrames>0||g.dodging;
         if(hit){
             if(w.echo==2&&!g.dodging){g.playerX=clampX((g.playerX+b.x)*.5f);g.playerY=clampY((g.playerY+b.y)*.5f);}
@@ -87,12 +103,17 @@ static void huntPattern(World& w,Enemy& e,const Orders& moves,float dt){
     const int color=w.hunt==Thunder?0x85eaff:w.echo==3?0xff8745:0xffda7d;
     if(slash){
         fx_beam(a.x,a.y,b.x,b.y,.24f,color,13);
-        if(w.tier>=2)fx_beam(a.x,b.y,b.x,a.y,.24f,color,11);
+        if(w.crossed())fx_beam(a.x,b.y,b.x,a.y,.24f,color,11);
     }else{
         fx_beam(b.x,30,b.x,b.y,.28f,color,14);
         fx_ring(b.x,b.y,.32f,color,w.echo==2?74:52);
-        if(w.tier>=2)fx_ring(a.x,a.y,.32f,color,39);
+        if(w.crossed())fx_ring(a.x,a.y,.32f,color,39);
     }
+    if(w.split()){
+        fx_beam(w.extra.x,45,w.extra.x,w.extra.y,.25f,color,11);
+        fx_ring(w.extra.x,w.extra.y,.29f,color,35);
+    }
+    w.second=-1;
     // Dodging the attempted copy/strike gives another player time to punish.
     if(escaped||!w.alive(w.caller)){
         w.echo=6;w.counter=w.tier==3?1.4f:2.1f;
