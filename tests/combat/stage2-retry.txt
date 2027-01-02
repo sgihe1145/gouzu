@@ -1,0 +1,2 @@
+retry seed=5 stage=11 clear=1 seconds=34.0 hpFraction=0.6767
+retry seed=7 stage=11 clear=1 seconds=44.7 hpFraction=0.0519

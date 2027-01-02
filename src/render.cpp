@@ -2430,6 +2430,7 @@ static void drawHound(cairo_t* cr, float x, float y, int dir, float t, float alp
     cairo_restore(cr);
 }
 
+#include "attack_cues.h"
 static void drawEnemyEntity(cairo_t* cr, const Enemy& e, float sx, float sy, float time) {
     (void)time;
     if (!e.alive && e.deathT > (e.boss ? 2.8f : 1.0f)) return;
@@ -2479,7 +2480,19 @@ static void drawEnemyEntity(cairo_t* cr, const Enemy& e, float sx, float sy, flo
         case ET_HEAVY: drawEnemyHumanoid(cr, e, sx, sy, 1.0f, alpha, flash); break;
         default: drawEnemyHumanoid(cr, e, sx, sy, 1.0f, alpha, flash); break;
     }
+    draw_attack_score(cr,e,sx,sy);
     if(e.alive&&!e.boss){
+        if(e.state==1&&(e.type==ET_TURRET||e.type==ET_MERC)){
+            bool gun=e.type==ET_TURRET;
+            float base=gun?e.dirX:atan2f((e.aimY-e.y+6)/.78f,e.aimX-e.x);
+            for(int i=0;i<(gun?e.actStep:e.variant==1?4:3);i++){
+                float angle=base+(gun?.27f*(e.variant==1?1.5f-abs(3-i):3.f-i):
+                    e.variant==1?(i<2?i-2:i-1)*.29f:(i-1)*.30f);
+                float dx=cosf(angle),dy=sinf(angle)*.78f;
+                for(int j=17;j<113;j+=10)line(cr,sx+j*dx,sy-6+j*dy,sx+(j+5)*dx,sy-6+(j+5)*dy,
+                    0xffb755,gun&&i==e.actStep-1?2:1,gun&&i!=e.actStep-1?.39f:.86f);
+            }
+        }
         if(e.ward>0){
             for(int sign:{-1,1}){
                 rect(cr,sx+sign*14-1,sy-21,2,11,0x86ebbf,.95f);
@@ -2502,8 +2515,8 @@ static void drawEnemyEntity(cairo_t* cr, const Enemy& e, float sx, float sy, flo
             }
         }else if(e.stance>=3){
             bool shield=e.guard>0;
-            float angle=atan2f(e.dirY,e.dirX),r=shield?63:49,arc=shield?1.31f:1.07f;
-            int color=shield?0xffc867:0xff7869;
+            float angle=atan2f(e.dirY,e.dirX),r=e.stance==7?72:shield?63:49,arc=shield?1.31f:1.07f;
+            int color=e.stance==7?0xff5454:shield?0xffc867:0xff7869;
             for(int i=-12;i<=12;i++){
                 float a=angle+arc*i/12;
                 rect(cr,sx+roundf(r*cosf(a)),sy+roundf(r*sinf(a)),3,2,color,.85f);

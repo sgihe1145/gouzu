@@ -360,7 +360,10 @@ enum FxKind {
     FXK_IMPACT,      // 命中爆闪（星芒 + 冲击环 + 碎光）
     FXK_SIGIL        // 施法法阵（旋转光环 + 符文 + 光柱）
 };
+#include "attack_score.h"
 struct Enemy {
+    AttackScore score;
+    int guardHits=0;
     int stance=0,wardId=-1;
     float prep=0,recover=0,ward=0,guard=0,dirX=0,dirY=0;
     int id = 0;

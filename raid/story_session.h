@@ -135,16 +135,17 @@ static void exportScene(World& w,const Enemy& e){
     w.slow=g.timeZeroT;w.flash=e.flash;w.mark=e.scanT;w.burn=e.burnT;w.shield=g.barrierT;
     w.opening=e.openingT;w.feeders=e.feeders;w.exposed=e.exposed;
     w.mirrorHero=e.mirrorHero;w.mirrorCount=e.mirrorCount;
-    w.action=e.act;w.warning=0;
+    w.score=e.score;w.punish=e.recover;
+    w.action=e.act;w.warning=e.score.left;
     w.redTarget=g.redQteActive?live->redSeat:-1;w.redTime=g.redQteActive?g.redQteT:0;
     w.spawn=e.spawnT;w.guardPulse=e.duel.pulse;w.guardStep=e.duel.step;
     w.executing=e.actStep;w.actTime=e.actT;w.overclock=g.overclockT;
     if(e.act>=0&&e.act<=8&&!e.actStep){
-        constexpr float lead[]={.65f,.55f,.72f,.95f,.55f,.35f,.9f,.4f,.3f};
+        constexpr float lead[]={.65f,.55f,.72f,.95f,.55f,.65f,.9f,.4f,.3f};
         w.warning=std::max(0.f,lead[e.act]-e.actT);
     }
     if(w.hunt!=Throne&&e.act>=13&&e.act<=22&&!e.actStep){
-        constexpr float times[]={.56f,.72f,.48f,.85f,.42f,.65f,.88f,.65f,.32f,.72f};
+        constexpr float times[]={.56f,.72f,.62f,.85f,.42f,.65f,.88f,.65f,.32f,.72f};
         w.warning=std::max(0.f,times[e.act-13]-e.actT);
     }
     w.numbers.clear();

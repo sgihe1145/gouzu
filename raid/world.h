@@ -45,6 +45,8 @@ using Team=std::array<int,seats>; // zero denotes an empty seat, otherwise 1-bas
 using Orders=std::array<Input,seats>;
 struct World{
     bool enhanced=false;
+    AttackScore score;
+    float punish=0;
     int chapter=0,action=-1;
     int hunt=Throne,tier=0;
     Build builds[seats];

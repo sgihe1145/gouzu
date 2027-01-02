@@ -30,8 +30,8 @@ static bool squad_step(Enemy& e,float dt,float d,float dx,float dy){
             e.recover=5.3f;
         }else if(e.stance==2)e.recover=1.95f;
         else{
-            bool hammer=e.stance==3;
-            float reach=hammer?63.f:49.f;
+            bool hammer=e.stance==3||e.stance==7;
+            float reach=e.stance==7?72.f:hammer?63.f:49.f;
             float front=dx*e.dirX+dy*e.dirY;
             if(d<reach&&front>0&&front>d*(hammer?.26f:.48f))
                 take_damage(e.dmg*(hammer?1.23f:.86f),e.x);
@@ -74,7 +74,7 @@ static bool squad_step(Enemy& e,float dt,float d,float dx,float dy){
             e.aimX=clampX(e.x+e.dirX*(d+24));e.aimY=clampY(e.y+e.dirY*(d+24));
         }else{
             e.stance=shield?3:4;e.prep=shield?.92f:.47f;
-            e.guard=shield?1:0;
+            e.guardHits=0;e.guard=shield?1:0;
         }
     }else if(d>32&&e.recover<.82f){
         float step=e.speed*dt;

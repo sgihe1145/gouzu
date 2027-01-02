@@ -20,6 +20,7 @@ struct PartyFrame {
         g.timeZeroT=w.slow;g.barrierT=w.shield;g.overclockT=w.overclock;
         g.texts=w.numbers;g.fxs=w.art;g.zones=w.fields;
         Enemy e;e.type=w.hunt==Mirror?ET_ZHANG_MIRROR:w.hunt==Thunder?ET_LINLI:ET_REN;
+        e.score=w.score;e.recover=w.punish;
         e.boss=true;e.id=1;e.phaseId=w.phaseId();
         e.feeders=w.feeders;e.exposed=w.exposed;e.mirrorHero=w.mirrorHero;e.mirrorCount=w.mirrorCount;
         static const char* names[]={"王权","烛龙","完全版审判","王座崩塌"};

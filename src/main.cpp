@@ -1114,6 +1114,17 @@ static int run_uitest() {
         trigger_action(HA_SHAKE);bool low=g.save.shakeScale()>0&&g.save.shakeScale()<.5f;
         trigger_action(HA_SHAKE);check("contact: reduced and disabled camera",low&&!g.save.shakeScale());
     }
+    for(int phase:{BOSS_REN_1,BOSS_REN_2,BOSS_REN_3,BOSS_REN_4,BOSS_ZHANG_CAVE,BOSS_ZHANG_GLACIER,BOSS_LINLI_1,BOSS_LINLI_2}){
+        prepareFight();spawn_boss_phase(phase);
+        auto& e=g.enemies.front();e.spawnT=0;e.attackCd=1;e.barrageCd=0;
+        update_boss(e,.01f);float lock=e.score.angle;
+        bool warned=e.score.shape&&e.score.left>.55f;
+        g.playerY+=62;
+        for(int k=0;k<25;k++)update_boss(e,1.f/60);
+        bool stable=e.score.angle==lock&&g.projs.empty();
+        for(int k=0;k<150&&e.score.shape;k++)update_boss(e,1.f/60);
+        check("score: tell, fixed line, punish, no simultaneous main move",warned&&stable&&e.recover>0&&e.act<0);
+    }
     prepareFight();spawn_boss_phase(BOSS_REN_1);
     {
         auto& e=g.enemies.front();e.spawnT=0;g.texts.clear();

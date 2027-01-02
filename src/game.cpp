@@ -1418,7 +1418,10 @@ static void apply_damage(Enemy& e, float dmg, bool crit, int color, bool big, bo
                     e.guard=0;e.stance=0;e.recover=1.3f;e.stunT=.75f;
                     fx_ring(e.x,e.y,.24f,0xffca76,33,0,0);
                     dmg*=1.2f;
-                }else dmg*=.45f;
+                }else {
+                    dmg*=.45f;
+                    if(++e.guardHits==2&&e.prep>.55f){e.stance=7;e.prep=.55f;}
+                }
             }
             if(e.ward>0)dmg*=.72f;
         }
@@ -1460,6 +1463,7 @@ static void apply_damage(Enemy& e, float dmg, bool crit, int color, bool big, bo
         }
         duel_hit(e,sourceHero);
         if(e.openingT>0) dmg*=1.32f;
+        else if(e.recover>0)dmg*=1.14f;
     }
     // 青铜守护代伤后，下一次直击触发反击；持续伤害不消耗窗口。
     if (sourceHero >= 0 && !silent && g.riposteT > 0) {
@@ -3676,7 +3680,10 @@ void update_enemy(Enemy& e, float dt) {
         e.x = clampX(e.x + e.knockVx * dt); e.y = clampY(e.y + e.knockVy * dt);
         float k = std::max(0.0f, 1.0f - 9.0f * dt); e.knockVx *= k; e.knockVy *= k;
     }
-    if (e.stunT > 0.0f) return;
+    if (e.stunT > 0.0f){
+        if(e.score.shape){e.score={};e.barrageCd=.82f;e.recover=.58f;}
+        return;
+    }
     float edt = dt * enemy_speed_scale() * (e.slowT > 0.0f ? 0.5f : 1.0f);
     if(e.boss){
         // 盲兽追随撞击声，而非继续追踪玩家。
@@ -3746,19 +3753,18 @@ void update_enemy(Enemy& e, float dt) {
                 else if (d > 190.0f) { e.x = clampX(e.x + ux * e.speed * edt); e.y = clampY(e.y + uy * e.speed * edt * 0.72f); }
                 else { float dir = sinf(e.animT * 1.7f + (float)e.id) >= 0 ? 1.0f : -1.0f; e.x = clampX(e.x - uy * dir * 42.0f * edt); e.y = clampY(e.y + ux * dir * 30.0f * edt); }
                 if (e.shootCd <= 0.0f && d < 420.0f && g.state == GS_PLAY) {
-                    e.state = 1; e.stateT = e.variant == 1 ? 0.26f : 0.20f; e.aimX = g.playerX; e.aimY = g.playerY;
+                    e.state = 1; e.stateT = e.variant == 1 ? .59f : .43f; e.aimX = g.playerX; e.aimY = g.playerY;
                     e.shootCd = (e.variant == 1 ? 0.78f : 0.66f) + frandRange(0.0f, 0.15f);
                 }
             } else {
                 e.stateT -= edt;
                 if (e.stateT <= 0.0f) {
-                    float ax = e.aimX - e.x, ay = (e.aimY - e.y) * 1.15f; float base = atan2f(ay, ax);
+                    float ax = e.aimX - e.x, ay = (e.aimY - e.y+6)/.78f; float base = atan2f(ay, ax);
                     float spd = e.variant == 1 ? 290.0f : 265.0f; float radius = e.variant == 1 ? 4.8f : 4.2f; float dmg = e.dmg * 0.72f;
                     if (e.variant == 1) {
-                        enemy_fan(e.x, e.y - 6.0f, base, 7, 0.78f, spd, radius, dmg, 0xFFD45A);
-                        enemy_ring(e.x, e.y - 6.0f, 8, e.animT, 158.0f, 4.2f, dmg * 0.85f, 0xFFB050, PK_ENEMY_ORB);
+                        for(int i:{-2,-1,1,2})enemy_shot(e.x,e.y-6,base+i*.29f,spd,radius,dmg,0xffbe6b);
                     } else {
-                        enemy_fan(e.x, e.y - 6.0f, base, 5, 0.46f, spd, radius, dmg, 0xFFD45A);
+                        enemy_fan(e.x, e.y - 6.0f, base, 4, 0.6f, spd, radius, dmg, 0xFFD45A);
                     }
                     Fx b = makeFx(FXK_BURST, e.x + cosf(base) * 14.0f, e.y + sinf(base) * 8.0f, 0.12f, 0xFFE08A, 10.0f); b.z = 16; add_fx(b);
                     e.state = 0;
@@ -3775,16 +3781,15 @@ void update_enemy(Enemy& e, float dt) {
                 if (e.shootCd <= 0.0f && d < 440.0f && g.state == GS_PLAY) {
                     e.state = 1; e.stateT = 0.58f; e.aimX = g.playerX; e.aimY = g.playerY;
                     float lx = e.aimX - e.x, ly = (e.aimY - e.y) * 1.15f; float ll = std::max(0.01f, sqrtf(lx * lx + ly * ly));
-                    fx_linewarn(e.x, e.y, e.x + lx / ll * 620.0f, e.y + ly / ll * 620.0f * 0.72f, 0.58f, 0xFF4A4A, 2.2f);
+                    fx_linewarn(e.x, e.y, e.x + lx / ll * 620.0f, e.y + ly / ll * 620.0f, 0.58f, 0xFF4A4A, 2.2f);
                 }
             } else {
                 e.stateT -= edt;
                 if (e.stateT <= 0.0f) {
                     float lx = e.aimX - e.x, ly = (e.aimY - e.y) * 1.15f; float ll = std::max(0.01f, sqrtf(lx * lx + ly * ly));
                     Projectile p; p.fromPlayer = false; p.kind = PK_ENEMY_SNIPER; p.x = e.x; p.y = e.y; p.vx = lx / ll * 780.0f; p.vy = ly / ll * 780.0f; p.radius = 4.5f; p.dmg = e.dmg; p.ttl = 2.4f; p.color = 0xFF5A4A; add_projectile(p);
-                    fx_beam(e.x, e.y, e.x + lx / ll * 200.0f, e.y + ly / ll * 200.0f * 0.72f, 0.16f, 0xFFB0A0, 3.0f);
-                    float railBase = atan2f(ly, lx);
-                    enemy_fan(e.x, e.y - 6.0f, railBase, 5, 0.6f, 205.0f, 4.2f, e.dmg * 0.45f, 0xFF8A6A);
+                    fx_beam(e.x, e.y, e.x + lx / ll * 200.0f, e.y + ly / ll * 200.0f, 0.16f, 0xFFB0A0, 3.0f);
+                    // The long red tell is a single committed rail.
                     add_burst(e.x, e.y, 5, 0xFFD0A0, 110.0f, 0.3f, 1, 0);
                     e.state = 0; e.shootCd = 1.02f + frandRange(0.0f, 0.20f);
                 }
@@ -3796,14 +3801,14 @@ void update_enemy(Enemy& e, float dt) {
                 if (e.shootCd > 0.0f) e.shootCd -= edt * ENEMY_ATK_RATE;
                 e.facing = dx >= 0 ? 1.0f : -1.0f;
                 if (e.shootCd <= 0.0f && d < 520.0f && g.state == GS_PLAY) {
-                    e.state = 1; e.actStep = e.variant == 1 ? 11 : 9; e.specialCd = 0.0f; e.shootCd = 1.02f + frandRange(0.0f, 0.18f);
-                    enemy_ring(e.x, e.y - 6.0f, 12, e.animT, 152.0f, 4.4f, e.dmg * 0.70f, 0xFFB050, PK_ENEMY_ORB);
+                    e.state=1;e.actStep=7;e.specialCd=.25f;e.aimX=g.playerX;e.aimY=g.playerY; e.shootCd = 1.02f + frandRange(0.0f, 0.18f);
+                    e.dirX=atan2f(dy/.78f,dx);
                 }
             } else {
                 e.specialCd -= edt * ENEMY_ATK_RATE;
                 if (e.specialCd <= 0.0f) {
                     e.specialCd = 0.080f;
-                    float base = atan2f((g.playerY - e.y) * 1.15f, g.playerX - e.x) + sinf(e.animT * 2.4f) * 0.11f + frandRange(-0.05f, 0.05f);
+                    float base = e.dirX + .27f*(e.variant==1?1.5f-abs(4-e.actStep):4.f-e.actStep);
                     enemy_shot(e.x + cosf(base) * 16.0f, e.y + sinf(base) * 8.0f, base, 315.0f, 4.2f, e.dmg * 0.85f, 0xFFD45A);
                     Fx b = makeFx(FXK_BURST, e.x + cosf(base) * 16.0f, e.y + sinf(base) * 8.0f, 0.1f, 0xFFE08A, 9.0f); b.z = 22; add_fx(b);
                     e.actStep--;
@@ -4171,8 +4176,10 @@ static void setup_boss_act(Enemy& e, int act) {
             break;
         }
         case 2: case 22: {
-            Fx w = makeFx(FXK_CIRCLE_WARN, cx, cy, act == 2 ? 0.72f : 0.72f, act == 2 ? 0xFF8A7A : 0xFF6A7A, act == 2 ? 72.0f : 60.0f);
-            w.z = 5; add_fx(w); break;
+            Fx w = makeFx(FXK_CIRCLE_WARN, cx, cy, act == 2 ? 0.72f : 0.72f, act == 2 ? 0xFF8A7A : 0xFF6A7A, act == 2 ? 78.0f : 66.0f);
+            w.z = 5; add_fx(w);
+            if(act==2)for(int i=0;i<4;i++)fx_linewarn(cx,cy,cx+cosf(i*1.570796f)*158,cy+sinf(i*1.570796f)*158,.72f,0xffb07a,3);
+            break;
         }
         case 3: {
             float sx = e.x - 20.0f, sy = e.y - 6.0f;
@@ -4183,13 +4190,17 @@ static void setup_boss_act(Enemy& e, int act) {
         }
         case 4: {
             for (int i = 0; i < 5; i++) {
-                float zx = clampX(cx + frandRange(-95.0f, 95.0f)), zy = clampY(cy + frandRange(-30.0f, 30.0f));
-                boss_zone(ZK_FIRE_RAIN, zx, zy, 30.0f, 4.0f, 0.5f, 11.0f, 0.0f, 0.9f + i * 0.08f + frandRange(0.0f, 0.2f), 0xFFB060);
+                float zx=clampX(cx+(i-2)*53),zy=clampY(cy+(i%2?31:-18));
+                boss_zone(ZK_FIRE_RAIN, zx, zy, 30.0f, 4.0f, 0.5f, 11.0f, 0.0f, 0.9f + i * 0.08f, 0xFFB060);
                 Fx w = makeFx(FXK_CIRCLE_WARN, zx, zy, 0.9f + i * 0.08f, 0xFF9A5A, 30.0f); w.z = 5; add_fx(w);
             }
             break;
         }
         case 5: case 8: {
+            if(act==5)for(int i=0;i<4;i++){
+                float a=.785398f+i*1.570796f;
+                fx_linewarn(e.x,e.y,e.x+cosf(a)*170,e.y+sinf(a)*170,.65f,0xc88cff,3);
+            }
             Fx r = makeFx(FXK_RING, e.x, e.y, 0.55f, 0xC88CFF, 85.0f); r.z = 6; add_fx(r);
             break;
         }
@@ -4236,6 +4247,10 @@ static void setup_boss_act(Enemy& e, int act) {
             break;
         }
         case 15: {
+            for(int side:{-1,1})for(int k:{-1,1}){
+                float a=side*1.5708f+k*.34f;
+                fx_linewarn(e.x,e.y,e.x+cosf(a)*180,e.y+sinf(a)*140,.62f,0x9aeaff,2);
+            }
             Fx r = makeFx(FXK_RING, e.x, e.y, 0.55f, 0x8AE8FF, 78.0f); r.z = 6; add_fx(r);
             break;
         }
@@ -4297,7 +4312,10 @@ static void update_interlude_boss(Enemy& e, float dt) {
         if (gap <= 17) take_damage(16, e.x);
         if (vertical) fx_beam(e.aimX,g.arenaT,e.aimX,g.arenaB,0.22f,0xB3EFFF,7);
         else fx_beam(g.arenaL,e.aimY,g.arenaR,e.aimY,0.22f,0xB3EFFF,7);
-        if (e.act == 2) enemy_ring(e.x,e.y,wounded ? 15 : 11,e.animT,175,5,8,0x9DCAFF);
+        if(e.act==2){
+            float lineAngle=atan2f((e.aimY-e.y)/.78f,e.aimX-e.x);
+            for(int side:{-1,1})enemy_fan(e.x,e.y,lineAngle+side*.72f,wounded?5:4,.42f,175,5,8,0x9dcaff);
+        }
         else {
             float angle = atan2f((e.aimY-e.y)/0.78f, e.aimX-e.x);
             for (int i = -2; i <= 2; ++i)
@@ -4311,15 +4329,20 @@ static void update_interlude_boss(Enemy& e, float dt) {
         };
         strike(e.aimX,e.aimY);
         if (e.patIdx > 1) strike(e.rewindX,e.rewindY);
-        enemy_ring(e.x,e.y,wounded ? 16 : 12,e.patIdx * 0.29f,190,5,9,0xFF5868);
-        if (e.act == 2) enemy_ring(e.aimX,e.aimY,9,0.3f,130,4,7,0xFFB772);
+        for(int s:{-1,1}){
+            float a=atan2f((e.aimY-e.y)/.78f,e.aimX-e.x);
+            enemy_fan(e.x,e.y,a+s*.56f,wounded?5:3,.33f,190,5,9,0xff5868);
+        }
     }
     audio_sfx(SFX_BOOM);
     g.shake = std::max(g.shake,0.32f);
     e.act = -1;
     e.attackCd = wounded ? 0.57f : 0.94f;
 }
+#include "boss_rhythm.h"
 void update_boss(Enemy& e, float edt) {
+    if(e.recover>0)e.recover=std::max(0.f,e.recover-edt);
+    if(e.score.shape){rhythm_step(e,edt);return;}
     if (e.phaseId == BOSS_HUO || e.phaseId == BOSS_REMNANT) {
         update_interlude_boss(e, edt);
         return;
@@ -4346,30 +4369,11 @@ void update_boss(Enemy& e, float edt) {
             e.x = clampf(e.x, ARENA_X - 90.0f, ARENA_X + 130.0f);
         }
         e.facing = g.playerX >= e.x ? 1.0f : -1.0f;
-        // Boss 在招式间隙持续投放扇形 / 环形弹幕，形成真正的弹幕压力
-        if (e.barrageCd > 0.0f) e.barrageCd -= edt * ENEMY_ATK_RATE;
-        if (e.barrageCd <= 0.0f && g.state == GS_PLAY) {
-            float base = atan2f((g.playerY - e.y) * 1.15f, g.playerX - e.x);
-            int lvl = 1; int colA = 0xFFB070, colB = 0xFF6A7A;
-            if (e.phaseId == BOSS_REN_4) lvl = 4; else if (e.phaseId == BOSS_REN_3) lvl = 3; else if (e.phaseId >= BOSS_REN_1) lvl = 2;
-            if (e.phaseId >= BOSS_REN_1) { colA = 0xC88CFF; colB = 0xFFD070; }
-            if (e.phaseId == BOSS_OPTIC_GUARD) { colA = 0x9FE8FF; colB = 0xFFFFFF; lvl = 1; }
-            else if (e.phaseId == BOSS_BLIND_BEAST) { colA = 0xC8B8A8; colB = 0xFF8A5A; lvl = 1; }
-            else if (e.phaseId == BOSS_ZHANG_CAVE) { colA = 0xFFD87A; colB = 0xFFF2C8; lvl = 2; }
-            else if (e.phaseId == BOSS_ZHANG_GLACIER) { colA = 0xFFD87A; colB = 0x9FE8FF; lvl = 2; }
-            else if (e.phaseId == BOSS_LINLI_1) { colA = 0x8AE8FF; colB = 0xD8F8FF; lvl = 2; }
-            else if (e.phaseId == BOSS_LINLI_2) { colA = 0x8AE8FF; colB = 0xFFE08A; lvl = 3; }
-            e.barrageCount++;
-            if ((e.barrageCount & 1) == 1) {
-                enemy_fan(e.x, e.y - 8.0f, base, 7 + lvl * 2, 0.96f + 0.04f * lvl, 186.0f + lvl * 7.0f, 4.8f, 4.4f + lvl * 0.25f, colA, PK_ENEMY_ORB);
-            } else {
-                int n = 12 + lvl * 3; float off = e.animT * 0.9f;
-                enemy_ring(e.x, e.y - 8.0f, n, off, 150.0f + lvl * 7.0f, 4.5f, 4.2f + lvl * 0.25f, colB, PK_ENEMY_ORB);
-                enemy_ring(e.x, e.y - 8.0f, n, off + 3.14159f / (float)n, 124.0f + lvl * 6.0f, 4.0f, 3.8f + lvl * 0.22f, colA, PK_ENEMY_BULLET);
-            }
-            Fx bb = makeFx(FXK_RING, e.x, e.y - 6.0f, 0.35f, colA, 70.0f); bb.z = 6.0f; add_fx(bb);
-            g.shake = std::max(g.shake, 0.18f + lvl * 0.04f);
-            e.barrageCd = (e.phaseId == BOSS_REN_4) ? 0.58f : 0.88f;
+        // Telegraph instead of firing a second pattern over the main move.
+        e.barrageCd-=edt*ENEMY_ATK_RATE;
+        if(e.barrageCd<=0&&e.attackCd>.04f&&g.state==GS_PLAY&&e.recover<=0){
+            rhythm_step(e,edt);
+            return;
         }
         if(e.attackCd<=0&&g.state==GS_PLAY){
             int act=pick_boss_act(e);
@@ -4404,8 +4408,7 @@ void update_boss(Enemy& e, float edt) {
                 fx_ring(cx, cy, 0.4f, 0xFFB07A, 72.0f);
                 add_burst(cx, cy, 18, 0xFFB07A, 220.0f, 0.55f, 1, 60.0f);
                 each_target([&]{if (dist2(g.playerX, g.playerY, cx, cy) < 78.0f) take_damage(e.phaseId == BOSS_REN_4 ? 18.0f : 16.0f, cx);});
-                boss_orbs(cx, cy, 18, 0.0f, 6.28318f, 158.0f, 7.2f, PK_ENEMY_ORB, 0xFFB07A);
-                boss_orbs(cx, cy, 12, 0.26f, 6.28318f, 190.0f, 6.5f, PK_ENEMY_BULLET, 0xFFD0A0);
+                for(int i=0;i<4;i++)boss_orbs(cx,cy,4,i*1.570796f,.54f,180,7.5f,PK_ENEMY_ORB,0xffb07a);
                 g.shake = std::max(g.shake, 0.5f);
                 e.actStep = 1; e.actT = 0.0f;
             } else if (e.actStep == 1 && e.actT > 0.32f) { done = true; cd = 1.15f; }
@@ -4432,10 +4435,8 @@ void update_boss(Enemy& e, float edt) {
             if (e.actT >= 0.55f) { done = true; cd = 1.15f; }
             break;
         case 5:
-            if (e.actT >= 0.35f && e.actStep == 0) {
-                boss_orbs(e.x, e.y, 12, 0.0f, 6.28318f, 146.0f, 7.2f, PK_ENEMY_ORB, 0xC88CFF);
-                boss_orbs(e.x, e.y, 12, 0.26f, 6.28318f, 178.0f, 7.2f, PK_ENEMY_ORB, 0xD8A0FF);
-                boss_orbs(e.x, e.y, 8, 0.52f, 6.28318f, 205.0f, 6.5f, PK_ENEMY_BULLET, 0xFFE0A0);
+            if (e.actT >= 0.65f && e.actStep == 0) {
+                for(int i=0;i<4;i++)boss_orbs(e.x,e.y,5,.785398f+i*1.570796f,.58f,178,7.2f,PK_ENEMY_ORB,0xc88cff);
                 fx_ring(e.x, e.y, 0.45f, 0xC88CFF, 96.0f);
                 g.shake = std::max(g.shake, 0.35f);
                 e.actStep = 1; e.actT = 0.0f;
@@ -4583,9 +4584,9 @@ void update_boss(Enemy& e, float edt) {
             } else if (e.actStep == 1 && e.actT > 0.42f) { done = true; cd = 1.28f; }
             break;
         case 15:
-            if (e.actT >= 0.48f && e.actStep == 0) {
-                enemy_ring(e.x, e.y - 8.0f, 16, e.animT, 168.0f, 5.0f, 7.8f, 0x8AE8FF, PK_ENEMY_ORB);
-                enemy_ring(e.x, e.y - 8.0f, 10, e.animT + 0.3f, 142.0f, 4.6f, 6.8f, 0xFFFFFF, PK_ENEMY_BULLET);
+            if (e.actT >= 0.62f && e.actStep == 0) {
+                for(int i:{-3,-2,-1,1,2,3})for(int side:{-1,1})
+                    enemy_shot(e.x,e.y,side*1.5708f+i*.34f,188,5,7.8f,0x8ae8ff,PK_ENEMY_ORB);
                 fx_ring(e.x, e.y, 0.45f, 0x8AE8FF, 100.0f);
                 add_burst(e.x, e.y, 18, 0x8AE8FF, 230.0f, 0.45f, 1, 0.0f);
                 g.shake = std::max(g.shake, 0.36f);
@@ -4641,8 +4642,7 @@ void update_boss(Enemy& e, float edt) {
                 fx_ring(cx, cy, 0.55f, 0xFFE08A, 102.0f);
                 Fx st = makeFx(FXK_STOMP_RING, cx, cy, 0.6f, 0xFFE08A, 102.0f); st.z = 4; add_fx(st);
                 each_target([&]{if (dist2(g.playerX, g.playerY, cx, cy) < 100.0f) take_damage(22.0f, cx);});
-                boss_orbs(cx, cy, 20, e.animT, 6.28318f, 170.0f, 8.5f, PK_ENEMY_ORB, 0xFFE08A);
-                boss_orbs(cx, cy, 12, e.animT + 0.2f, 6.28318f, 140.0f, 7.8f, PK_ENEMY_BULLET, 0x8AE8FF);
+                for(int i=0;i<4;i++)enemy_fan(cx,cy,.7854f+i*1.5708f,4,.44f,185,5,8,0xffe08a,PK_ENEMY_ORB);
                 for (int k = 0; k < 3; k++) {
                     float tx = clampX(cx + frandRange(-90.0f, 90.0f)), ty = clampY(cy + frandRange(-45.0f, 45.0f));
                     fx_beam(tx, 40.0f, tx, ty, 0.34f, 0x8AE8FF, 10.0f);
