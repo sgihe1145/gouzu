@@ -14,6 +14,7 @@ for name, text in {
 }.items():
     script = script.replace('@@'+name+'@@', text.rstrip())
 assert '@@' not in script
-print("sudo bash <<'GOUZU_INSTALL_END'")
+print('# Gouzu Ubuntu 24.04 | Copy the entire file')
+print("sudo -n /bin/bash <<'GOUZU_INSTALL_END'")
 print(script.rstrip())
 print('GOUZU_INSTALL_END')

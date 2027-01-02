@@ -1,4 +1,9 @@
-install_gouzu() {
+install_gouzu() (
+if (( EUID != 0 )); then
+    echo "GOUZU_STOP: sudo required. Copy the entire file including the sudo line." >&2
+    exit 1
+fi
+echo GOUZU_SUDO_OK
 set -Eeuo pipefail
 umask 022
 trap 'echo "GOUZU_ERROR line=$LINENO stage=$stage" >&2' ERR
@@ -137,5 +142,5 @@ stage=check
 sleep 1
 node probe.cjs "$ip"
 echo "GOUZU_READY https://$ip"
-}
+)
 install_gouzu </dev/null
