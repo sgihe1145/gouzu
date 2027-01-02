@@ -3,7 +3,7 @@
 
 namespace raid {
 enum Action { Open,Leave,CreateRoom,JoinRoom,CopyCode,PasteCode,ResetSeat,Start,Import,Toggle,
-              Mode,Service,Submit,Erase,PasteNumber,CheckNetwork,Seat=20,Pick=30,Digit=40 };
+              Mode,Service,Submit,Erase,PasteNumber,CheckNetwork,Direct,Seat=20,Pick=30,Digit=40 };
 inline bool active=false,online=true,typing=false;
 inline std::string digits;
 inline std::unique_ptr<Room> room;
@@ -80,6 +80,7 @@ inline void action(int a){
                 return;
             }
             if(stunCheck||checkChannel)stopCheck();
+            if(a==Direct){preferDirect=!preferDirect;noticeUntil=0;return;}
             if(a==Mode){online=!online;focus=CreateRoom;noticeUntil=0;return;}
             if(online){
                 if(a==Service){

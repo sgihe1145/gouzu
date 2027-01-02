@@ -5,6 +5,17 @@
 #include "test_player.h"
 #include <iostream>
 using namespace raid;
+#ifdef GOUZU_TEST_UDP_LOSS
+// Linux test linker wrapper only. Drop the encrypted game datagrams and
+// probes without notifying either client or disconnecting the room socket.
+static bool dropUDP=false;
+static unsigned dropped=0;
+extern "C" int __real_juice_send(juice_agent_t*,const char*,size_t);
+extern "C" int __wrap_juice_send(juice_agent_t* a,const char* d,size_t n){
+    if(dropUDP){++dropped;return 0;}
+    return __real_juice_send(a,d,n);
+}
+#endif
 namespace {
 int activeSeat=-1;
 bool blockedPrimary=false,usedBackup=false;
@@ -43,6 +54,8 @@ int main(int argc,char** argv){
     if(argc!=2||!endpoint.set(argv[1])||endpoint.access!="-"){
         std::cerr<<"Expected one WSS server origin in HTTPS format\n";return 2;
     }
+    init_data();
+    preferDirect=std::getenv("GOUZU_TEST_DIRECT")!=nullptr;
     openChannel=dial;post=desktopPost;
     try {
         Client group[seats];
@@ -68,7 +81,46 @@ int main(int argc,char** argv){
         Room& host=*group[0].room;
         group[0].m.start(host);
         until([&]{return host.fight&&host.world.frame>=180;},12000,"fight did not start");
+        if(storyStep)check(host.classic&&host.world.chapter>0,"campaign was bypassed");
         std::cout<<"PASS five seats, locked battle"<<std::endl;
+        if(preferDirect){
+            until([&]{
+                for(int i=1;i<seats;i++)if(!host.peers[i].fast.live(nowMs())||
+                        !group[i].room->peers[0].fast.live(nowMs()))return false;
+                return true;
+            },18000,"UDP upgrade failed");
+            std::cout<<"PASS 5 seats negotiated UDP"<<std::endl;
+            int frame=host.world.frame;
+#ifdef GOUZU_TEST_UDP_LOSS
+            auto cut=nowMs();dropUDP=true;
+            until([&]{
+                for(int i=1;i<seats;i++)if(host.peers[i].fast.live(nowMs())||
+                        group[i].room->peers[0].fast.live(nowMs()))return false;
+                return true;
+            },1200,"UDP still advertised after loss");
+            check(dropped>0,"UDP loss injection did not run");
+            std::cout<<"PASS UDP timeout after "<<nowMs()-cut<<" ms"<<std::endl;
+            until([&]{
+                for(auto& c:group){
+                    check(!c.room->paused&&c.room->fight,"paused on UDP loss");
+                    if(c.room->world.frame<frame+110)return false;
+                }
+                return true;
+            },3800,"relay fallback did not advance all seats");
+            std::cout<<"PASS five seats via WSS after dropping "<<dropped<<" UDP packets"<<std::endl;
+            dropUDP=false;
+            until([&]{
+                for(int i=1;i<seats;i++)if(!host.peers[i].fast.live(nowMs())||
+                    !group[i].room->peers[0].fast.live(nowMs()))return false;
+                return true;
+            },2500,"no UDP recovery");
+            std::cout<<"PASS UDP resumed on all seats"<<std::endl;
+            if(std::getenv("GOUZU_TEST_HANDOVER_ONLY"))return 0;
+#endif
+            for(auto& client:group)client.room->autoDirect=false;
+            until([&]{return group[2].room->world.frame>frame+90;},4000,"WSS fallback failed");
+            std::cout<<"PASS same battle after returning to WSS"<<std::endl;
+        }
         for(int slot:{2,0}){
             auto& client=group[slot];
             Time cut=nowMs();auto code=client.m.code;
@@ -88,7 +140,7 @@ int main(int argc,char** argv){
         until([&]{
             for(auto& c:group)if(!c.room->fight||!c.room->world.victory)return false;
             return true;
-        },150000,"battle did not finish");
+        },310000,"battle did not finish");
         for(auto& c:group){
             const auto& w=c.room->world;
             check(w.frame==host.world.frame&&w.victory==host.world.victory&&w.breaks==host.world.breaks,"different outcome");

@@ -62,8 +62,14 @@ turn-trial: .build/net/turn/libjuice.a
 .PHONY: turn-trial
 
 # Opt in only on a relay you administer. Opens five seats and simulates two handovers.
-.PHONY: raid-stream-test
-raid-stream-test: raid/stream_test.cpp $(MUSIC_DATA) $(wildcard p2p/*.h raid/*.h) | $(NET)/ok
+.PHONY: raid-stream-test raid-story-test
+RAID_SIM = src/game.cpp raid/test_audio.cpp $(MUSIC_DATA)
+raid-story-test: raid/story_test.cpp $(RAID_SIM) $(wildcard p2p/*.h raid/*.h src/*.h) | $(NET)/ok
+	$(CXX) $(CXXFLAGS) $(filter %.cpp,$^) -o .build/check-story $(LDLIBS)
+	.build/check-story
+	.build/check-story --no-dodge
+
+raid-stream-test: raid/stream_test.cpp $(RAID_SIM) $(wildcard p2p/*.h raid/*.h) | $(NET)/ok
 	@test -n "$(RELAY_ORIGIN)" || { echo 'Set RELAY_ORIGIN to your relay HTTPS origin'; exit 2; }
-	$(CXX) $(CXXFLAGS) $(filter %.cpp,$^) -o .build/check-stream $(LDLIBS)
+	$(CXX) $(CXXFLAGS) -DGOUZU_TEST_UDP_LOSS $(filter %.cpp,$^) -Wl,--wrap=juice_send -o .build/check-stream $(LDLIBS)
 	.build/check-stream "$(RELAY_ORIGIN)"

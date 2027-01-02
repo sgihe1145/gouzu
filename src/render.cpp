@@ -2736,8 +2736,8 @@ static void flame_tongue(cairo_t* cr, float x, float y, float w, float h, uint32
     tri(cr, x - w * 0.58f, y, x + w * 0.58f, y, x + sway * 0.6f, y - h * 0.64f, inner, 0.85f);
     tri(cr, x - w * 0.25f, y, x + w * 0.25f, y, x + sway * 0.25f, y - h * 0.34f, 0xFFFBE8, 0.7f);
 }
-static void drawZonesFloor(cairo_t* cr, float camX, float time) {
-    for (auto& z : g.zones) {
+static void drawZonesFloor(cairo_t* cr, float camX, float time,const std::vector<Zone>& zones=g.zones) {
+    for (auto& z : zones) {
         if (z.dead || z.kind == ZK_HOLO_DRONE) continue;
         float sx = z.x - camX, sy = z.y;
         float fade = clampf(std::min(z.age * 3.5f, (z.kind == ZK_FIRE_RAIN) ? 1.0f : z.ttl * 2.2f), 0.0f, 1.0f);
@@ -2791,8 +2791,8 @@ static void drawZonesFloor(cairo_t* cr, float camX, float time) {
         }
     }
 }
-static void drawZonesAir(cairo_t* cr, float camX, float time) {
-    for (auto& z : g.zones) {
+static void drawZonesAir(cairo_t* cr, float camX, float time,const std::vector<Zone>& zones=g.zones) {
+    for (auto& z : zones) {
         if (z.dead || z.kind != ZK_HOLO_DRONE) continue;
         float sx = z.x - camX, sy = z.y - 46.0f + sinf(time * 3.0f + z.id) * 2.5f;
         float fade = clampf(std::min(z.age * 4.0f, z.ttl * 2.0f), 0.0f, 1.0f);
@@ -7578,7 +7578,7 @@ void render_title_scene(cairo_t* cr) {
         const int stage=appUpdate::status.load();
         rect(cr,879,644,359,50,0x0a1626,.94f);
         rect(cr,879,644,359,2,stage>=appUpdate::LookupError&&stage<=appUpdate::StorageError?0xff9876:pixel::cyan);
-        draw_text(cr,"v3.9.2",896,655,18,pixel::gold,1,700);
+        draw_text(cr,"v3.9.3",896,655,18,pixel::gold,1,700);
         draw_text(cr,appUpdate::label(stage),982,655,18,pixel::paper,1,600);
         if(!appUpdate::busy(stage))push_hit(879,644,359,50,HA_UPDATE,0);
     }

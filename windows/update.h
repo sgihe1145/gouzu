@@ -14,7 +14,7 @@ struct Internet {
 };
 static bool fetchFile(const wchar_t* host,const std::wstring& path,std::string& out,size_t limit,DWORD proxy){
     out.clear();
-    Internet session{WinHttpOpen(L"GouzuWindows/3.9.2",proxy,
+    Internet session{WinHttpOpen(L"GouzuWindows/3.9.3",proxy,
         WINHTTP_NO_PROXY_NAME,WINHTTP_NO_PROXY_BYPASS,0)};
     if(!session.h)return false;
     WinHttpSetTimeouts(session.h,3000,3500,4500,12000);
@@ -83,7 +83,7 @@ static std::string release(const std::string& json,bool& valid){
         numbers[part]=10*numbers[part]+c-'0';
     }
     valid=digits&&part;
-    return valid&&numbers>std::array<int,3>{3,9,2}?tag:"";
+    return valid&&numbers>std::array<int,3>{3,9,3}?tag:"";
 }
 struct Download {std::wstring file,version;std::string hash;};
 static std::wstring installPath;

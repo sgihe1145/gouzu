@@ -68,7 +68,9 @@ inline void showChoice(cairo_t* c){
             button(c,JoinRoom,899,218,253,"输入房间号",true,cyan);
             label(c,"房主创建房间，将房间号发给队友",890,319,22);
             label(c,"队友自动入座，开战后停止加入",890,364,19,cyan);
-            label(c,endpoint.access=="-"?"服务器中继  ·  无需公网 IP 或 UDP 打洞":"自定义服务  ·  直连将交换网络地址",890,421,16);
+            if(publicRelay())button(c,Direct,620,405,540,preferDirect?
+                "自动直连 · 开战后与对方互见 IP · 点击关闭":"仅服务器中继 · 点击开启直连",preferDirect,cyan);
+            else label(c,endpoint.access=="-"?"服务器中继  ·  无需公网 IP 或 UDP 打洞":"自定义服务  ·  直连将交换网络地址",890,421,16);
             label(c,checkChannel?"正在检测 "+routeName(checkRoute)+"…":stunCheck?"正在检测公网映射…":
                 endpoint.origin.empty()?"未配置服务 · 请先导入服主提供的地址":publicRelay()?routeName(preferredRoute)+" · 输入六位房间号即可加入":"已导入自定义房间服务",891,488,18,gold);
             button(c,Service,620,539,185,"自定义服务");
@@ -158,12 +160,28 @@ inline void drawParty(cairo_t* c,const Room& room){
     int local=room.local;
     auto now=nowMs();
     auto b=w.boss;
+    if(w.chapter){
+        cairo_save(c);cairo_translate(c,0,182-.78*206);cairo_scale(c,1,.78);
+        if(w.sun>0){
+            rect(c,64,166,84,80,cyan,.18f);
+            rect_o(c,64,166,84,80,cyan,2);
+            bar(c,67,248,78,4,w.sun/3.6f,cyan);
+        }
+        drawZonesFloor(c,280,w.seconds(),w.fields);
+        drawZonesAir(c,280,w.seconds(),w.fields);
+        cairo_restore(c);
+    }
     Enemy e;e.type=ET_REN;e.animT=w.seconds();e.phaseId=BOSS_REN_1+w.phase()-1;e.facing=w.player[w.focus].p.x<w.boss.x?-1:1;
     e.hp=w.hp;e.maxHp=w.maximum;
     cairo_save(c);cairo_translate(c,b.x,b.y);cairo_scale(c,.82,.82);
     drawRenSprite(c,e,0,0,1,w.flash*5);cairo_restore(c);
     cairo_save(c);cairo_rectangle(c,54,56,532,245);cairo_clip(c);
-    warnings(c,w);cairo_restore(c);
+    if(!w.chapter)warnings(c,w);
+    else{
+        cairo_translate(c,0,182-.78*206);cairo_scale(c,1,.78);
+        for(auto& f:w.art)drawFxEntityPixel(c,f,280,w.seconds());
+    }
+    cairo_restore(c);
     if(w.assist>0&&w.starter>=0){
         auto p=w.player[w.starter].p;
         line(c,p.x,p.y-16,b.x,b.y-19,cyan,2,.84f);
@@ -197,7 +215,7 @@ inline void drawParty(cairo_t* c,const Room& room){
         const auto& f=w.player[i];auto p=room.display(i,now);
         auto hero=w.hero(i);bool live=f.hp>0;
         auto color=colors[i];auto fx=HEROES[hero].color;
-        if(live)heroFX(c,w,i,p,i==local);
+        if(live)heroFX(c,w,i,p,i==local,!room.host&&i==local&&w.chapter&&!room.paused?&room.prediction:nullptr);
         if(w.shield>0&&live)circ_o(c,p.x,p.y-13,22,cyan,1,.9f);
         if(i==local){ell(c,p.x,p.y+1,16,5,color,.81f);pixel::kite(c,p.x,p.y-48,4,color,1);}
         if(!live){
@@ -208,6 +226,12 @@ inline void drawParty(cairo_t* c,const Room& room){
         label(c,to_string(i+1)+"P",p.x,p.y-44,9,color);
     }
     for(auto& s:w.shots){
+        if(w.chapter){
+            Projectile p{};p.x=s.p.x;p.y=s.p.y+10;p.kind=ProjKind(s.kind);
+            p.fromPlayer=s.kind<PK_ENEMY_BULLET;p.radius=p.fromPlayer?7:5;
+            p.color=p.fromPlayer?cyan:danger;
+            drawProjectilePixel(c,p,0,w.seconds());continue;
+        }
         circ(c,s.p.x,s.p.y,5.5f,0x8e2132);
         pixel::kite(c,s.p.x,s.p.y,6,danger,1);
         pixel::kite(c,s.p.x,s.p.y,3,paper,1);
@@ -223,7 +247,8 @@ inline void showBattle(cairo_t* c,Room& r){
     for(int i=0;i<=10;i++)for(int j=0;j<=5;j++)pixel::kite(c,60+i*52,67+46*j,1.6,gold,.44f);
     drawParty(c,r);cairo_restore(c);
     pixel::shade(c,0,0,1280,134,1,.3f);
-    label(c,"任禹翰   /   "+to_string(w.phase())+" 阶",122,18,22,gold);
+    static constexpr const char* phaseNames[]={"王权","烛龙","完全版审判","王座崩塌"};
+    label(c,w.chapter?"任禹翰 · "+std::string(phaseNames[w.chapter-1]):"任禹翰   /   "+to_string(w.phase())+" 阶",122,18,w.chapter?19:22,gold);
     bar(c,238,22,711,14,w.white/w.maximum,paper);
     rect(c,238,22,711*w.hp/w.maximum,14,0xe04e59);
     for(int j=1;j<10;j++)rect(c,238+j*71,22,2,14,black,.8f);
@@ -231,6 +256,13 @@ inline void showBattle(cairo_t* c,Room& r){
     bar(c,238,42,711,4,w.weak>0?w.weak/3.3f:w.poise,w.weak>0?cyan:gold);
     label(c,to_string(int(w.seconds()))+" 秒",1099,14,19,gold);
     button(c,Leave,1157,7,109,r.host?"回房":"离开");
+    if(r.stream){
+        int direct=0;
+        for(auto& p:r.peers)direct+=p.fast.live(nowMs());
+        std::string path=r.host?"UDP "+to_string(direct)+"/"+to_string(w.size-1):
+            (direct?"UDP  ":"中继  ")+to_string(r.peers[0].rtt)+" ms";
+        label(c,path,1103,67,15,cyan);
+    }
     std::string hint;
     if(w.assist>0){
         hint=w.starter<0?"破防  /  两人先后按连携":
@@ -239,7 +271,14 @@ inline void showBattle(cairo_t* c,Room& r){
     }else if(w.linkFx>0)hint="合击  /  逆鳞碎裂";
     else if(w.weak>0)hint="破防  /  全力进攻";
     else if(w.countAlive()<w.size)hint="靠近倒地队友 1.5 秒救援";
-    else if(w.warning>0){
+    else if(w.sun>0)hint="烛龙白焰  /  一人进入左侧蓝色掩体";
+    else if(w.chapter==4&&w.guard)hint="逆鳞  /  村正连斩后开大，或两人接力破防";
+    else if(w.chapter==3&&w.guard&&w.slow>0)hint="时间零  /  趁时间恢复前近身连斩";
+    else if(w.chapter&&w.warning>0&&w.action>=0){
+        static constexpr const char* moves[]={"王权 · 重压","扇形刃雨","王权 · 震地","烛龙吐息","白焰坠落","焰潮","完全版 · 审判","昆古尼尔","王座崩塌"};
+        hint=moves[w.action];
+    }
+    else if(!w.chapter&&w.warning>0){
         const char* moves[]={"王权 · 重压","扇形刃雨","烛龙 · 贯穿","白焰 · 火雨","逆鳞 · 横斩"};
         hint=moves[w.pattern];
     }
@@ -279,7 +318,7 @@ inline void showBattle(cairo_t* c,Room& r){
     }
     key(851,K_DODGE,HA_DODGE,0,"闪避",mine.energy>=30);
     key(965,K_S1,HA_SKILL,1,mine.cd>0?to_string(int(ceilf(mine.cd)))+" 秒":"战技",mine.cd<=0);
-    key(1079,K_S3,HA_SKILL,3,mine.charge>=100?"绝技":to_string(int(mine.charge))+"%",mine.charge>=100);
+    key(1079,K_S3,HA_SKILL,3,w.chapter?(mine.ultCd>0?to_string(int(ceilf(mine.ultCd)))+" 秒":"绝技"):(mine.charge>=100?"绝技":to_string(int(mine.charge))+"%"),w.chapter?mine.ultCd<=0:mine.charge>=100);
     key(1193,K_ATTACK,HA_BASIC,0,"攻击",true);
     if(w.victory||r.paused){
         ui_panel(c,331,261,618,181,.96f,gold,6);

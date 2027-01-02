@@ -28,15 +28,20 @@ struct Fighter{
     float hp=100,energy=90,evade=0,immune=0,hit=0,revive=0;
     float attack=0,cd=0,charge=0,swing=0,power=0;
     int combo=0,scars=0;
-    float finisher=0,perfect=0;
+    float finisher=0,perfect=0,ultCd=0;
     bool contact=false;
     bool walking=false;
 };
-struct Bolt{Vec p,v;};
+struct Bolt{Vec p,v;int kind=PK_ENEMY_ORB;};
 enum Move{Gravity,Volley,Rush,Flame,Slash};
 using Team=std::array<int,seats>; // zero denotes an empty seat, otherwise 1-based choice
 using Orders=std::array<Input,seats>;
 struct World{
+    int chapter=0,action=-1;
+    bool guard=false;
+    float sun=0;
+    std::vector<Zone> fields;
+    std::vector<Fx> art;
     Team team{};
     Fighter player[seats];
     Vec target[seats],boss{320,182};
@@ -48,7 +53,7 @@ struct World{
     int starter=-1,partner=-1,rays=2;
     float assist=0,linkFx=0;
     Move pattern=Gravity;
-    int phase()const{return hp>maximum*.68f?1:hp>maximum*.34f?2:3;}
+    int phase()const{return chapter?chapter:hp>maximum*.68f?1:hp>maximum*.34f?2:3;}
     int hero(int i)const{return heroes[team[i]-1];}
     bool alive(int i)const{return team[i]&&player[i].hp>0;}
     int countAlive()const{int n=0;for(int i=0;i<seats;i++)n+=alive(i);return n;}

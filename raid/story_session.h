@@ -1,0 +1,173 @@
+// Host-only adapter to the original campaign functions in game.cpp.
+namespace raid {
+struct CampaignScope {
+    StorySession& s;
+    CampaignScope(StorySession& session,World& w):s(session){
+        std::swap(g,s.game);s.view=&w;live=&s;
+    }
+    ~CampaignScope(){s.select(-1);s.view=nullptr;live=nullptr;std::swap(g,s.game);}
+};
+static void nextRen(World& w){
+    if(w.chapter){
+        each_target([]{g.sharedHp=std::min(100.f,g.sharedHp+18);sync_shared_hp();});
+    }
+    ++w.chapter;
+    g.stageIdx=w.chapter<=2?4:5;
+    g.fxs.clear();
+    spawn_boss_phase(BOSS_REN_1+w.chapter-1);
+    auto& e=g.enemies.front();
+    e.y=206;
+    e.maxHp*=w.size*(.87f+.055f*w.size);
+    w.white=w.maximum=w.hp=e.lossHp=e.hp=e.maxHp;
+    w.boss=screenPoint(e.x,e.y);
+    w.guard=true;w.assist=w.linkFx=w.weak=w.poise=0;
+    w.starter=w.partner=-1;
+}
+static void relayStrike(World& w,Enemy& e,int i){
+    if(w.assist<=0||w.starter==i)return;
+    if(w.starter<0||!w.alive(w.starter)){
+        w.starter=i;w.assist=std::min(w.assist,1.6f);return;
+    }
+    w.partner=i;w.linkFx=.64f;w.assist=0;
+    // A real second player supplies the follow-up. No roster swap or global pause.
+    if(!e.duel.broken)break_guard(e);
+    combo_execute_edge(w.hero(w.starter),w.hero(i),0);
+    for(int j=0;j<seats;j++)if(w.alive(j)){
+        live->select(j);g.sharedHp=std::min(100.f,g.sharedHp+6);sync_shared_hp();
+    }
+    live->select(i);
+}
+static void playerStep(World& w,const Orders& in,int i,float dt){
+    live->select(i);
+    auto& p=w.player[i];auto& h=cur_hero();
+    g.hurtInvuln=std::max(0.f,g.hurtInvuln-dt);
+    g.joyX=in[i].direction.x;g.joyY=in[i].direction.y;
+    auto b=in[i].buttons;
+    auto& boss=g.enemies.front();
+    if(b&roll)do_dodge();
+    float old=h.cd[0];
+    if(b&skill)cast_skill(0);
+    if(h.cd[0]>old){
+        p.power=.46f;
+        if(g.active==H_CSJ&&boss.phaseId==BOSS_REN_1&&
+           dist2(g.playerX,g.playerY,boss.x,boss.y)<100)break_guard(boss);
+    }
+    if((b&ultimate)&&h.cd[2]<=0){
+        cast_skill(2);
+        if(h.cd[2]>0)p.finisher=1.f;
+    }
+    if(b&chain)relayStrike(w,boss,i);
+    if((b&fire)&&h.atkCd<=0){
+        float before=boss.hp;
+        basic_attack();
+        p.swing=.21f;p.contact=boss.hp<before;
+    }
+    move_fighter(dt);
+    update_story_combat(dt);
+    p.attack=h.atkCd;p.combo=h.comboStep;p.cd=h.cd[0];p.ultCd=h.cd[2];
+    p.charge=100*std::clamp(1-h.cd[2]/std::max(.01f,h.cdMax[2]),0.f,1.f);
+    p.walking=g.playerMoving;
+}
+static void exportScene(World& w,const Enemy& e){
+    w.hp=std::max(0.f,e.hp);w.boss=screenPoint(e.x,e.y);
+    w.guard=!e.duel.broken;
+    w.sun=w.chapter==2&&w.guard?std::max(0.f,3.6f-e.duel.age):0;
+    w.slow=g.timeZeroT;w.flash=e.flash;w.mark=e.scanT;w.burn=e.burnT;w.shield=g.barrierT;
+    w.action=e.act;w.warning=0;
+    if(e.act>=0&&e.act<=8&&!e.actStep){
+        constexpr float lead[]={.65f,.55f,.72f,.95f,.55f,.35f,.9f,.4f,.3f};
+        w.warning=std::max(0.f,lead[e.act]-e.actT);
+    }
+    w.shots.clear();w.fields.clear();w.art.clear();
+    // Always send hostile entities before cosmetic detail. Projectiles and
+    // delayed floor attacks are drawn by the campaign renderers on both ends.
+    for(bool friendly:{false,true}){
+        for(auto& p:g.projs)if(!p.dead&&p.delay<=0&&p.fromPlayer==friendly&&w.shots.size()<80)
+            w.shots.push_back({screenPoint(p.x,p.y),{},p.kind});
+        for(auto& z:g.zones)if(!z.dead&&z.fromPlayer==friendly&&w.fields.size()<12)
+            w.fields.push_back(z);
+    }
+    for(bool important:{true,false}){
+        for(auto it=g.fxs.rbegin();it!=g.fxs.rend()&&w.art.size()<24;++it){
+            const auto& f=*it;
+            if(f.dead||f.delay>0||f.kind==FXK_TEXT||f.kind==FXK_AFTERIMAGE)continue;
+            bool priority=f.kind==FXK_LINE_WARN||f.kind==FXK_CIRCLE_WARN||f.kind==FXK_BEAM;
+            if(important==priority)w.art.push_back(f);
+        }
+    }
+}
+static void stepCampaign(StoryPtr& ptr,World& w,const Orders& in){
+    if(w.victory)return;
+    if(!ptr)ptr=std::make_shared<StorySession>();
+    auto& s=*ptr;
+    CampaignScope scope(s,w);
+    constexpr float dt=1.f/60;
+    if(!w.frame){
+        g.state=GS_PLAY;g.sharedMaxHp=100;g.arenaL=344;g.arenaR=856;
+        g.tutorialDone=true;g.camX=280;
+        for(int i=0;i<seats;i++)if(w.team[i]){
+            auto& a=s.actors[i];a.active=w.hero(i);
+            a.playerX=w.player[i].p.x+280;a.playerY=310;
+            g.roster[g.rosterCount++]=a.active;
+        }
+        nextRen(w);
+    }else if(!g.enemies.front().alive)nextRen(w);
+    ++w.frame;g.time+=dt;g.stageClock+=dt;
+    auto& e=g.enemies.front();
+    float before=e.hp;
+    for(auto t:{&w.assist,&w.linkFx,&w.weak})*t=std::max(0.f,*t-dt);
+    if(!w.countAlive()){w.victory=2;return;}
+    if(!w.alive(w.focus)||w.frame%240==0){
+        do w.focus=(w.focus+1)%seats;while(!w.alive(w.focus));
+    }
+    // Advance team buffs and each unique hero's skill clock exactly once.
+    s.select(w.focus);
+    update_combat_timers(dt);
+    for(int i=0;i<seats;i++)if(w.team[i]){
+        auto& p=w.player[i];
+        for(float* t:{&p.perfect,&p.power,&p.finisher,&p.swing})*t=std::max(0.f,*t-dt);
+        if(!w.alive(i))continue;
+        s.select(i);
+        if(i!=w.focus){
+            if(!g.dodging)g.stamina=std::min(MAX_STAMINA,g.stamina+dt*stamina_rate());
+            g.dodgeIFrames=std::max(0.f,g.dodgeIFrames-dt);
+            if((g.hasteT=std::max(0.f,g.hasteT-dt))<=0)g.haste=0;
+        }
+        playerStep(w,in,i,dt);
+    }
+    s.select(w.focus);
+    update_enemy(e,dt);
+    update_projectiles(dt);update_zones(dt);
+    if(e.alive&&w.weak<=0&&w.linkFx<=0&&e.spawnT<=.35f){
+        // Damage or hits against the final locked guard open a team counter.
+        w.poise+=std::max(0.f,before-e.hp)/(w.maximum*.29f);
+        if(boss_floor(e)>0&&e.hp<=boss_floor(e)+.01f)w.poise+=dt*.55f;
+        if(w.poise>=1){
+            w.poise=0;++w.breaks;w.assist=w.weak=3.3f;
+            w.starter=w.partner=-1;e.stunT=std::max(e.stunT,.6f);
+        }
+    }
+    s.select(-1);
+    for(int i=0;i<seats;i++)if(w.team[i]){
+        auto& a=s.actors[i];auto& p=w.player[i];
+        p.p=screenPoint(a.playerX,a.playerY);p.hp=a.sharedHp;
+        p.evade=a.dodgeT;p.immune=std::max(a.dodgeIFrames,a.hurtInvuln);
+        p.hit=g.heroes[a.active].hitFlash;p.energy=a.stamina;
+    }
+    for(int i=0;i<seats;i++)if(w.team[i]&&!w.alive(i)){
+        auto& p=w.player[i];bool aid=false;
+        for(int j=0;j<seats;j++)if(w.alive(j)&&distance(p.p,w.player[j].p)<39)aid=true;
+        p.revive=std::clamp(p.revive+(aid?dt:-2*dt),0.f,1.5f);
+        if(p.revive>=1.5f){
+            s.select(i);g.sharedHp=p.hp=58-6*w.size;g.hurtInvuln=1.6f;
+            p.revive=0;sync_shared_hp();s.select(-1);
+        }
+    }
+    update_fx_entities(dt);update_particles(dt);update_texts(dt);update_ghosts(dt);
+    exportScene(w,e);
+    w.white=std::max(w.hp,w.white-w.maximum*dt*.09f);
+    if(!e.alive&&w.chapter==4)w.victory=1;
+    else if(!w.countAlive()||w.seconds()>=600)w.victory=2;
+}
+static const bool bindCampaign=[](){storyStep=stepCampaign;return true;}();
+}

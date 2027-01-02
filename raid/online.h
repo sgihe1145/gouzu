@@ -138,12 +138,15 @@ struct Match{
             lastPacket=now;
             if(b[0]=='S'){
                 if(!r||r->host||b.size()<21||b[5]!=slot)continue;
+                if(r->autoDirect&&r->peers[0].fast.collect(b))continue;
                 r->receiveState(b,now);continue;
             }
             if(b[0]>=1&&b[0]<seats){
                 if(!r||!r->host||b.size()!=23||dropping[b[0]])continue;
                 auto& peer=r->peers[b[0]];
-                if(r->receiveInput(b[0],Bytes(b.begin()+1,b.end()),now))peer.relay=peer.connected=true;
+                Bytes data(b.begin()+1,b.end());
+                if(r->directAllowed(b[0])&&peer.fast.collect(data))continue;
+                if(r->receiveInput(b[0],data,now))peer.relay=peer.connected=true;
                 continue;
             }
             std::string text(b.begin(),b.end());
@@ -155,6 +158,8 @@ struct Match{
                    (r&&(id!=slot||actual!=code)))return "房间已失效，请重新建房";
                 if(!r){
                     r=std::make_unique<Room>();r->host=id==0;
+                    r->autoDirect=publicRelay()&&preferDirect;
+                    if(r->autoDirect)r->route.stun="stun.cloudflare.com";
                     if(r->host)r->team[0]=1;
                     slot=id;code=actual;
                 }

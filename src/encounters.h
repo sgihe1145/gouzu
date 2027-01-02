@@ -137,8 +137,9 @@ static void update_duel(Enemy& e,float dt){
     case BOSS_REN_2:
         if(d.age>=3.6f){
             d.age=0;
-            if(in_furnace_shadow())break_guard(e);
-            else{take_damage(20,e.x);d.pulse=.44f;audio_sfx(SFX_BOOM);}
+            bool sheltered=false;each_target([&]{sheltered|=in_furnace_shadow();});
+            if(sheltered)break_guard(e);
+            else{each_target([&]{take_damage(20,e.x);});d.pulse=.44f;audio_sfx(SFX_BOOM);}
         }
         break;
     case BOSS_REN_3:

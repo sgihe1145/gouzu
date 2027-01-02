@@ -1,0 +1,44 @@
+#pragma once
+// Included in namespace raid. Only the host owns a live campaign simulation.
+// Clients receive a bounded view, never Game internals or save data.
+struct StorySession;
+using StoryPtr=std::shared_ptr<StorySession>;
+inline void (*storyStep)(StoryPtr&,World&,const Orders&)=nullptr;
+constexpr unsigned storyProtocol=1u<<30;
+inline Vec screenPoint(float x,float y){return {x-280,182+(y-206)*.78f};}
+inline void packStory(Writer& w,const World& a){
+    w.byte(a.chapter);w.byte(a.action+1);w.timer(a.sun);w.byte(a.guard);
+    for(int i=0;i<seats;i++)if(a.team[i])w.timer(a.player[i].ultCd);
+    // WSS relay allows 1160 bytes. Reserve space for dangerous areas and
+    // warnings before adding optional weapon effects. Each snapshot stands alone.
+    auto count=w.b.size();w.byte(0);
+    for(const auto& z:a.fields){
+        if(w.b.size()+17+2>1150)break;
+        w.byte(z.kind);w.pos(z.x);w.pos(z.y);w.pos(z.radius);
+        w.timer(z.age);w.timer(z.ttl);w.timer(z.delay);w.word(z.color);++w.b[count];
+    }
+    count=w.b.size();w.byte(0);
+    for(auto& f:a.art){
+        if(w.b.size()+27>1150)break;
+        w.byte(f.kind);w.pos(f.x);w.pos(f.y);w.pos(f.x2);w.pos(f.y2);
+        w.timer(f.t);w.timer(f.life);w.pos(f.radius);w.pos(f.angle*64);
+        w.pos(f.arc*32);w.pos(f.a);w.word(f.color);w.byte(std::clamp(f.hero,0,int(HERO_COUNT)-1));
+        ++w.b[count];
+    }
+}
+inline void unpackStory(Reader& r,World& a){
+    a.chapter=r.byte(4);if(!a.chapter)throw std::invalid_argument("phase");
+    a.action=int(r.byte(9))-1;a.sun=r.timer();a.guard=r.byte(1);
+    for(int i=0;i<seats;i++)if(a.team[i])a.player[i].ultCd=r.timer();
+    a.fields.resize(r.byte(24));
+    for(auto& z:a.fields){
+        z.kind=ZoneKind(r.byte(ZK_ELEC_FIELD));z.x=r.pos();z.y=r.pos();
+        z.radius=std::clamp(r.pos(),1.f,320.f);z.age=r.timer();z.ttl=r.timer();z.delay=r.timer();z.color=r.word();
+    }
+    a.art.resize(r.byte(32));
+    for(auto& f:a.art){
+        f.kind=FxKind(r.byte(FXK_SIGIL));f.x=r.pos();f.y=r.pos();f.x2=r.pos();f.y2=r.pos();
+        f.t=r.timer();f.life=std::max(.001f,r.timer());f.radius=std::clamp(r.pos(),0.f,600.f);
+        f.angle=r.pos()/64;f.arc=r.pos()/32;f.a=r.pos();f.color=r.word();f.hero=r.byte(HERO_COUNT-1);
+    }
+}

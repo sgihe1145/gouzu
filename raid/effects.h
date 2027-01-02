@@ -41,8 +41,14 @@ inline void warnings(cairo_t* c,const World& w){
         }
     }
 }
-inline void heroFX(cairo_t* c,const World& w,int i,Vec p,bool local){
-    const auto& f=w.player[i];int id=w.hero(i);
+inline void heroFX(cairo_t* c,const World& w,int i,Vec p,bool local,const Prediction* preview){
+    auto f=w.player[i];
+    if(preview){
+        auto now=nowMs();
+        if(preview->swingEnd>now)f.swing=(preview->swingEnd-now)*.001f;
+        if(preview->rollEnd>now)f.evade=(preview->rollEnd-now)*.001f;
+    }
+    int id=w.hero(i);
     unsigned color=HEROES[id].color;
     Vec b=w.boss+Vec{0,-19};p.y-=14;
     auto d=(b-p).unit();float a=std::atan2(d.y,d.x);
