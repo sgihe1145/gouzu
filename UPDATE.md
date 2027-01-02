@@ -2,7 +2,7 @@
 
 v3.4 没有更新器，需要手动覆盖安装新版。Android 保持 com.gouzu.chenxi.story，使用同一私钥，严格递增 versionCode，保留 files/save.cfg。换手机、卸载或清除应用数据后，此方式无法找回存档。Windows 在原目录覆盖安装，保留 gouzu_save.cfg。打包时禁止将测试用的存档装入运行库模板。
 
-## v3.9.5 客户端
+## v4.0.0 客户端（沿用 v3.9.5 更新流程）
 
 - 双端先请求 GitHub 最新正式 Release。检查失败后，依次尝试北京固定 HTTPS 的 /updates/latest、GitHub 发布页的正式标签地址和原 Cloudflare 入口。Windows 还会重试系统自动代理。GitHub 页面只解析本仓库的 302 或 307 Location 标签，不跟随跳转下载。收到无效版本信息时继续换源。
 - 获取清单和安装包时依次使用 GitHub Raw、北京 /updates 和 Cloudflare。第一次取得合法校验值后，后续来源的文件也必须匹配。Windows 仍需信任更新源，SHA-256 不等同于作者签名。安卓仍检查包名、版本、版本码与签名。

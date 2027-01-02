@@ -4,7 +4,7 @@ import java.security.MessageDigest;
 
 public class ReleaseTest {
     public static void main(String[] arg) throws Exception {
-        if(Release.newer("v3.5","3.5") || Release.newer("v3.4","3.5") ||
+        if(!Release.newer("v4.0.0","3.9.5") || Release.newer("v4.0.0","4.0.0") || Release.newer("v3.5","3.5") || Release.newer("v3.4","3.5") ||
            Release.newer("v3.6-rc","3.5") || Release.newer("v4.0/evil","3.5") ||
            !Release.newer("v3.10","3.5") || !Release.newer("v3.5.1","3.5"))
             throw new AssertionError("version ordering");

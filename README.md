@@ -1,6 +1,32 @@
 # 狗族：三部曲 · 2D 动作游戏
 
-## v3.9.5 · 白焰王座
+## v4.0.0 · 镜瞳与雷海
+
+[安卓 ARM64](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v4.0.0/builds/v4.0.0/gouzu-v4.0.0-arm64.apk) · [Windows x64 完整安装程序](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v4.0.0/builds/v4.0.0/gouzu-v4.0.0-setup.exe) · [Windows 便携版](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v4.0.0/builds/v4.0.0/gouzu-v4.0.0-win64.zip) · [完整源码 ZIP](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v4.0.0/builds/v4.0.0/gouzu-v4-stage4-source.zip) · [SHA-256](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v4.0.0/builds/v4.0.0/gouzu-v4.0.0-SHA256SUMS.txt)
+
+**建议全队更新到 4.0.0。** 安卓保留原应用并覆盖安装，Windows 先备份 gouzu_save.cfg，再装到原目录。安卓使用原签名，Windows 安装程序未做代码签名。旧版若检查更新失败，可以从上方下载安装。
+
+### 进房与破招
+
+主界面进入「联机讨伐」，六位房间号，2–5 人各选一名不同的角色。北京中继优先，Cloudflare 备用。无需另装组网软件。房主在左上角选择首领。新讨伐和天赋奖励需要全队使用新版。保留剧情战斗的按键、技能、特效和原有存档。
+
+- 任禹翰的王座战有四阶段。留意点名红光和白焰交叉斩，躲开后由队友抓住破绽。按连携键后，另一人在 1.6 秒内接招。
+- 张子牧的镜瞳会照搬招式。引走镜像，让队友在时间零、完美闪避或连携窗口出手。持续由同一人进攻会被看穿。
+- 林力从因陀罗进入雷海。篮球击开护槽，爪子刀断线。队里缺少对应角色时，引开雷击，再由另一位队友追击。靠近倒地队友即可救援。
+
+### 培养角色
+
+- 胜利后每位玩家当前参战角色获得一颗天赋球。房间左下切换锋刃、回风、共鸣，单角色九球达到路线强化上限。每种首领首次获胜还能为该角色留下印记。进度本机保存，结算前离开房间可能丢失奖励。
+- 装备与天赋页可自由分配、收回成长点，已获得的宝箱天赋保留。旧存档按过关进度补发。龙血回响二级开启角色专精，刹那步二级可在迎击闪避后用普攻反击。
+- 剧情杂兵有冲锋、正面架盾、两段近战和援护。看到地面箭头先横移，重装蓄力时绕背，绿色连线出现时优先打断施法者。像素伤害数字合并短时间同目标连击，区分重击、暴击、破防和治疗。
+
+[回归记录](https://github.com/sgihe1145/gouzu/blob/v4.0.0/CHECKPOINT.md) · [数值测试](https://github.com/sgihe1145/gouzu/tree/v4.0.0/tests/growth)
+
+本次联机验证使用本机五客户端与测试中继。尚未完成 Android、Windows 实体设备跨网互通和真实移动网络验证。北京更新缓存需另外部署，房间服务与更新缓存相互独立。
+
+## 历史版本
+
+### v3.9.5 · 白焰王座
 
 [安卓 ARM64 安装包](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v3.9.5/builds/v3.9.5/gouzu-v3.9.5-arm64.apk) · [Windows x64 安装器](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v3.9.5/builds/v3.9.5/gouzu-v3.9.5-setup.exe) · [Windows 便携版](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v3.9.5/builds/v3.9.5/gouzu-v3.9.5-win64.zip) · [SHA-256](https://raw.githubusercontent.com/sgihe1145/gouzu/packages-v3.9.5/builds/v3.9.5/gouzu-v3.9.5-SHA256SUMS.txt)
 
@@ -14,8 +40,6 @@
 - 新版增加备用更新入口和错误提示。北京的更新缓存需要服主另行启用，联机房间不受影响。
 
 本地五端已验证断线恢复、战斗与结算同步，跨运营商真机体验仍待验证。[玩法说明](https://github.com/sgihe1145/gouzu/blob/v3.9.5/raid/README.md) · [测试记录](https://github.com/sgihe1145/gouzu/blob/v3.9.5/tests/network/v3.9.5.txt)
-
-## 历史版本
 
 ### v3.9.4 · 北京中继测试版
 

@@ -1326,16 +1326,16 @@ static int run_uitest() {
 #ifdef _WIN32
     bool validTag=false;
     check("release: compare numbers and reject unrelated tags",
-        update35::release("{\"tag_name\":\"v3.10\"}",validTag)=="v3.10" && validTag &&
+        update35::release("{\"tag_name\":\"v4.1\"}",validTag)=="v4.1" && validTag &&
         update35::release("{\"tag_name\":\"v3.5\"}",validTag).empty() && validTag &&
         update35::release("{\"tag_name\":\"v4.0/..\"}",validTag).empty() && !validTag);
     check("release: only the stable tag for our repository",
         update35::published(R"({"draft": false, "prerelease":false})") &&
         !update35::published(R"({"draft":true,"prerelease":false})") &&
         !update35::published(R"({"draft":false,"prerelease":true})") &&
-        !update35::published(R"({"tag_name":"v3.10"})") &&
-        update35::redirectedTag(L"https://github.com/sgihe1145/gouzu/releases/tag/v3.10")=="v3.10" &&
-        update35::redirectedTag(L"https://other.example/sgihe1145/gouzu/releases/tag/v3.10").empty() &&
+        !update35::published(R"({"tag_name":"v4.1"})") &&
+        update35::redirectedTag(L"https://github.com/sgihe1145/gouzu/releases/tag/v4.1")=="v4.1" &&
+        update35::redirectedTag(L"https://other.example/sgihe1145/gouzu/releases/tag/v4.1").empty() &&
         update35::redirectedTag(L"https://github.com/sgihe1145/gouzu/releases/tag/v4.0/evil").empty());
     check("release: package digest matches standard SHA256",
         update35::checksum("abc")=="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
