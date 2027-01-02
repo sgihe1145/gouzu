@@ -433,6 +433,7 @@ BossCue boss_cue(const Enemy& e);
 float boss_floor(const Enemy& e);
 bool interrupt_window(const Enemy& e);
 struct Projectile {
+    int strikeClass=0;
     bool suspended=false;
     int id = 0;
     bool fromPlayer = true;
@@ -464,6 +465,7 @@ struct Projectile {
     float a = 0, b = 0; // 备用参数
 };
 struct Zone {
+    int strikeClass=0;
     int id = 0;
     bool fromPlayer = false;
     ZoneKind kind = ZK_NONE;
@@ -533,7 +535,14 @@ struct Ghost {
 };
 
 // ============================ 英雄状态 ============================
+struct Contact {
+    float age=1,x=0,y=0;
+    int weight=0,face=1,serial=0,target=-1;
+    float length()const{return .13f+.036f*weight;}
+    float kick()const{return age<.095f?(1-age/.095f)*(.15f+.21f*weight):0;}
+};
 struct HeroState {
+    Contact touch;
     float strikeT=0,crystalCd=0,returnCd=0,scaleCd=0,iceCd=0;
     float hp = 100;
     float shield = 0;
@@ -576,7 +585,7 @@ enum HitAction {
     HA_NONE = 0, HA_SWITCH, HA_SKILL, HA_BASIC, HA_DODGE,
     HA_MENU_START, HA_MENU_CONTINUE, HA_MENU_CHAPTERS, HA_MENU_HELP, HA_MENU_QUIT,
     HA_CHAPTER_PAGE, HA_CHAPTER, HA_BACK_TITLE, HA_RESUME, HA_RESTART_BEAT, HA_CONTINUE, HA_DIALOGUE_ADVANCE,
-    HA_PAUSE, HA_RETRY_BEAT, HA_CREDITS_BACK, HA_TOGGLE_BTN,
+    HA_PAUSE, HA_RETRY_BEAT, HA_CREDITS_BACK, HA_TOGGLE_BTN, HA_SHAKE,
     HA_ROSTER_OPEN, HA_ROSTER_PICK, HA_ROSTER_CLOSE, HA_SUMMON_LIU,
     HA_COMBO_PICK, HA_COMBO_CANCEL, HA_INTERACT,
     HA_MENU_EQUIP, HA_TRAIN, HA_INVEST, HA_EQUIP_SLOT, HA_EQUIP_ITEM, HA_EQUIP_UNEQUIP, HA_EQUIP_CLOSE, HA_EQUIP_BACK,
@@ -595,6 +604,8 @@ struct SaveData {
     int unlockedStage = 0;
     bool cleared = false;
     bool lyzUnlocked = false;
+    int camera=2;
+    float shakeScale()const{return camera==2?1.f:camera==1?.38f:0.f;}
     bool screenButtons = true;
     // 永久成长：饰品三槽 / 已收集饰品 / 天赋球等级 / 已领取宝箱位掩码
     int equipSlots[3] = { -1, -1, -1 };
@@ -720,6 +731,7 @@ struct Game {
     int redQteFxKind = 0;         // 1 完美闪避，2 命中
     float slowmoT = 0.0f;         // 仅完美闪避时触发的慢放
     // 技能伤害倍率作用域：只在技能释放当帧/弹道生成时生效
+    int strikeClass=0;
     bool castingSkill = false;
     bool ignoreSkillCost = false;
     // 技能释放爽感：全屏切入、速度线、斜切刀光与技能名横幅
@@ -908,7 +920,7 @@ void configure_scene_arena(int scene);
 // ============================ 音频（audio.cpp，PulseAudio，可静音） ============================
 enum SfxId {
     SFX_UI = 0, SFX_ATTACK, SFX_SKILL, SFX_DODGE, SFX_SWITCH, SFX_HURT,
-    SFX_KILL, SFX_BOSS_DOWN, SFX_CLEAR, SFX_GAMEOVER, SFX_BLIP, SFX_BOOM, SFX_COUNT
+    SFX_KILL, SFX_BOSS_DOWN, SFX_CLEAR, SFX_GAMEOVER, SFX_BLIP, SFX_BOOM, SFX_EDGE, SFX_THUD, SFX_GLASS, SFX_CRACK, SFX_CALL, SFX_COUNT
 };
 extern bool g_audioMuted;
 void audio_init();
@@ -967,6 +979,11 @@ void spawn_wave_now(int waveId);
 Enemy& spawn_enemy(EnemyType type, float x, float y, int variant = 0, bool boss = false);
 void spawn_boss_phase(int bossId);
 void cast_skill(int slot);
+inline int touch_sound(int hero,int weight){
+    if(weight>=3)return SFX_CRACK;
+    if(hero==H_LPY||hero==H_WMQ||hero==H_LHX||hero==H_LYZ)return SFX_THUD;
+    return hero==H_LJZ||hero==H_FZX?SFX_GLASS:SFX_EDGE;
+}
 void basic_attack();
 void do_dodge();
 void switch_hero(int slot, bool force = false);

@@ -1101,6 +1101,19 @@ static int run_uitest() {
         for(int j=0;j<5;j++)damage_enemy(dummy,3,true,0,0,0,false,g.active);
         check("gear: burst of crits refunds U only once",fabsf(cur_hero().cd[0]-4.2f)<.001f);
     }
+    prepareFight();
+    {
+        auto& victim=spawn_enemy(ET_HEAVY,625,206);victim.spawnT=0;
+        damage_enemy(victim,8,false,0,0,0,false,g.active);
+        auto& hit=cur_hero().touch;
+        int seq=hit.serial;
+        damage_enemy(victim,8,false,0,0,0,false,g.active);
+        bool merged=hit.serial==seq;
+        damage_enemy(victim,8,true,0,0,0,false,g.active);
+        check("contact: same-frame hits merge and crit takes priority without blocking input",merged&&hit.weight==2&&hit.serial!=seq&&g.hitstop==0);
+        trigger_action(HA_SHAKE);bool low=g.save.shakeScale()>0&&g.save.shakeScale()<.5f;
+        trigger_action(HA_SHAKE);check("contact: reduced and disabled camera",low&&!g.save.shakeScale());
+    }
     prepareFight();spawn_boss_phase(BOSS_REN_1);
     {
         auto& e=g.enemies.front();e.spawnT=0;g.texts.clear();

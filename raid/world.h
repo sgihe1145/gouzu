@@ -27,6 +27,7 @@ struct Input{Vec direction;unsigned buttons=0;Vec aim{};};
 inline Vec arenaPoint(Vec p){return {p.x+280,206+(p.y-182)/.78f};}
 constexpr float partyCamera=392;
 struct Fighter{
+    Contact touch;
     Vec p,velocity;
     int facing=1,haste=0;
     float chainCd=0,dashAge=1,recast=0,wind=0,blood=0;
@@ -43,6 +44,7 @@ enum Move{Gravity,Volley,Rush,Flame,Slash};
 using Team=std::array<int,seats>; // zero denotes an empty seat, otherwise 1-based choice
 using Orders=std::array<Input,seats>;
 struct World{
+    bool enhanced=false;
     int chapter=0,action=-1;
     int hunt=Throne,tier=0;
     Build builds[seats];

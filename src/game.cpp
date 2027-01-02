@@ -400,14 +400,14 @@ void add_fx(const Fx& f) {
     if(g.castingSkill && f.kind==FXK_TEXT) return;
     if (g.fxs.size() > 120) g.fxs.erase(g.fxs.begin()); g.fxs.push_back(f); }
 void add_zone(const Zone& z0) {
-    Zone z = z0; z.id = g.nextZoneId++;
+    Zone z = z0;if(z.fromPlayer)z.strikeClass=std::max(z.strikeClass,g.strikeClass); z.id = g.nextZoneId++;
     if (z.fromPlayer && g.castingSkill) z.dmg *= SKILL_DMG_MUL * talent_skill_mul();
     g.zones.push_back(z);
 }
 static constexpr size_t MAX_PROJECTILES = 901;
 void add_projectile(const Projectile& p0) {
     if (g.projs.size() >= MAX_PROJECTILES) return;
-    Projectile p = p0; p.id = g.nextProjId++; if (p.color == 0) p.color = 0xFFFFFF; if (p.ttl <= 0) p.ttl = 3.0f;
+    Projectile p = p0;if(p.fromPlayer)p.strikeClass=std::max(p.strikeClass,g.strikeClass); p.id = g.nextProjId++; if (p.color == 0) p.color = 0xFFFFFF; if (p.ttl <= 0) p.ttl = 3.0f;
     if (p.fromPlayer) {
         if (g.castingSkill) { float sm = SKILL_DMG_MUL * talent_skill_mul(); p.dmg *= sm; if (p.explodeDmg > 0.0f) p.explodeDmg *= sm; }
     } else {
@@ -478,6 +478,7 @@ void load_save(SaveData& s) {
         else if (k == "unlockedStage") s.unlockedStage = std::max(0, std::min(stage_cap(), iv));
         else if (k == "cleared") s.cleared = iv != 0;
         else if (k == "lyzUnlocked") s.lyzUnlocked = iv != 0;
+        else if(k=="camera")s.camera=std::clamp(iv,0,2);
         else if (k == "screenButtons") s.screenButtons = iv != 0;
         else if (k == "resumeStage") s.resumeStage = std::max(0, std::min(stage_cap(), iv));
         else if (k == "resumeBeat") s.resumeBeat = std::max(0, iv);
@@ -555,7 +556,7 @@ void write_save(const SaveData& s) {
     if (!out) return;
     out << "arrived=" << int(s.arrived) << "\n";
     out << "version=6\n" << "unlockedStage=" << s.unlockedStage << "\n" << "cleared=" << (s.cleared ? 1 : 0) << "\n"
-        << "lyzUnlocked=" << (s.lyzUnlocked ? 1 : 0) << "\n" << "screenButtons=" << (s.screenButtons ? 1 : 0) << "\n"
+        << "camera=" << s.camera << "\n" << "lyzUnlocked=" << (s.lyzUnlocked ? 1 : 0) << "\n" << "screenButtons=" << (s.screenButtons ? 1 : 0) << "\n"
         << "resumeStage=" << s.resumeStage << "\n" << "resumeBeat=" << s.resumeBeat << "\n" << "resumeDlgLine=" << s.resumeDlgLine << "\n"
         << "hasResume=" << (s.hasResume ? 1 : 0) << "\n"
         << "accOwned=" << (unsigned long)s.accOwned << "\n" << "claimedChests=" << (unsigned long long)s.claimedChests << "\n"
@@ -784,7 +785,7 @@ static void prep_party_for_combat() {
     for (int i = 0; i < g.rosterCount; i++) {
         int id = g.roster[i];
         HeroState& h = g.heroes[id];
-        h.shield = 0; h.shieldT = 0; h.invuln = 0; h.hitFlash = 0;
+        h.touch={};h.shield = 0; h.shieldT = 0; h.invuln = 0; h.hitFlash = 0;
         for (int j = 0; j < 3; j++) h.cd[j] = std::min(h.cd[j], 1.2f);
     }
     g.playerX = std::max(ARENA_X - 185.0f, g.playerX); g.playerY = clampY(g.playerY);
@@ -1209,6 +1210,9 @@ void trigger_action(HitAction a, int arg) {
         case HA_CREDITS_BACK:
             if (g.state == GS_CREDITS) start_title();
             break;
+        case HA_SHAKE:
+            g.save.camera=(g.save.camera+2)%3;
+            write_save(g.save);break;
         case HA_TOGGLE_BTN:
             g.save.screenButtons = !g.save.screenButtons; write_save(g.save); break;
         case HA_SWITCH:
@@ -1267,7 +1271,7 @@ void update_menu(float dt) {
     } else if (g.state == GS_HELP) {
         if (g.keyPressed[K_CONFIRM] || g.keyPressed[K_CANCEL]) trigger_action(HA_BACK_TITLE);
     } else if (g.state == GS_PAUSE) {
-        int n = g.pauseFrom==GS_DIALOGUE ? 2 : 5;
+        int n = g.pauseFrom==GS_DIALOGUE ? 2 : 6;
         if (g.keyPressed[K_UP]) g.pauseIdx = (g.pauseIdx + n - 1) % n;
         if (g.keyPressed[K_DOWN]) g.pauseIdx = (g.pauseIdx + 1) % n;
         if (g.keyPressed[K_CANCEL]) { trigger_action(HA_RESUME); return; }
@@ -1277,6 +1281,7 @@ void update_menu(float dt) {
             else if (g.pauseIdx == 1) trigger_action(HA_RESTART_BEAT);
             else if (g.pauseIdx == 2) trigger_action(HA_MENU_EQUIP);
             else if (g.pauseIdx == 3) trigger_action(HA_TOGGLE_BTN);
+            else if(g.pauseIdx==4)trigger_action(HA_SHAKE);
             else trigger_action(HA_BACK_TITLE);
         }
     } else if (g.state == GS_CG) {
@@ -1373,6 +1378,22 @@ static bool summon_liu_skill();
 static void update_tutorial_step(float dt);
 static void fx_sigil_fx(float x, float y, float radius, int c1, int c2, float life, float delay);
 #include "encounters.h"
+struct StrikeScope{
+    int old;
+    explicit StrikeScope(int weight):old(g.strikeClass){g.strikeClass=weight;}
+    ~StrikeScope(){g.strikeClass=old;}
+};
+// Hold only the struck sprite for at most two animation frames. No change to
+// attack timers, hitboxes, player input, or the host's simulation clock.
+static void touch_enemy(Enemy& e,int hero,int weight){
+    auto& c=g.heroes[hero].touch;
+    if(c.age<.09f&&weight<=c.weight)return;
+    c={0,e.x,e.y,weight,g.playerX<=e.x?1:-1,(c.serial+1)&31,e.id};
+#ifdef GOUZU_RAID
+    if(raid::live)return;
+#endif
+    audio_sfx(touch_sound(hero,weight));
+}
 static bool g_fx_deathGuard = false;
 static void apply_damage(Enemy& e, float dmg, bool crit, int color, bool big, bool ignoreDefense, int sourceHero, float knockX, float knockY, bool silent) {
     if (!e.alive || e.spawnT > 0.35f) return;
@@ -1477,6 +1498,9 @@ static void apply_damage(Enemy& e, float dmg, bool crit, int color, bool big, bo
         }
     }
     if(!silent&&sourceHero>=0&&sourceHero<HERO_COUNT){
+        int weight=std::max(g.strikeClass,crit?2:(big||g.castingSkill)?1:0);
+        if(e.boss&&e.openingT>0&&e.duel.pulse>.2f)weight=4;
+        touch_enemy(e,sourceHero,weight);
         auto& a=g.story;
         if(a.impactT<.08f || crit || big){
             a.impactT=std::max(a.impactT,(crit||big||g.castingSkill)?.156f:.11f);
@@ -2086,6 +2110,7 @@ static void combo_clear_bullets(float x, float y, float radius) {
 }
 // 每个专属组合都有独立编排：动作衔接、元素反应、场地效果与专属追击，而不是把搭档旧技能换个名字。
 static void combo_execute_edge(int from, int to, int idx) {
+    StrikeScope link(4);
     int cA = HEROES[from].color, cA2 = HEROES[from].color2;
     int cB = HEROES[to].color, cB2 = HEROES[to].color2;
     Enemy* target = nearest_enemy(g.playerX, g.playerY, 1000.0f);
@@ -2962,6 +2987,7 @@ int cast_skill_hero(int heroId, int slot) {
         }
     }
     bool prevCast = g.castingSkill; g.castingSkill = true;
+    StrikeScope cast(slot==2?3:slot==1?4:1);
     int ok = 0;
     switch (heroId) {
         case H_QYD: qyd_skill(slot); ok = 1; break;
@@ -3226,6 +3252,7 @@ void update_projectiles(float dt) {
 #ifdef GOUZU_RAID
                 raid::SourceScope source(p.hero);
 #endif
+                StrikeScope hit(p.strikeClass);
                 bool expert=talent_lv(TAL_SKILL_DMG)>=2;
                 if(expert&&p.hero==H_HZX&&p.kind==PK_WIND_BLADE&&!e.boss)e.slowT=std::max(e.slowT,.66f);
                 bool crit = roll_crit(p.hero);
@@ -3332,6 +3359,7 @@ void update_zones(float dt) {
     float tz = (g.timeZeroT > 0.0f) ? 0.25f : 1.0f;
     for (auto& z : g.zones) {
         if (z.dead) continue;
+        StrikeScope zoneStrike(z.strikeClass);
         if (z.kind == ZK_HOLO_DRONE) {
             z.age += dt;
             if (z.age >= z.ttl) { z.dead = true; add_burst(z.x, z.y, 8, 0x6FE8FF, 110.0f, 0.35f, 1, 0); continue; }
@@ -5056,6 +5084,7 @@ static void update_combat_timers(float dt){
     for (int i = 0; i < HERO_COUNT; i++) {
         HeroState& h = g.heroes[i];
         if (h.hp <= 0.0f && !(i == H_LYZ && g.stageIdx == 0)) { /* 可仍有冷却流逝 */ }
+        h.touch.age=std::min(1.f,h.touch.age+dt);
         for(float* t:{&h.strikeT,&h.crystalCd,&h.returnCd,&h.scaleCd,&h.iceCd})
             *t=std::max(0.f,*t-dt);
         h.atkCd = std::max(0.0f, h.atkCd - dt);

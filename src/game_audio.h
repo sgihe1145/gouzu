@@ -41,6 +41,7 @@ static float voiceLength(int type) {
     switch (type) {
         case SFX_UI: return 0.06f; case SFX_ATTACK: return 0.11f; case SFX_SKILL: return 0.30f; case SFX_DODGE: return 0.14f;
         case SFX_SWITCH: return 0.20f; case SFX_HURT: return 0.20f; case SFX_KILL: return 0.10f; case SFX_BOSS_DOWN: return 1.00f;
+        case SFX_EDGE:case SFX_THUD:case SFX_GLASS:case SFX_CRACK:case SFX_CALL:return .24f;
         case SFX_CLEAR: return 0.78f; case SFX_GAMEOVER: return 0.95f; case SFX_BLIP: return 0.04f; case SFX_BOOM: return 0.75f;
         default: return 0.1f;
     }
@@ -67,6 +68,11 @@ static float voiceSample(const Voice& v) {
             return (sinf(TAU * f * a) * 0.45f + sawWave(f * 0.5f * a) * 0.15f) * e;
         }
         case SFX_BLIP: { float e = expf(-a * 55.0f); return triWave(900.0f * a) * 0.5f * e; }
+        case SFX_EDGE:return .27f*(n+.45f*sinf(TAU*(1240-3300*a)*a))*expf(-48*a);
+        case SFX_THUD:return (.38f*sinf(TAU*a*(71+129*expf(-62*a)))+.19f*n*expf(-81*a))*expf(-22*a);
+        case SFX_GLASS:return (.18f*sinf(TAU*a*1291)+.09f*sinf(TAU*a*2122)+.13f*n*expf(-75*a))*expf(-23*a);
+        case SFX_CRACK:return (.29f*n*expf(-49*a)+.35f*sinf(TAU*a*(95+73*expf(-48*a)))+.1f*sinf(TAU*734*a))*expf(-15*a);
+        case SFX_CALL:return .27f*sinf(TAU*970*a)*expf(-28*a)+(a>.078f?.29f*sinf(TAU*1430*(a-.078f))*expf(-22*(a-.078f)):0.f);
         case SFX_BOOM: { float e = expf(-a * 3.2f); float f = 86.0f * expf(-a * 2.2f) + 27.0f; return (sinf(TAU * f * a) * 0.75f + n * 0.32f * expf(-a * 5.0f)) * e; }
         default: return 0.0f;
     }

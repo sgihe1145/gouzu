@@ -248,6 +248,7 @@ static void stepCampaign(StoryPtr& ptr,World& w,const Orders& in){
         auto& a=s.actors[i];auto& p=w.player[i];
         p.p=screenPoint(a.playerX,a.playerY);p.hp=a.sharedHp;
         p.evade=a.dodgeT;p.immune=std::max(a.dodgeIFrames,a.hurtInvuln);
+        p.touch=g.heroes[a.active].touch;
         p.hit=g.heroes[a.active].hitFlash;p.energy=a.stamina;
         p.facing=a.playerFacing;p.chainCd=g.heroes[a.active].cd[1];
         p.wind=a.story.wind;p.recast=a.story.recastT;p.haste=a.haste;p.blood=a.story.bloodT;

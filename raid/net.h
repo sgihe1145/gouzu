@@ -88,6 +88,7 @@ constexpr unsigned profileMessage=1u<<26;
 struct Peer{
     Build build;
     int profileHero=0,rewardHero=-1;
+    bool enhanced=false;
     FastPath fast;
     std::unique_ptr<Link> link;
     std::string identity;
@@ -216,6 +217,8 @@ struct Room{
         world.expanded=world.detailed;
         for(int i=1;i<seats;i++)if(team[i]&&!(peers[i].action&growthProtocol))world.expanded=false;
         if(selection!=Throne&&!world.expanded)return false;
+        world.enhanced=world.expanded;
+        for(int i=1;i<seats;i++)if(team[i]&&!peers[i].enhanced)world.enhanced=false;
         settled=false;
         if(world.expanded){
             world.hunt=selection;int total=0;
@@ -291,7 +294,7 @@ struct Room{
         if(!fight&&updatedHost&&local&&team[local]){
             Writer lobby;lobby.byte('I');lobby.word(serial);lobby.word(peers[0].rx);
             lobby.word(revision|profileMessage|growthProtocol|detailProtocol|storyProtocol|(autoDirect?directProtocol:0));lobby.byte(want);
-            auto n=mine.encode()|(uint64_t(team[local])<<48);
+            auto n=mine.encode()|(uint64_t(team[local])<<48)|(1ull<<51);
             lobby.word(n>>32);lobby.word(n);return std::move(lobby.b);
         }
         Writer w;w.byte('I');w.word(serial);w.word(peers[0].rx);w.word(revision|(storyStep?(storyProtocol|detailProtocol|growthProtocol):0)|(autoDirect?directProtocol:0));w.byte(want);
@@ -316,7 +319,7 @@ struct Room{
             request&=~profileMessage;
             if(!fight){
                 if(request>p.action){if(choice)choose(slot,choice);p.action=request;}
-                p.build=Build::decode(n);p.profileHero=int(n>>48&7);
+                p.enhanced=(n>>51)&1;p.build=Build::decode(n);p.profileHero=int(n>>48&7);
             }
             measure(p,ack,now);p.rx=seq;p.last=now;return true;
         }

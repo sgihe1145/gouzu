@@ -257,6 +257,8 @@ inline void update(float dt){
        room->want&&room->team[room->local]!=int(room->want))say("该角色已被队友选中");
     if(!fighting()||room->paused)return;
     auto& after=w.player[room->local];
+    if(w.enhanced&&player.touch.serial!=after.touch.serial&&after.touch.age<.16f)
+        audio_sfx(touch_sound(w.hero(room->local),after.touch.weight));
     if(!before&&w.victory)audio_sfx(w.victory==1?SFX_CLEAR:SFX_GAMEOVER);
     else if(fx<=0&&w.linkFx>0)audio_sfx(SFX_BOOM);
     else if(warning<=0&&w.warning>0)audio_sfx(SFX_BLIP);

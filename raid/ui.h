@@ -257,7 +257,7 @@ inline void campaignBattle(cairo_t* c,Room& r){
     view=nullptr;
     cairo_destroy(layer);
     pixel::grade(g_sceneSurf);
-    float kick=std::min(1.f,g.story.impactT*9);
+    float kick=g.save.shakeScale()*(w.enhanced?w.player[r.local].touch.kick():std::min(1.f,g.story.impactT*9));
     pixel::blit(c,g_sceneSurf,roundf(3*kick*sinf(w.frame*2.2f)),roundf(2*kick*cosf(w.frame*2.8f)),1280,720);
     if(g.slowmoT>0)drawSlowmoOverlay(c,g.time,true);
     for(int i=0;i<seats;i++)if(w.team[i]){

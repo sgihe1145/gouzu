@@ -12,7 +12,7 @@ struct PartyFrame {
         std::swap(g,previous);
         g.hits.swap(previous.hits);
         g.input=previous.input;g.mouseX=previous.mouseX;g.mouseY=previous.mouseY;g.save.controls=previous.save.controls;
-        g.save.screenButtons=previous.save.screenButtons;
+        g.save.screenButtons=previous.save.screenButtons;g.save.camera=previous.save.camera;
         g.joyHeld=previous.joyHeld;g.joyX=previous.joyX;g.joyY=previous.joyY;
         g.joyOriginX=previous.joyOriginX;g.joyOriginY=previous.joyOriginY;
         g.state=GS_PLAY;g.stageIdx=w.stage();g.sceneId=w.scene();g.bossPhaseId=w.phaseId();
@@ -46,6 +46,9 @@ struct PartyFrame {
         for(int i=0;i<seats;i++)if(w.team[i]){
             pos[i]=arenaPoint(r.display(i,now));
             auto& f=w.player[i];auto& h=g.heroes[w.hero(i)];
+            if(w.enhanced){
+                h.touch=f.touch;h.touch.target=e.id;h.touch.x=e.x;h.touch.y=e.y;
+            }
             h.hp=f.hp;h.hitFlash=f.hit;
             h.cd[0]=f.cd;h.cd[1]=f.chainCd;h.cd[2]=f.ultCd;
             for(int k=0;k<3;k++)h.cdMax[k]=k==1?15.f:HEROES[w.hero(i)].skills[k].cd;
@@ -120,7 +123,9 @@ struct PartyFrame {
         g.castFxHero=id;
         float ult=std::max(0.f,f.finisher-(w.detailed?1.13f:.48f));
         g.castFxSlot=ult>f.power?2:0;g.castFxT=std::max(ult,f.power);
-        if(f.contact&&swing>.05f){
+        if(w.enhanced&&f.touch.age<.16f){
+            a.impactT=.16f-f.touch.age;a.striker=id;a.impactX=g.enemies[0].x;a.impactY=g.enemies[0].y;
+        }else if(!w.enhanced&&f.contact&&swing>.05f){
             a.impactT=swing-.05f;a.striker=id;a.impactX=g.enemies[0].x;a.impactY=g.enemies[0].y;
         }
         g.pressFx[0]=swing*4.5f;g.pressFx[1]=std::max(0.f,f.power-.17f)*4;

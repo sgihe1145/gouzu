@@ -3239,6 +3239,7 @@ static void drawParticlePixel(cairo_t* cr, const Particle& p, float camX) {
         rect(cr, sx - p.size * 0.5f, sy - p.size * 0.5f, p.size, p.size, (uint32_t)p.color, 0.85f * t);
     }
 }
+#include "contacts.h"
 #include "pixel_numbers.h"
 static void drawWorldTextsPixel(cairo_t* cr, float camX) {
     for (auto& t : g.texts) {
@@ -5281,7 +5282,7 @@ static void renderWorldPixels(cairo_t* cr) {
         if(ac.idx<=-10){raid::view->actor(cr,-10-ac.idx);continue;}
 #endif
         if (ac.idx < 0) { if (g.comboHandoffT <= 0.0f && g.relayLanding<=0) drawPlayerPixel(cr); }
-        else { Enemy& e = g.enemies[ac.idx]; drawEnemyEntity(cr, e, e.x - g.camX, e.y, (float)g.time); }
+        else { Enemy& e = g.enemies[ac.idx]; struck_pose(cr,e); }
     }
     drawLiuGuardBody(cr, g.camX, (float)g.time);
 #ifdef GOUZU_RAID
@@ -5298,6 +5299,7 @@ static void renderWorldPixels(cairo_t* cr) {
     pixel::cast(cr);
     if(inVortex&&g.comboHandoffT<=0&&g.relayLanding<=0)drawPlayerPixel(cr);
     pixel::hitCue(cr);
+    contact_art(cr);
     drawWorldTextsPixel(cr,g.camX);
     for(auto& p:g.projs)if(!p.fromPlayer)drawProjectilePixel(cr,p,g.camX,(float)g.time);
     // 落地时绘制在连携残留的火柱和刀芒之上，避免新角色被完全挡住。
@@ -7389,15 +7391,11 @@ static void draw_pause_overlay(cairo_t* cr, double time) {
     draw_text(cr, g.curBeat ? g.curBeat->objective : u8"", 960, 72, 14.0f, 0xC8D6E8, 0.9f, 500, 2);
     draw_text(cr, u8"ESC 继续", 960, 92, 11.0f, 0x8A9AB0, 0.8f, 400, 2);
     std::string toggleLabel = std::string(u8"屏幕按键：") + (g.save.screenButtons ? u8"开启" : u8"关闭");
-    const char* labels[5] = { u8"继续战斗", u8"重试当前段落", u8"装备与天赋", nullptr, u8"返回标题" };
-    HitAction acts[5] = { HA_RESUME, HA_RESTART_BEAT, HA_MENU_EQUIP, HA_TOGGLE_BTN, HA_BACK_TITLE };
-    const char* subs[5] = { u8"回到战斗", u8"从当前段落开始时重新挑战", u8"更换三槽饰品 / 查看永久天赋", u8"显示或隐藏屏幕上的虚拟按键", u8"返回标题画面" };
-    for (int i = 0; i < 5; i++) {
-        float y = 132 + i * 47;
-        std::string lab = (i == 3) ? toggleLabel : labels[i];
-        ui_menu_button(cr, 338, y, 604, 42, lab, u8"", g.pauseIdx == i, acts[i], 0, "", 0xFFD890, true, (float)time);
-        draw_text(cr, subs[i], 922, y + 25, 11.0f, 0x8696AE, 0.84f, 400, 2);
-    }
+    static const char* levels[]={"关闭","轻微","标准"};
+    std::string labels[]={"继续战斗","重试当前段落","装备与天赋",toggleLabel,std::string("震屏  ·  ")+levels[g.save.camera],"返回标题"};
+    HitAction acts[]={HA_RESUME,HA_RESTART_BEAT,HA_MENU_EQUIP,HA_TOGGLE_BTN,HA_SHAKE,HA_BACK_TITLE};
+    for(int i=0;i<6;++i)
+        ui_menu_button(cr,338,129+i*40,604,37,labels[i],"",g.pauseIdx==i,acts[i],0,"",0xFFD890,true,time);
     rect(cr, 338, 376, 604, 1, 0x4A5A78, 0.5f);
     draw_text(cr, u8"当前角色", 342, 386, 11.0f, 0xD8B070, 0.9f, 600);
     int id = g.active;
@@ -8373,7 +8371,10 @@ void render_design(cairo_t* cr, double time) {
     }
     cairo_destroy(layer);
     pixel::grade(g_sceneSurf);
-    pixel::blit(cr,g_sceneSurf,g.shakeX,g.shakeY,1280,720);
+    auto& hit=g.heroes[std::clamp(g.active,0,int(HERO_COUNT)-1)].touch;
+    float scale=g.save.shakeScale();
+    pixel::blit(cr,g_sceneSurf,roundf(std::clamp(g.shakeX+hit.face*hit.kick()*3,-4.f,4.f)*scale),
+                roundf(std::clamp(g.shakeY-hit.kick()*1.7f,-3.f,3.f)*scale),1280,720);
     double rp1=rp_now(),rp2=rp1;
     g_rprof[1]=(rp1-rp0)*1000;g_rprof[2]=0;
 

@@ -95,6 +95,7 @@ int main(int argc,char** argv){
                 load=Build::decode(load.encode());
                 host.peers[i].profileHero=host.team[i];
             }
+            host.peers[i].enhanced=true;
             host.peers[i].action=storyProtocol|detailProtocol|growthProtocol|1;host.peers[i].last=0;
         }
         assert(host.launch(0)&&host.classic);
@@ -110,7 +111,7 @@ int main(int argc,char** argv){
                 assert(packet.size()<=1160);
                 assert(guest.receiveState(packet,w.frame*16));
                 assert(w.hunt==guest.world.hunt&&w.chapter==guest.world.chapter&&w.victory==guest.world.victory);
-                assert(guest.world.expanded&&guest.world.detailed&&guest.world.redTarget==w.redTarget);
+                assert(guest.world.enhanced&&guest.world.expanded&&guest.world.detailed&&guest.world.redTarget==w.redTarget);
                 for(int j=0;j<n;j++)assert(guest.world.player[j].facing==w.player[j].facing);
             }
             assert(g.save.resumeBeat==42&&g.playerX==631&&g.state==GS_TITLE);

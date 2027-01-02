@@ -9,7 +9,11 @@ constexpr unsigned detailProtocol=1u<<28;
 constexpr unsigned storyProtocol=1u<<30;
 inline Vec screenPoint(float x,float y){return {x-280,182+(y-206)*.78f};}
 inline void packStory(Writer& w,const World& a){
-    w.byte(a.chapter);w.byte(a.action+1);w.timer(a.sun);w.byte(unsigned(a.guard)|(a.detailed?2:0)|(a.expanded?4:0));
+    w.byte(a.chapter);w.byte(a.action+1);w.timer(a.sun);w.byte(unsigned(a.guard)|(a.detailed?2:0)|(a.expanded?4:0)|(a.enhanced?8:0));
+    if(a.enhanced)for(int i=0;i<seats;i++)if(a.team[i]){
+        const auto& h=a.player[i].touch;
+        w.byte(h.serial*8+h.weight);w.byte((h.face<0?128:0)|std::min(127,int(h.age*240)));
+    }
     for(int i=0;i<seats;i++)if(a.team[i])w.timer(a.player[i].ultCd);
     if(a.expanded){
         w.byte(a.hunt);w.byte(a.tier);w.byte(a.caller+1);w.byte(a.echo);
@@ -58,7 +62,13 @@ inline void packStory(Writer& w,const World& a){
 }
 inline void unpackStory(Reader& r,World& a){
     a.chapter=r.byte(4);if(!a.chapter)throw std::invalid_argument("phase");
-    a.action=int(r.byte(23))-1;a.sun=r.timer();unsigned flags=r.byte(7);a.expanded=flags&4;a.guard=flags&1;a.detailed=flags&2;
+    a.action=int(r.byte(23))-1;a.sun=r.timer();unsigned flags=r.byte(15);a.enhanced=flags&8;
+    if(a.enhanced)for(int i=0;i<seats;i++)if(a.team[i]){
+        auto& h=a.player[i].touch;
+        int b=r.byte(),d=r.byte();h.serial=b>>3;h.weight=std::min(4,b&7);
+        h.age=(d&127)/240.f;h.face=d&128?-1:1;
+    }
+    a.expanded=flags&4;a.guard=flags&1;a.detailed=flags&2;
     for(int i=0;i<seats;i++)if(a.team[i])a.player[i].ultCd=r.timer();
     if(a.expanded){
         a.hunt=r.byte(2);a.tier=r.byte(3);a.caller=int(r.byte(seats))-1;a.echo=r.byte(6);
