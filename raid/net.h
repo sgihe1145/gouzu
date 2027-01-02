@@ -100,6 +100,7 @@ struct Room{
     Prediction prediction;
     bool heldFire=false;
     unsigned shortFire=0;
+    Vec pendingAim{};
     bool host=false,fight=false,paused=false;
     int local=0,missing=0;
     Team team{};
@@ -181,7 +182,7 @@ struct Room{
         peers[i]=Peer{};peers[i].link=std::move(link);team[i]=0;
     }
     void clearInput(){
-        prediction.reset();heldFire=false;shortFire=0;
+        prediction.reset();pendingAim={};heldFire=false;shortFire=0;
         pending=0;std::fill_n(history,3,0u);remainder=0;
         for(auto& p:peers){p.input={};p.held=0;}
     }
@@ -189,7 +190,10 @@ struct Room{
         if(!host||fight||count()<2)return false;
         for(int i=1;i<seats;i++)if(team[i]&&!peers[i].fresh(now))return false;
         classic=supportsStory();session.reset();
-        world.begin(team);fight=true;paused=false;missing=0;barrier=serial;lastTick=now;
+        world.begin(team);
+        world.detailed=classic;
+        for(int i=1;i<seats;i++)if(team[i]&&!(peers[i].action&detailProtocol))world.detailed=false;
+        fight=true;paused=false;missing=0;barrier=serial;lastTick=now;
         clearInput();return true;
     }
     void back(){
@@ -234,14 +238,19 @@ struct Room{
                 if(!copy.alive(slot)||copy.chapter!=world.chapter)prediction.reset();
                 else if(ack&&ack<=serial&&serial-ack<64)prediction.acknowledge(sentAt[ack%64]);
             }
-            allowHostDirect=(response&directProtocol)!=0;measure(p,ack,now);confirmed=response&~(storyProtocol|directProtocol);local=slot;team=lineup;fight=battle;missing=gap;paused=gap;
+            allowHostDirect=(response&directProtocol)!=0;measure(p,ack,now);confirmed=response&~(storyProtocol|directProtocol|detailProtocol);local=slot;team=lineup;fight=battle;missing=gap;paused=gap;
             if(battle)world=std::move(copy);
             p.rx=seq;p.last=now;return true;
         }catch(const std::invalid_argument&){return false;}
     }
     Bytes controls(Input in){
-        Writer w;w.byte('I');w.word(serial);w.word(peers[0].rx);w.word(revision|(storyStep?storyProtocol:0)|(autoDirect?directProtocol:0));w.byte(want);
-        put(w,in.direction);w.byte(in.buttons&fire);
+        Writer w;w.byte('I');w.word(serial);w.word(peers[0].rx);w.word(revision|(storyStep?(storyProtocol|detailProtocol):0)|(autoDirect?directProtocol:0));w.byte(want);
+        // In detailed fights only, use the seven unused bits above held fire.
+        // Zero = auto-target. The 22-byte relay contract is unchanged.
+        unsigned angle=0;
+        if(fight&&world.detailed&&in.aim.len()>.01f)
+            angle=1+(int(std::lround(std::atan2(in.aim.y,in.aim.x)*(127/(2*pi))))+127)%127;
+        put(w,in.direction);w.byte((in.buttons&fire)|(angle<<1));
         history[2]=history[1];history[1]=history[0];history[0]=pending&edgeMask;pending=0;
         for(auto x:history)w.byte(x);
         return std::move(w.b);
@@ -251,7 +260,10 @@ struct Room{
         Reader r{b,1};auto& p=peers[slot];
         unsigned seq=r.word(),ack=r.word(),request=r.word(),choice=r.byte();
         if(seq<=p.rx||ack>serial||choice>choices||(!stream&&serial-ack>16&&ack!=0))return false;
-        Vec move=get(r);unsigned buttons=r.byte();
+        Vec move=get(r),aim{};unsigned buttons=r.byte();
+        if(fight&&world.detailed&&buttons>1){
+            aim=polar(((buttons>>1)-1)*(2*pi/127));buttons&=fire;
+        }
         if(std::abs(move.x)>1||std::abs(move.y)>1||buttons>1)return false;
         unsigned edges=0;
         for(unsigned j=0;j<3;j++){
@@ -264,7 +276,8 @@ struct Room{
         }
         if(request>p.action){if(choice)choose(slot,choice);p.action=request;}
         if(fight&&!paused&&ack>barrier&&serial-ack<=16){
-            p.input={move,buttons|edges|p.input.buttons};
+            if(p.input.buttons&&aim.len()==0)aim=p.input.aim;
+            p.input={move,buttons|edges|p.input.buttons,aim};
             p.held=buttons;
         }
         measure(p,ack,now);p.rx=seq;p.last=now;
@@ -283,7 +296,11 @@ struct Room{
         }
         bool firstAttack=!heldFire&&(in.buttons&fire);
         heldFire=in.buttons&fire;
-        if(fight&&!paused)shortFire|=in.buttons&fire;
+        if(fight&&!paused){
+            shortFire|=in.buttons&fire;
+            if(in.buttons)pendingAim=in.aim;
+            if((shortFire||pending)&&!in.buttons)in.aim=pendingAim;
+        }
         if(host&&fight&&!world.victory){
             int gap=0;
             for(int i=1;i<seats;i++)if(team[i]&&!peers[i].fresh(now)){gap=i;break;}
@@ -303,7 +320,7 @@ struct Room{
                 pending|=in.buttons&edgeMask;
                 remainder+=std::clamp<Time>(now-lastTick,0,100)*.06;
                 while(remainder>=1&&!world.victory){
-                    Orders moves{};moves[0]={in.direction,(in.buttons&fire)|shortFire|pending};pending=shortFire=0;
+                    Orders moves{};moves[0]={in.direction,(in.buttons&fire)|shortFire|pending,in.aim};pending=shortFire=0;
                     for(int i=1;i<seats;i++)if(team[i]){
                         auto& p=peers[i];if(now-p.last<160)moves[i]=p.input;
                         p.input.buttons=p.held;

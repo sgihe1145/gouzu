@@ -359,7 +359,20 @@ static int run_uitest() {
             layout_hits_offscreen();click_action(HA_DODGE,0);
             check("raid: HUD dispatches dodge",g.keyPressed[K_DODGE]);
             r.world.assist=2;layout_hits_offscreen();click_action(HA_SKILL,2);
+            check("raid: ultimate input mapped",g.keyPressed[K_S3]);
+            layout_hits_offscreen();click_action(HA_SKILL,1);
             check("raid: chain input mapped",g.keyPressed[K_S2]);
+            auto savedControls=g.save.controls;
+            std::swap(g.save.controls.pad[1],g.save.controls.pad[3]);
+            r.world.chapter=1;r.world.detailed=true;r.world.hp=r.world.maximum=500;
+            layout_hits_offscreen();
+            int found=0;
+            for(auto& hit:g.hits){
+                int n=hit.action==HA_BASIC?0:hit.action==HA_DODGE?4:hit.action==HA_SKILL?hit.arg+1:-1;
+                if(n>=0&&n<=4&&hit.circle&&hit.x==g.save.controls.pad[n].x&&hit.y==g.save.controls.pad[n].y)found|=1<<n;
+            }
+            check("raid: J U I O dodge follow the saved story layout",found==31);
+            g.save.controls=savedControls;
             game_save_checkpoint();raid::action(raid::Leave);raid::action(raid::Leave);
             check("raid: party kept on return",!r.fight&&r.count()==2);
         }
@@ -1245,6 +1258,14 @@ static int run_uitest() {
         update35::release("{\"tag_name\":\"v3.10\"}",validTag)=="v3.10" && validTag &&
         update35::release("{\"tag_name\":\"v3.5\"}",validTag).empty() && validTag &&
         update35::release("{\"tag_name\":\"v4.0/..\"}",validTag).empty() && !validTag);
+    check("release: only the stable tag for our repository",
+        update35::published(R"({"draft": false, "prerelease":false})") &&
+        !update35::published(R"({"draft":true,"prerelease":false})") &&
+        !update35::published(R"({"draft":false,"prerelease":true})") &&
+        !update35::published(R"({"tag_name":"v3.10"})") &&
+        update35::redirectedTag(L"https://github.com/sgihe1145/gouzu/releases/tag/v3.10")=="v3.10" &&
+        update35::redirectedTag(L"https://other.example/sgihe1145/gouzu/releases/tag/v3.10").empty() &&
+        update35::redirectedTag(L"https://github.com/sgihe1145/gouzu/releases/tag/v4.0/evil").empty());
     check("release: package digest matches standard SHA256",
         update35::checksum("abc")=="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
 #endif

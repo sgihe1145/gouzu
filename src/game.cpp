@@ -1009,7 +1009,7 @@ void trigger_action(HitAction a, int arg) {
     if(raid::active){
         if(a==HA_BASIC)g.keyPressed[K_ATTACK]=true;
         if(a==HA_DODGE)g.keyPressed[K_DODGE]=true;
-        if(a==HA_SKILL)g.keyPressed[arg==3?K_S3:arg==2?K_S2:K_S1]=true;
+        if(a==HA_SKILL&&arg>=0&&arg<3)g.keyPressed[K_S1+arg]=true;
         return;
     }
 #endif
@@ -4708,6 +4708,9 @@ static void resolve_red_qte_fail(Enemy* e) {
     g.stageDamage += dmg; g.totalHitsTaken++; g.comboCount = 0; g.comboT = 0.0f;
     if (g.sharedHp <= 0.01f) {
         g.sharedHp = 0.0f; sync_shared_hp(); g.stageDeaths++;
+#ifdef GOUZU_RAID
+        if(raid::live)return; // only this target falls, allies can revive them
+#endif
         g.state = GS_GAMEOVER; g.pauseIdx = 0; g.titleT = 0; g.rosterOpen = false; g.comboSelecting = false; g.comboAnimating = false;
         audio_sfx(SFX_GAMEOVER);
     }
@@ -4944,7 +4947,11 @@ static void update_combat_timers(float dt){
         h.hitFlash = std::max(0.0f, h.hitFlash - dt);
         if (h.shieldT > 0.0f) { h.shieldT -= dt; if (h.shieldT <= 0.0f) h.shield = 0.0f; }
         h.buffT = std::max(0.0f, h.buffT - dt);
-        float cdRate = (i == H_FZX && i == g.active && g.overclockT > 0.0f) ? 1.65f : 1.0f;
+        float cdRate = (i == H_FZX && (i == g.active
+#ifdef GOUZU_RAID
+            || (raid::live&&raid::live->view->detailed)
+#endif
+            ) && g.overclockT > 0.0f) ? 1.65f : 1.0f;
         for (int j = 0; j < 3; j++) {
             if (h.cd[j] > 0.0f) { h.cd[j] -= dt * cdRate; if (h.cd[j] < 0.0f) h.cd[j] = 0.0f; }
         }

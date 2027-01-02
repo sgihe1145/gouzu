@@ -12,12 +12,21 @@ struct Internet {
     HINTERNET h;
     ~Internet(){if(h)WinHttpCloseHandle(h);}
 };
-static bool fetchFile(const wchar_t* host,const std::wstring& path,std::string& out,size_t limit,DWORD proxy){
+static constexpr auto beijing=L"39.106.220.73";
+static constexpr auto gateway=L"gouzu-gate.gouzu-room-worker.workers.dev";
+static std::string redirectedTag(const std::wstring& location){
+    const std::wstring prefix=L"https://github.com/sgihe1145/gouzu/releases/tag/";
+    if(location.compare(0,prefix.size(),prefix)!=0)return {};
+    auto tag=location.substr(prefix.size());
+    if(tag.size()>15||tag.find_first_not_of(L"v.0123456789")!=std::wstring::npos)return {};
+    return std::string(tag.begin(),tag.end());
+}
+static bool fetchFile(const wchar_t* host,const std::wstring& path,std::string& out,size_t limit,DWORD proxy,bool page=false){
     out.clear();
-    Internet session{WinHttpOpen(L"GouzuWindows/3.9.4",proxy,
+    Internet session{WinHttpOpen(L"GouzuWindows/3.9.5",proxy,
         WINHTTP_NO_PROXY_NAME,WINHTTP_NO_PROXY_BYPASS,0)};
     if(!session.h)return false;
-    WinHttpSetTimeouts(session.h,3000,3500,4500,12000);
+    WinHttpSetTimeouts(session.h,3000,3500,4500,limit<=262144?5000:18000);
     Internet conn{WinHttpConnect(session.h,host,INTERNET_DEFAULT_HTTPS_PORT,0)};
     if(!conn.h)return false;
     Internet req{WinHttpOpenRequest(conn.h,L"GET",path.c_str(),nullptr,WINHTTP_NO_REFERER,
@@ -28,7 +37,18 @@ static bool fetchFile(const wchar_t* host,const std::wstring& path,std::string& 
         !WinHttpReceiveResponse(req.h,nullptr))return false;
     DWORD status=0,len=sizeof(status);
     if(!WinHttpQueryHeaders(req.h,WINHTTP_QUERY_STATUS_CODE|WINHTTP_QUERY_FLAG_NUMBER,
-        WINHTTP_HEADER_NAME_BY_INDEX,&status,&len,WINHTTP_NO_HEADER_INDEX)||status!=200)return false;
+        WINHTTP_HEADER_NAME_BY_INDEX,&status,&len,WINHTTP_NO_HEADER_INDEX))return false;
+    if(page){
+        if(status!=302&&status!=307)return false;
+        wchar_t location[256]={};len=sizeof location;
+        if(!WinHttpQueryHeaders(req.h,WINHTTP_QUERY_LOCATION,WINHTTP_HEADER_NAME_BY_INDEX,
+                                location,&len,WINHTTP_NO_HEADER_INDEX))return false;
+        auto tag=redirectedTag(location);
+        if(tag.empty())return false;
+        out="{\"tag_name\":\""+tag+"\",\"draft\":false,\"prerelease\":false}";
+        return true;
+    }
+    if(status!=200)return false;
     char buf[32768];DWORD n=0;
     while(WinHttpReadData(req.h,buf,sizeof buf,&n)){
         if(!n)return !out.empty();
@@ -36,16 +56,6 @@ static bool fetchFile(const wchar_t* host,const std::wstring& path,std::string& 
         out.append(buf,n);
     }
     return false;
-}
-static bool get(const wchar_t* host,const std::wstring& path,std::string& out,size_t limit){
-    if(fetchFile(host,path,out,limit,WINHTTP_ACCESS_TYPE_DEFAULT_PROXY))return true;
-    bool meta=path==L"/repos/sgihe1145/gouzu/releases/latest";
-    if(meta)appUpdate::status=appUpdate::Mirror;
-    auto mirror=meta?std::wstring(L"/latest"):path.substr(std::wstring(L"/sgihe1145/gouzu").size());
-    for(auto alt:{L"gouzu-gate.gouzu-room-worker.workers.dev"})
-        if(fetchFile(alt,mirror,out,limit,WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY)||
-           fetchFile(alt,mirror,out,limit,WINHTTP_ACCESS_TYPE_DEFAULT_PROXY))return true;
-    return fetchFile(host,path,out,limit,WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY);
 }
 static std::string checksum(const std::string& bytes){
     HCRYPTPROV prov=0;
@@ -83,7 +93,20 @@ static std::string release(const std::string& json,bool& valid){
         numbers[part]=10*numbers[part]+c-'0';
     }
     valid=digits&&part;
-    return valid&&numbers>std::array<int,3>{3,9,4}?tag:"";
+    return valid&&numbers>std::array<int,3>{3,9,5}?tag:"";
+}
+static bool published(const std::string& meta){
+    auto flag=[&](const std::string& key){
+        auto i=meta.find(key);
+        if(i==std::string::npos)return false;
+        i=meta.find(':',i+key.size());
+        if(i==std::string::npos)return false;
+        i=meta.find_first_not_of(" \r\n\t",i+1);
+        if(i==std::string::npos||meta.compare(i,5,"false")!=0)return false;
+        i=meta.find_first_not_of(" \r\n\t",i+5);
+        return i!=std::string::npos&&(meta[i]==','||meta[i]=='}');
+    };
+    return flag("\"draft\"")&&flag("\"prerelease\"");
 }
 struct Download {std::wstring file,version;std::string hash;};
 static std::wstring installPath;
@@ -127,28 +150,58 @@ static gpointer check(gpointer){
         ~Result(){appUpdate::status=value;}
     } result;
     try{
-        std::string meta,sums,exe;
-        if(!get(L"api.github.com",L"/repos/sgihe1145/gouzu/releases/latest",meta,262144))return nullptr;
-        bool valid=false;
-        auto tag=release(meta,valid);
-        if(tag.empty()){
-            if(valid)result.value=appUpdate::Current;
-            return nullptr;
+        struct Source {const wchar_t* host;const wchar_t* path;DWORD proxy;bool page=false;};
+        const Source feeds[]={
+            {L"api.github.com",L"/repos/sgihe1145/gouzu/releases/latest",WINHTTP_ACCESS_TYPE_DEFAULT_PROXY},
+            {beijing,L"/updates/latest",WINHTTP_ACCESS_TYPE_NO_PROXY},
+            {L"github.com",L"/sgihe1145/gouzu/releases/latest",WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,true},
+            {gateway,L"/latest",WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY},
+            {L"api.github.com",L"/repos/sgihe1145/gouzu/releases/latest",WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY}
+        };
+        std::string meta,tag,sums,exe;
+        for(auto& src:feeds){
+            if(&src!=feeds)appUpdate::status=appUpdate::Mirror;
+            if(!fetchFile(src.host,src.path,meta,262144,src.proxy,src.page))continue;
+            result.value=appUpdate::InvalidFeed;
+            bool valid=false;
+            tag=release(meta,valid);
+            if(!valid)continue;
+            if(!published(meta)){tag.clear();continue;}
+            if(tag.empty()){result.value=appUpdate::Current;return nullptr;}
+            break;
         }
-        result.value=appUpdate::DownloadError;appUpdate::status=appUpdate::Downloading;
+        if(tag.empty())return nullptr;
+        result.value=appUpdate::DownloadError;
         std::wstring ver(tag.begin(),tag.end());
-        auto prefix=L"/sgihe1145/gouzu/packages-"+ver+L"/builds/"+ver+L"/gouzu-"+ver+L"-";
-        const auto host=L"raw.githubusercontent.com";
-        if(!get(host,prefix+L"SHA256SUMS.txt",sums,16384))return nullptr;
+        auto suffix=L"/packages-"+ver+L"/builds/"+ver+L"/gouzu-"+ver+L"-";
+        const Source files[]={
+            {L"raw.githubusercontent.com",L"/sgihe1145/gouzu",WINHTTP_ACCESS_TYPE_DEFAULT_PROXY},
+            {beijing,L"/updates",WINHTTP_ACCESS_TYPE_NO_PROXY},
+            {gateway,L"",WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY},
+            {L"raw.githubusercontent.com",L"/sgihe1145/gouzu",WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY}
+        };
         std::string expected,line;
-        std::istringstream list(sums);
-        while(std::getline(list,line)){
-            if(!line.empty()&&line.back()=='\r')line.pop_back();
-            if(line.size()>66&&line.substr(64)=="  gouzu-"+tag+"-setup.exe")expected=line.substr(0,64);
+        bool verified=false;
+        for(auto& src:files){
+            appUpdate::status=appUpdate::Downloading;
+            auto prefix=src.path+suffix;
+            if(expected.empty()){
+                if(!fetchFile(src.host,prefix+L"SHA256SUMS.txt",sums,16384,src.proxy))continue;
+                std::istringstream list(sums);
+                while(std::getline(list,line)){
+                    if(!line.empty()&&line.back()=='\r')line.pop_back();
+                    if(line.size()>66&&line.substr(64)=="  gouzu-"+tag+"-setup.exe"&&
+                       line.substr(0,64).find_first_not_of("0123456789abcdef")==std::string::npos)
+                        expected=line.substr(0,64);
+                }
+                if(expected.empty()){result.value=appUpdate::VerifyError;continue;}
+            }
+            if(!fetchFile(src.host,prefix+L"setup.exe",exe,100*1024*1024,src.proxy))continue;
+            appUpdate::status=appUpdate::Verifying;
+            if(checksum(exe)==expected){verified=true;break;}
+            result.value=appUpdate::VerifyError;
         }
-        if(expected.empty()||!get(host,prefix+L"setup.exe",exe,100*1024*1024))return nullptr;
-        appUpdate::status=appUpdate::Verifying;
-        if(checksum(exe)!=expected){result.value=appUpdate::VerifyError;return nullptr;}
+        if(!verified)return nullptr;
         result.value=appUpdate::StorageError;
         wchar_t dir[MAX_PATH]={},tmp[MAX_PATH]={};
         DWORD len=GetTempPathW(MAX_PATH,dir);

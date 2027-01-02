@@ -167,6 +167,10 @@ inline bool numberKey(int k,bool down){
 }
 inline void update(float dt){
     g.time+=dt;
+    if(fighting()&&g.keyPressed[K_TOGGLE_BTN]){
+        g.save.screenButtons=!g.save.screenButtons;
+        write_save(g.save);
+    }
     if(g.keyPressed[K_CANCEL]){action(Leave);return;}
     if(!fighting()){
         std::vector<int> opts;
@@ -220,6 +224,12 @@ inline void update(float dt){
     if(g.keyPressed[K_S1])b|=skill;
     if(g.keyPressed[K_S3])b|=ultimate;
     if(g.keyPressed[K_S2])b|=chain;
+    Vec aim{d.rx,d.ry};
+    if((d.mouseAim||d.mouseAttack)&&room->fight&&room->world.chapter){
+        Vec p=arenaPoint(room->display(room->local,nowMs()));
+        aim={g.mouseX-(160+2*(p.x-partyCamera)),g.mouseY-2*(p.y-14)};
+        aim=aim.len()<12?Vec{}:aim.unit();
+    }
     d.mouseAim=false;
     auto& w=room->world;
     const int local=room->local;
@@ -227,7 +237,7 @@ inline void update(float dt){
     int before=w.victory;
     float fx=w.linkFx,warning=w.warning;
     unsigned response=room->confirmed;
-    try{room->poll(nowMs(),{v.unit(),b});}
+    try{room->poll(nowMs(),{v.unit(),b,aim});}
     catch(const std::exception&){match.end();room.reset();syncPage();say("连接已中断，请重新建房");return;}
     syncPage();
     if(!room->host&&room->confirmed==room->revision&&response!=room->confirmed&&
@@ -237,6 +247,7 @@ inline void update(float dt){
     if(!before&&w.victory)audio_sfx(w.victory==1?SFX_CLEAR:SFX_GAMEOVER);
     else if(fx<=0&&w.linkFx>0)audio_sfx(SFX_BOOM);
     else if(warning<=0&&w.warning>0)audio_sfx(SFX_BLIP);
+    else if(after.perfect>player.perfect)audio_sfx(SFX_SWITCH);
     else if(after.hp<player.hp)audio_sfx(SFX_HURT);
     else if(after.finisher>player.finisher)audio_sfx(SFX_BOOM);
     else if(after.power>player.power)audio_sfx(SFX_SKILL);

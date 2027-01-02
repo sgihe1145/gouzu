@@ -9,7 +9,7 @@ inline void winChannel(Channel s,const std::string& origin,DWORD mode){
     URL_COMPONENTS parts{};parts.dwStructSize=sizeof(parts);parts.dwHostNameLength=DWORD(-1);
     if(!WinHttpCrackUrl(url.c_str(),0,0,&parts)||parts.nScheme!=INTERNET_SCHEME_HTTPS)return;
     std::wstring host(parts.lpszHostName,parts.dwHostNameLength);
-    Handle session{WinHttpOpen(L"GouzuRaid/3.9.4",mode,nullptr,nullptr,0)};
+    Handle session{WinHttpOpen(L"GouzuRaid/3.9.5",mode,nullptr,nullptr,0)};
     if(!session.p)return fail();
     WinHttpSetTimeouts(session.p,3500,3500,4000,5000);
     Handle conn{WinHttpConnect(session.p,host.c_str(),parts.nPort,0)};

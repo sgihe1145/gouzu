@@ -8,6 +8,12 @@ public class ReleaseTest {
            Release.newer("v3.6-rc","3.5") || Release.newer("v4.0/evil","3.5") ||
            !Release.newer("v3.10","3.5") || !Release.newer("v3.5.1","3.5"))
             throw new AssertionError("version ordering");
+        String repo="https://github.com/sgihe1145/gouzu/releases/tag/";
+        if(!"v3.10.2".equals(Release.redirectedTag(repo+"v3.10.2"))||
+            Release.redirectedTag(null)!=null||Release.redirectedTag(repo+"v4.0-rc")!=null||
+            Release.redirectedTag(repo+"v3.9/evil")!=null||
+            Release.redirectedTag(repo.replace("github.com","github.com.example.org")+"v4.0")!=null)
+            throw new AssertionError("stable release redirect");
         String name=Paths.get(arg[1]).getFileName().toString();
         String sums=new String(Files.readAllBytes(Paths.get(arg[0])),"UTF-8");
         byte[] body=Files.readAllBytes(Paths.get(arg[1]));

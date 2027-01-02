@@ -78,7 +78,7 @@ int main(int argc,char** argv){
         Room& host=*group[0].room;
         group[0].m.start(host);
         until([&]{return host.fight&&host.world.frame>=180;},12000,"fight did not start");
-        if(storyStep)check(host.classic&&host.world.chapter>0,"campaign was bypassed");
+        if(storyStep)check(host.classic&&host.world.detailed&&host.world.chapter>0,"campaign was bypassed");
         std::cout<<"PASS five seats, locked battle"<<std::endl;
         if(preferDirect){
             until([&]{

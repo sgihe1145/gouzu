@@ -5184,6 +5184,9 @@ static void drawCombatCues(cairo_t* cr) {
 }
 
 #include "pixel_encounter.h"
+#ifdef GOUZU_RAID
+#include "../raid/presentation.h"
+#endif
 static void renderWorldPixels(cairo_t* cr) {
     pixel::landscape(cr);
     drawArenaPropsAndPickups(cr, (float)g.time);
@@ -5209,6 +5212,13 @@ static void renderWorldPixels(cairo_t* cr) {
 #ifdef GOUZU_P2P
     actors.push_back({coop::ally.y,-2});
 #endif
+#ifdef GOUZU_RAID
+    if(raid::view){
+        for(int i=0;i<raid::seats;i++)if(raid::view->w.team[i])
+            actors.push_back({raid::view->pos[i].y,-10-i});
+        inVortex=false;
+    }else
+#endif
     if(!inVortex)actors.push_back({g.playerY,-1});
     for (int i = 0; i < (int)g.enemies.size(); i++) {
         Enemy& e = g.enemies[i];
@@ -5224,10 +5234,16 @@ static void renderWorldPixels(cairo_t* cr) {
             continue;
         }
 #endif
+#ifdef GOUZU_RAID
+        if(ac.idx<=-10){raid::view->actor(cr,-10-ac.idx);continue;}
+#endif
         if (ac.idx < 0) { if (g.comboHandoffT <= 0.0f && g.relayLanding<=0) drawPlayerPixel(cr); }
         else { Enemy& e = g.enemies[ac.idx]; drawEnemyEntity(cr, e, e.x - g.camX, e.y, (float)g.time); }
     }
     drawLiuGuardBody(cr, g.camX, (float)g.time);
+#ifdef GOUZU_RAID
+    if(!raid::view)
+#endif
     drawRedQteWorld(cr, g.camX, (float)g.time);
     drawZonesAir(cr, g.camX, (float)g.time);
     for (auto& p : g.projs) if(p.fromPlayer)drawProjectilePixel(cr, p, g.camX, (float)g.time);
@@ -6833,15 +6849,11 @@ static void draw_hero_info_block(cairo_t* cr, float x, float y, float w, int her
     }
 }
 // ============================ 战斗 HUD / 虚拟按键 ============================
+static cairo_surface_t* g_sceneSurf = nullptr;
+static void drawRedQteOverlay(cairo_t*,double);
+static void drawSlowmoOverlay(cairo_t*,double,bool party=false);
 #include "pixel_hud.h"
-#include "pixel_controls.h"
-#ifdef GOUZU_RAID
-#include "../raid/ui.h"
-#endif
-#ifdef GOUZU_P2P
-#include "../p2p/hud.h"
-#endif
-static void draw_play_hud(cairo_t* cr,double time){
+static void draw_aim_arrow(cairo_t* cr){
     float dx,dy;
     if(!g.rosterOpen&&!g.route.walkIn&&device_aim(dx,dy)){
         cairo_save(cr);
@@ -6853,6 +6865,16 @@ static void draw_play_hud(cairo_t* cr,double time){
         }
         cairo_restore(cr);
     }
+}
+#include "pixel_controls.h"
+#ifdef GOUZU_RAID
+#include "../raid/ui.h"
+#endif
+#ifdef GOUZU_P2P
+#include "../p2p/hud.h"
+#endif
+static void draw_play_hud(cairo_t* cr,double time){
+    draw_aim_arrow(cr);
     pixelStatus(cr,time);
     // 互动按钮（清场后的控制台 / 撤离点，支持触屏与 F 键）
     if (g.interactPrompt && g.interactPromptKind>0) {
@@ -6910,7 +6932,7 @@ static void drawRedQteOverlay(cairo_t* cr, double time) {
         cairo_set_source(cr, bp); cairo_rectangle(cr, 0, DESIGN_H - 120, DESIGN_W, 120); cairo_fill(cr); cairo_pattern_destroy(bp);
     }
 }
-static void drawSlowmoOverlay(cairo_t* cr, double time) {
+static void drawSlowmoOverlay(cairo_t* cr, double time,bool party) {
     if (g.slowmoT <= 0.0f) return;
     float rem = clampf(g.slowmoT, 0.0f, PERFECT_DODGE_SLOWMO);
     float elapsed = PERFECT_DODGE_SLOWMO - rem;
@@ -6945,7 +6967,7 @@ static void drawSlowmoOverlay(cairo_t* cr, double time) {
         line(cr, px + sxk * bw, py + syk * bh, px + sxk * bw, py + syk * (bh - 24.0f), 0xFFFFFF, 3.0f, 0.85f * a);
         line(cr, px + sxk * (bw + 8.0f), py + syk * bh, px + sxk * (bw + 8.0f), py + syk * (bh - 36.0f), 0x9FE8FF, 1.6f, 0.6f * a);
     }
-    draw_text(cr, u8"完美闪避 · 0.5 秒慢放", DESIGN_W * 0.5f, 108.0f, 13.0f, 0xE8FBFF, a, 700, 1, -1, -1, true, 0.8f);
+    draw_text(cr, party?u8"完美闪避":u8"完美闪避 · 0.5 秒慢放", DESIGN_W * 0.5f, party?154.f:108.f, party?19.f:13.f, 0xE8FBFF, a, 700, 1, -1, -1, true, 0.8f);
 }
 
 // ============================ 技能切入 / 专属连携演出 / 选择界面 / 开场教学 ============================
@@ -7541,7 +7563,7 @@ static void draw_credits_screen(cairo_t* cr, double time) {
 
 // ============================ 标题画面 ============================
 static cairo_surface_t* g_titleSurf = nullptr;
-static cairo_surface_t* g_sceneSurf = nullptr;
+
 
 #include "pixel_manor.h"
 void render_title_scene(cairo_t* cr) {
@@ -7577,8 +7599,8 @@ void render_title_scene(cairo_t* cr) {
     if(appUpdate::manual){
         const int stage=appUpdate::status.load();
         rect(cr,879,644,359,50,0x0a1626,.94f);
-        rect(cr,879,644,359,2,stage>=appUpdate::LookupError&&stage<=appUpdate::StorageError?0xff9876:pixel::cyan);
-        draw_text(cr,"v3.9.4",896,655,18,pixel::gold,1,700);
+        rect(cr,879,644,359,2,((stage>=appUpdate::LookupError&&stage<=appUpdate::StorageError)||stage==appUpdate::InvalidFeed)?0xff9876:pixel::cyan);
+        draw_text(cr,"v3.9.5",896,655,18,pixel::gold,1,700);
         draw_text(cr,appUpdate::label(stage),982,655,18,pixel::paper,1,600);
         if(!appUpdate::busy(stage))push_hit(879,644,359,50,HA_UPDATE,0);
     }
@@ -8526,6 +8548,23 @@ bool dump_shots(const char* dir) {
     m[2].buttons=raid::chain;r.world.step(m);
     for(int i=0;i<8;i++)r.world.step({});
     shot("62_chain.png");
+    r.world.begin(r.team);r.world.detailed=true;g.save.screenButtons=true;
+    for(int i=0;i<100;i++)raid::storyStep(r.session,r.world,{});
+    shot("63_room_campaign.png");
+    m={};m[0]={{-.45f,-1},raid::roll};m[1].buttons=raid::skill;
+    raid::storyStep(r.session,r.world,m);
+    for(int i=0;i<7;i++)raid::storyStep(r.session,r.world,{});
+    shot("64_room_dodge.png");
+    for(int i=0;i<320&&r.world.redTarget<0;i++)raid::storyStep(r.session,r.world,{});
+    shot("65_room_red.png");
+    m={};m[0]={{1,-.3f},raid::roll};
+    raid::storyStep(r.session,r.world,m);
+    for(int i=0;i<8;i++)raid::storyStep(r.session,r.world,{});
+    shot("66_room_counter.png");
+    m={};m[0].buttons=m[2].buttons=raid::chain;
+    raid::storyStep(r.session,r.world,m);
+    for(int i=0;i<11;i++)raid::storyStep(r.session,r.world,{});
+    shot("67_room_chain.png");
     raid::close();
 #endif
     printf("[shots] %d screenshots written to %s\n", count, d.c_str());

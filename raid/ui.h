@@ -237,89 +237,83 @@ inline void drawParty(cairo_t* c,const Room& room){
         pixel::kite(c,s.p.x,s.p.y,3,paper,1);
     }
 }
+inline void campaignBattle(cairo_t* c,Room& r){
+    PartyFrame frame(r);
+    const World& w=r.world;
+    if(!g_sceneSurf)g_sceneSurf=cairo_image_surface_create(CAIRO_FORMAT_RGB24,640,360);
+    auto* layer=cairo_create(g_sceneSurf);
+    cairo_set_antialias(layer,CAIRO_ANTIALIAS_NONE);
+    rect(layer,0,0,640,360,black);
+    cairo_translate(layer,80,0);
+    view=&frame;
+    renderWorldPixels(layer);
+    view=nullptr;
+    cairo_destroy(layer);
+    pixel::grade(g_sceneSurf);
+    float kick=std::min(1.f,g.story.impactT*9);
+    pixel::blit(c,g_sceneSurf,roundf(3*kick*sinf(w.frame*2.2f)),roundf(2*kick*cosf(w.frame*2.8f)),1280,720);
+    if(g.slowmoT>0)drawSlowmoOverlay(c,g.time,true);
+    for(int i=0;i<seats;i++)if(w.team[i]){
+        float x=160+2*(frame.pos[i].x-g.camX),y=2*frame.pos[i].y;
+        auto& f=w.player[i];
+        auto tint=w.redTarget==i?danger:colors[i];
+        if(i==r.local)pixel::kite(c,x,y-101,7,gold);
+        draw_text_stroked(c,to_string(i+1)+"P",x,y-91,15,tint,black,3,1,800,1);
+        bar(c,x-25,y+8,50,4,w.alive(i)?f.hp/100:f.revive/1.5f,tint);
+        if(i==w.starter&&w.assist>0)pixel::kite(c,x-23,y-80,6,cyan);
+    }
+    if(w.alive(r.local))draw_aim_arrow(c);
+    pixelStatus(c,g.time,true);
+    if(g.redQteActive)drawRedQteOverlay(c,g.time);
+    draw_controls(c,g.time,true,w.assist>0&&w.starter!=r.local&&w.player[r.local].chainCd<=0);
+}
 inline void showBattle(cairo_t* c,Room& r){
     auto& w=r.world;auto& mine=w.player[r.local];
-    rect(c,0,0,1280,720,black,.42f);
-    cairo_save(c);cairo_scale(c,2,2);
-    rect(c,57,67,526,231,black,.46f);
-    for(int y:{67,297})line(c,57,y,583,y,gold,1,.65f);
-    for(int x:{57,583})line(c,x,67,x,297,gold,1,.65f);
-    for(int i=0;i<=10;i++)for(int j=0;j<=5;j++)pixel::kite(c,60+i*52,67+46*j,1.6,gold,.44f);
-    drawParty(c,r);cairo_restore(c);
-    pixel::shade(c,0,0,1280,134,1,.3f);
-    static constexpr const char* phaseNames[]={"王权","烛龙","完全版审判","王座崩塌"};
-    label(c,w.chapter?"任禹翰 · "+std::string(phaseNames[w.chapter-1]):"任禹翰   /   "+to_string(w.phase())+" 阶",122,18,w.chapter?19:22,gold);
-    bar(c,238,22,711,14,w.white/w.maximum,paper);
-    rect(c,238,22,711*w.hp/w.maximum,14,0xe04e59);
-    for(int j=1;j<10;j++)rect(c,238+j*71,22,2,14,black,.8f);
-    label(c,to_string(int(std::ceil(100*w.hp/w.maximum)))+"%",1001,14,19);
-    bar(c,238,42,711,4,w.weak>0?w.weak/3.3f:w.poise,w.weak>0?cyan:gold);
-    label(c,to_string(int(w.seconds()))+" 秒",1099,14,19,gold);
-    button(c,Leave,1157,7,109,r.host?"回房":"离开");
+    if(w.chapter)campaignBattle(c,r);
+    else{
+        rect(c,0,0,1280,720,black,.4f);
+        cairo_save(c);cairo_scale(c,2,2);drawParty(c,r);cairo_restore(c);
+        PartyFrame frame(r);
+        auto& h=g.heroes[g.active];h.cd[2]=100-mine.charge;h.cdMax[2]=100;
+        pixelStatus(c,g.time,true);
+        draw_controls(c,g.time,true,w.assist>0&&w.starter!=r.local);
+    }
+    button(c,Leave,1157,16,109,r.host?"回房":"离开");
+    label(c,to_string(int(w.seconds()))+" 秒",1022,17,18,gold);
     if(r.stream){
-        int direct=0;
-        for(auto& p:r.peers)direct+=p.fast.live(nowMs());
-        std::string path=r.host?"UDP "+to_string(direct)+"/"+to_string(w.size-1):
-            (direct?"UDP  ":"中继  ")+to_string(r.peers[0].rtt)+" ms";
-        label(c,path,1103,67,15,cyan);
+        int latency=0;
+        for(int i=0;i<seats;i++)if(w.team[i]&&i!=0&&r.host)latency=std::max(latency,r.peers[i].rtt);
+        if(!r.host)latency=r.peers[0].rtt;
+        label(c,(r.host?"最高 ":"延迟 ")+to_string(latency)+" ms",1022,45,16,cyan);
+    }
+    int n=0;
+    for(int i=0;i<seats;i++)if(w.team[i]&&i!=r.local){
+        float x=255+122*n++;
+        pixel::slash(c,x,652,118,53,8,black,.85f);
+        label(c,to_string(i+1)+"P "+HEROES[w.hero(i)].name,x+58,656,16,colors[i]);
+        bar(c,x+14,683,90,5,w.alive(i)?w.player[i].hp/100:w.player[i].revive/1.5f,colors[i]);
+        bar(c,x+14,693,90,2,1-w.player[i].chainCd/15.f,cyan);
     }
     std::string hint;
-    if(w.assist>0){
-        hint=w.starter<0?"破防  /  两人先后按连携":
-            w.starter==r.local?"已发起连携  /  等待队友":to_string(w.starter+1)+"P 发起连携  /  立即接招";
-        bar(c,502,97,276,5,w.assist/(w.starter<0?3.3f:1.6f),cyan);
-    }else if(w.linkFx>0)hint="合击  /  逆鳞碎裂";
-    else if(w.weak>0)hint="破防  /  全力进攻";
+    if(w.redTarget==r.local)hint="红光裁决   ·   "+action_prompt(K_DODGE)+" 闪避";
+    else if(w.assist>0&&w.starter>=0)
+        hint=w.starter==r.local?"等待队友接招":to_string(w.starter+1)+"P 起手   ·   "+action_prompt(K_S2)+" 接招";
+    else if(w.linkFx>0&&w.starter>=0&&w.partner>=0&&w.team[w.starter]&&w.team[w.partner])
+        hint=HEROES[w.hero(w.starter)].name+"  ×  "+HEROES[w.hero(w.partner)].name;
+    else if(w.assist>0)hint="破防   ·   "+action_prompt(K_S2)+" 连携破招";
+    else if(w.sun>0)hint="烛龙白焰   ·   躲进左侧蓝色掩体";
+    else if(w.chapter==4&&w.guard)hint="逆鳞   ·   村正连斩后开大，或破防时双人连携";
+    else if(w.chapter==3&&w.guard)hint="审判   ·   时间零期间贴身连斩";
     else if(w.countAlive()<w.size)hint="靠近倒地队友 1.5 秒救援";
-    else if(w.sun>0)hint="烛龙白焰  /  一人进入左侧蓝色掩体";
-    else if(w.chapter==4&&w.guard)hint="逆鳞  /  村正连斩后开大，或两人接力破防";
-    else if(w.chapter==3&&w.guard&&w.slow>0)hint="时间零  /  趁时间恢复前近身连斩";
-    else if(w.chapter&&w.warning>0&&w.action>=0){
+    else if(w.chapter&&w.warning>0&&w.action>=0&&w.action<=8){
         static constexpr const char* moves[]={"王权 · 重压","扇形刃雨","王权 · 震地","烛龙吐息","白焰坠落","焰潮","完全版 · 审判","昆古尼尔","王座崩塌"};
         hint=moves[w.action];
     }
-    else if(!w.chapter&&w.warning>0){
-        const char* moves[]={"王权 · 重压","扇形刃雨","烛龙 · 贯穿","白焰 · 火雨","逆鳞 · 横斩"};
-        hint=moves[w.pattern];
+    if(!hint.empty()){
+        pixel::slash(c,410,92,476,38,10,black,.8f);
+        label(c,hint,648,98,18,w.redTarget==r.local?danger:w.warning>0?gold:cyan);
     }
-    if(!hint.empty())label(c,hint,640,57,22,w.warning>0?gold:cyan);
-    if(mine.finisher>0||mine.power>0||mine.perfect>0){
-        int id=w.hero(r.local);
-        label(c,mine.finisher>0?HEROES[id].skills[2].name:mine.perfect>0?"完美闪避":HEROES[id].skills[0].name,213,66,20,HEROES[id].color);
-    }
-    pixel::shade(c,0,590,1280,130,.12f,.98f);
-    float x=g.joyHeld?g.joyOriginX:113,y=g.joyHeld?g.joyOriginY:626;
-    if(g.input.last==Device::Touch||g.joyHeld){
-        circ(c,x,y,64,black,.54f);circ_o(c,x,y,63,paper,2,.75f);
-        circ(c,x+g.joyX*48,y+g.joyY*48,20,cyan,.6f);
-    }
-    int j=0;
-    for(int i=0;i<seats;i++)if(w.team[i]){
-        float px=204+117*j++;
-        label(c,to_string(i+1)+"P "+HEROES[w.hero(i)].name,px+55,611,17,colors[i]);
-        bar(c,px+4,643,103,5,w.player[i].hp/100,colors[i]);
-        if(i==r.local)bar(c,px+4,655,103,4,mine.energy/90,cyan);
-    }
-    label(c,"你  /  "+to_string(r.local+1)+"P    "+roles[w.team[r.local]-1]+"    体力 "+to_string(int(mine.energy))+" / 90",484,673,18,cyan);
-    auto key=[&](int x,int k,HitAction a,int arg,const std::string& s,bool ready){
-        uint32_t rgb=ready?gold:0xb3bfd6;
-        circ(c,x,649,49,black,.87f);circ_o(c,x,649,48,rgb,2);
-        label(c,s,x,626,19,rgb);
-        label(c,action_prompt(k),x,654,14,paper);
-        draw_ui_hit_circle(x,649,51,a,arg);
-    };
-    if(w.assist>0){
-        bool ready=w.starter!=r.local;
-        circ(c,1193,516,49,black,.9f);
-        circ_o(c,1193,516,48,cyan,3);
-        label(c,ready?"连携":"待接",1193,490,21,cyan);
-        label(c,action_prompt(K_S2),1193,521,15,paper);
-        if(ready)draw_ui_hit_circle(1193,516,52,HA_SKILL,2);
-    }
-    key(851,K_DODGE,HA_DODGE,0,"闪避",mine.energy>=30);
-    key(965,K_S1,HA_SKILL,1,mine.cd>0?to_string(int(ceilf(mine.cd)))+" 秒":"战技",mine.cd<=0);
-    key(1079,K_S3,HA_SKILL,3,w.chapter?(mine.ultCd>0?to_string(int(ceilf(mine.ultCd)))+" 秒":"绝技"):(mine.charge>=100?"绝技":to_string(int(mine.charge))+"%"),w.chapter?mine.ultCd<=0:mine.charge>=100);
-    key(1193,K_ATTACK,HA_BASIC,0,"攻击",true);
+    bar(c,506,84,288,3,w.assist>0?w.assist/(w.starter<0?3.3f:1.6f):w.poise,w.assist>0?cyan:gold);
     if(w.victory||r.paused){
         ui_panel(c,331,261,618,181,.96f,gold,6);
         std::string result=w.victory==1?"王座崩裂":w.seconds()>=600?"白焰吞城":"全队倒下";

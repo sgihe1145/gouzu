@@ -58,7 +58,7 @@ static void button(cairo_t* c,int glyph,float x,float y,float r,float cd,float m
     draw_ui_hit_circle(x,y,r+6,action,slot);
 }
 }
-static void draw_controls(cairo_t* c,double time){
+static void draw_controls(cairo_t* c,double time,bool party=false,bool linkReady=false){
     if(!g.save.screenButtons||g.rosterOpen||g.comboSelecting||g.comboAnimating)return;
     float x=g.joyHeld?g.joyOriginX:137,y=g.joyHeld?g.joyOriginY:589;
     float a=g.joyHeld?.9f:.51f;
@@ -79,13 +79,13 @@ static void draw_controls(cairo_t* c,double time){
     pixel::button(c,0,pad[0].x,pad[0].y,57,0,1,pixel::gold,action_prompt(K_ATTACK).c_str(),HA_BASIC,0,0);
 
     for(int j=0;j<3;++j){
-        bool recast=j==0&&((g.active==H_CSJ&&g.story.recastT>0)||
+        bool recast=(j==1&&linkReady)||j==0&&((g.active==H_CSJ&&g.story.recastT>0)||
             (g.active==H_LJZ&&g.story.bladeT>0&&!g.story.bladeReturning));
         if(recast)glow_radial(c,pad[j+1].x,pad[j+1].y,62,0x1affac,.72f+.18f*sinf(time*25));
         pixel::button(c,j+3,pad[j+1].x,pad[j+1].y,39,recast?0:h.cd[j],h.cdMax[j],recast?pixel::gold:co,action_prompt(K_S1+j).c_str(),HA_SKILL,j,j+1);
     }
     pixel::button(c,1,pad[4].x,pad[4].y,41,0,1,g.redQteActive?0xff8861:g.stamina>=DODGE_COST?pixel::cyan:0x677589,g.stamina>=DODGE_COST?(g.input.last==Device::Pad||g.input.last==Device::Mouse?action_prompt(K_DODGE).c_str():u8"闪避"):u8"力竭",HA_DODGE,0,4);
-    if(can_summon_liu())pixel::button(c,6,pad[5].x,pad[5].y,35,g.liuSummonCd,24,pixel::gold,action_prompt(K_SUMMON).c_str(),HA_SUMMON_LIU,0,6);
+    if(!party&&can_summon_liu())pixel::button(c,6,pad[5].x,pad[5].y,35,g.liuSummonCd,24,pixel::gold,action_prompt(K_SUMMON).c_str(),HA_SUMMON_LIU,0,6);
 }
 static void draw_roster_popup(cairo_t* c,double time){
     if(!g.rosterOpen)return;
@@ -117,7 +117,7 @@ static void draw_roster_popup(cairo_t* c,double time){
         push_hit(x,y,344,145,HA_ROSTER_PICK,i);
     }
 }
-static void pixelStatus(cairo_t* c,float t){
+static void pixelStatus(cairo_t* c,float t,bool party=false){
     using namespace pixel;
     int shown=(g.comboHandoffT>g.comboHandoffDur*.55f&&g.comboHandoffFrom>=0)?g.comboHandoffFrom:g.active;
     const auto& hero=HEROES[shown];
@@ -146,6 +146,7 @@ static void pixelStatus(cairo_t* c,float t){
         ui_bar(c,111,102,141,4,g.story.catchT/1.75f,cyan,gold);
         draw_text(c,u8"接刀追斩",260,94,14,cyan,1,700);
     }
+    if(!party){
     push_hit(16,10,346,88,HA_ROSTER_OPEN);
     for(int j=0;j<2;j++){
         float x=j==0?1107:1190;
@@ -178,6 +179,7 @@ static void pixelStatus(cairo_t* c,float t){
         }
         push_hit(nx-6,ny-8,167,72,HA_NEXT_HERO);
     }
+    }
     const Enemy* boss=nullptr;
     for(const auto& e:g.enemies)if(e.boss&&e.alive){boss=&e;break;}
     if(!boss)for(const auto& e:g.enemies)if(e.boss&&e.lossHp>0){boss=&e;break;}
@@ -203,6 +205,7 @@ static void pixelStatus(cairo_t* c,float t){
             rect(c,lock-2,50,4,20,black);rect(c,lock-1,51,2,18,gold);
             kite(c,lock,52,5,gold);
             }
+            if(!party){
             auto cue=boss_cue(e);
             int key=cue.input=='J'?K_ATTACK:cue.input=='U'?K_S1:cue.input=='O'?K_S3:K_SUMMON;
             bool stuck=mandatory&&e.hp<=boss_floor(e)+.1f;
@@ -224,6 +227,7 @@ static void pixelStatus(cairo_t* c,float t){
             }else{
                 for(int j=0;j<3;j++)kite(c,510+j*9,98,2,sinf(t*10-j)>0?gold:color);
             }
+        }
         }
         int phase=e.phaseId;
         int count=phase>=BOSS_REN_1&&phase<=BOSS_REN_4?4:phase==BOSS_ZHANG_1||phase==BOSS_ZHANG_2||phase==BOSS_LINLI_1||phase==BOSS_LINLI_2?2:1;
@@ -263,7 +267,7 @@ static void pixelStatus(cairo_t* c,float t){
         };
         float a=clampf(g.story.ultimateT*4,0,1);
         float x=640-30*clampf((g.story.ultimateT-1.45f)*5,0,1);
-        float y=g.playerY>248?119:582;
+        float y=party?(g.playerY>248?153:553):(g.playerY>248?119:582);
         slash(c,x-228,y,456,80,14,black,.91f*a);
         uint32_t tint=lighter(HEROES[id].color,.37f);
         line(c,x-207,y,x+221,y,tint,2,a);

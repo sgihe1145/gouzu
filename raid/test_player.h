@@ -8,6 +8,7 @@ static Input bot(const World& w,int i){
     Vec goal=w.boss+polar(2*pi*i/seats)*63;
     in.buttons=fire|ultimate;
     if(w.assist>0)in.buttons|=chain;
+    if(w.redTarget==i&&w.redTime<.55f)in.buttons|=roll;
     if(p.cd<=0&&(w.weak>0||w.warning<=0))in.buttons|=skill;
     if(w.warning>0){
         if(w.threatened(p.p)&&w.warning<.18f)in.buttons|=roll;

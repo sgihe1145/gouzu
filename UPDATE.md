@@ -2,7 +2,14 @@
 
 v3.4 没有更新器，需要手动覆盖安装新版。Android 保持 com.gouzu.chenxi.story，使用同一私钥，严格递增 versionCode，保留 files/save.cfg。换手机、卸载或清除应用数据后，此方式无法找回存档。Windows 在原目录覆盖安装，保留 gouzu_save.cfg。打包时禁止将测试用的存档装入运行库模板。
 
-## 客户端
+## v3.9.5 客户端
+
+- 双端先请求 GitHub 最新正式 Release。检查失败后，依次尝试北京固定 HTTPS 的 /updates/latest、GitHub 发布页的正式标签地址和原 Cloudflare 入口。Windows 还会重试系统自动代理。GitHub 页面只解析本仓库的 302 或 307 Location 标签，不跟随跳转下载。收到无效版本信息时继续换源。
+- 获取清单和安装包时依次使用 GitHub Raw、北京 /updates 和 Cloudflare。第一次取得合法校验值后，后续来源的文件也必须匹配。Windows 仍需信任更新源，SHA-256 不等同于作者签名。安卓仍检查包名、版本、版本码与签名。
+- 标题右下分别提示连接、版本信息、下载、校验、存储异常。原有下载后确认安装的流程保持不变。正式版比本机测试版低时不会降级。
+- 北京入口需要服主单独执行[更新服务安装脚本](rooms/relay/ubuntu/updates.sh)。已有中继只提供房间和健康检查，未安装时客户端将继续尝试其他来源。旧客户端需要先手动覆盖一次，不能自动获得本轮未上架的安装包。
+
+## 早期客户端
 
 1. Windows 与 Android 正常启动后，后台读取 https://api.github.com/repos/sgihe1145/gouzu/releases/latest ，使用最新正式版的 tag_name。接受 v主版本.次版本 或 v主版本.次版本.修订号，按整数比较。
 2. 对 vX.Y，从 https://raw.githubusercontent.com/sgihe1145/gouzu/packages-vX.Y/builds/vX.Y/ 读取 gouzu-vX.Y-SHA256SUMS.txt 和对应的 gouzu-vX.Y-arm64.apk 或 gouzu-vX.Y-setup.exe，大小上限 100 MiB。连接失败时可改走固定的 Cloudflare 更新入口。所有下载均要求 HTTPS，拒绝重定向。校验文件与安装包可能经同一入口获取，校验和不能代替独立的发布者签名。

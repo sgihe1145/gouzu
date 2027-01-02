@@ -1,5 +1,9 @@
 # 狗族：三部曲 · 2D 动作游戏
 
+## v3.9.5 · 联机战斗与更新测试
+
+请全员手动覆盖安装同一版，安卓不要卸载，Windows 选择原目录。联机沿用剧情保存的键位、角色动作、招式演出和战场。红光点名后由本人闪避反击，连携由两人先后按 I。见[多人玩法](raid/README.md)、[更新入口](UPDATE.md)和[回归与待办](tests/network/v3.9.5.txt)。测试包未在 GitHub 发布。
+
 ## v3.9.4 · 北京中继测试版
 
 全队使用同一版。默认仅中继，北京优先，Cloudflare 备用。请在「联机讨伐 → 网络自测」和房间标题核对线路。参见[组队说明](raid/README.md)、[Ubuntu 部署](rooms/relay/ubuntu/README.md)与[实测范围](tests/network/v3.9.4.txt)。尚未发布到 GitHub。

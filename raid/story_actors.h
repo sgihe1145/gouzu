@@ -23,7 +23,7 @@ struct Actor {
 struct StorySession {
     Game game;
     Actor actors[seats];
-    int current=-1;
+    int current=-1,redSeat=-1,lastRed=-1;
     World* view=nullptr;
     void select(int i){
         if(i==current)return;

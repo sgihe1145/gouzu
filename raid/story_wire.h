@@ -4,11 +4,27 @@
 struct StorySession;
 using StoryPtr=std::shared_ptr<StorySession>;
 inline void (*storyStep)(StoryPtr&,World&,const Orders&)=nullptr;
+constexpr unsigned detailProtocol=1u<<28;
 constexpr unsigned storyProtocol=1u<<30;
 inline Vec screenPoint(float x,float y){return {x-280,182+(y-206)*.78f};}
 inline void packStory(Writer& w,const World& a){
-    w.byte(a.chapter);w.byte(a.action+1);w.timer(a.sun);w.byte(a.guard);
+    w.byte(a.chapter);w.byte(a.action+1);w.timer(a.sun);w.byte(unsigned(a.guard)|(a.detailed?2:0));
     for(int i=0;i<seats;i++)if(a.team[i])w.timer(a.player[i].ultCd);
+    if(a.detailed){
+        w.byte(a.redTarget+1);w.timer(a.redTime);w.timer(a.overclock);
+        w.timer(a.spawn);w.timer(a.guardPulse);w.byte(a.guardStep);w.timer(a.actTime);w.byte(a.executing);
+        for(int i=0;i<seats;i++)if(a.team[i]){
+            auto& p=a.player[i];
+            w.byte((p.facing<0?1:0)|(std::clamp(p.haste,0,7)<<1)|(int(p.wind)<<4));
+            w.timer(p.chainCd);w.timer(p.recast);w.timer(p.blood);
+            w.byte(std::min(255,int(p.dashAge*240)));
+            put(w,p.dashStart);put(w,p.castStart);
+        }
+        // Keep delayed attacks and damage zones ahead of purely visual shot rotation.
+        bool angles=w.b.size()+a.shots.size()+a.fields.size()*17+3<=1150;
+        w.byte(angles);
+        if(angles)for(auto& s:a.shots)w.byte(int(std::round(s.angle*(128/pi))));
+    }
     // WSS relay allows 1160 bytes. Reserve space for dangerous areas and
     // warnings before adding optional weapon effects. Each snapshot stands alone.
     auto count=w.b.size();w.byte(0);
@@ -28,8 +44,20 @@ inline void packStory(Writer& w,const World& a){
 }
 inline void unpackStory(Reader& r,World& a){
     a.chapter=r.byte(4);if(!a.chapter)throw std::invalid_argument("phase");
-    a.action=int(r.byte(9))-1;a.sun=r.timer();a.guard=r.byte(1);
+    a.action=int(r.byte(9))-1;a.sun=r.timer();unsigned flags=r.byte(3);a.guard=flags&1;a.detailed=flags&2;
     for(int i=0;i<seats;i++)if(a.team[i])a.player[i].ultCd=r.timer();
+    if(a.detailed){
+        a.redTarget=int(r.byte(seats))-1;a.redTime=r.timer();a.overclock=r.timer();
+        if(a.redTarget>=0&&!a.team[a.redTarget])throw std::invalid_argument("red target");
+        a.spawn=r.timer();a.guardPulse=r.timer();a.guardStep=r.byte();a.actTime=r.timer();a.executing=r.byte(1);
+        for(int i=0;i<seats;i++)if(a.team[i]){
+            auto& p=a.player[i];unsigned bits=r.byte();
+            p.facing=(bits&1)?-1:1;p.haste=(bits>>1)&7;p.wind=(bits>>4)&3;
+            p.chainCd=r.timer();p.recast=r.timer();p.blood=r.timer();
+            p.dashAge=r.byte()/240.f;p.dashStart=get(r);p.castStart=get(r);
+        }
+        if(r.byte(1))for(auto& s:a.shots)s.angle=r.byte()*(pi/128);
+    }
     a.fields.resize(r.byte(24));
     for(auto& z:a.fields){
         z.kind=ZoneKind(r.byte(ZK_ELEC_FIELD));z.x=r.pos();z.y=r.pos();

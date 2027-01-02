@@ -16,3 +16,11 @@
 - `sudo /opt/gouzu39/certenv/bin/certbot certificates --cert-name gouzu39` 核对证书有效期。不要删除 80 入站规则或关闭证书校验。
 - `sudo node /opt/gouzu39/probe.cjs "$PUBLIC_IPV4"` 复测本地 TLS 路径。每次占用一个短时房间，避免频繁运行触发限流。
 - 下线前先通知玩家。可执行 `sudo systemctl disable --now gouzu39 gouzu39-renew.timer` 停止房间与续期，移出 /etc/nginx/conf.d/gouzu39.conf，检查 nginx -t 后重载。不要直接删除整台机器上的 Nginx 或证书目录。
+
+## 已有北京中继增加更新入口
+
+仅适用于本项目北京 IP 和上述 Nginx 配置。完整复制本目录 updates.sh 到服务器 Workbench，包含首行 sudo 和最末的 GOUZU_INSTALL_UPDATES。脚本新建无登录权限的服务用户 gouzu-updates，添加 /updates/ 静态目录，检查并重载 Nginx，启用半小时刷新一次的 systemd 计时器。不会重启房间进程。使用本机回环和正常证书校验检查 /updates/latest。成功标志为 UPDATE_READY，若看到 UPDATE_CACHE_PENDING，查看 GitHub 可达性及定时任务日志。
+
+- 数据源为 GitHub 最新正式发布，不含本地测试包。只有高于 v3.9.5 的正式版才会缓存两端安装包。两份都核验通过后原子替换 latest。对外下载将占用本机流量和磁盘，每个连接最高 2 MiB/s。旧包不会自动清理，定期检查磁盘。
+- 使用 `sudo journalctl -u gouzu-updates -n 20 --no-pager` 检查更新，使用 `sudo systemctl start gouzu-updates.service` 手动刷新。若源长期不可达，定时刷新失败且清单超过一天时它会被移除，客户端继续换源。
+- 停用时执行 `sudo systemctl disable --now gouzu-updates.timer`，移除 gouzu39.conf 中引入 gouzu-updates.inc 的那一行，运行 `sudo nginx -t && sudo systemctl reload nginx`，不要删除证书及中继配置。

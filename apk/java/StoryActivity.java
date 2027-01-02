@@ -32,9 +32,9 @@ public final class StoryActivity extends NativeActivity implements InputManager.
     private boolean showing;
     private static native void updateStatus(int state);
     private static final int CHECKING=1,CURRENT=2,DOWNLOADING=3,VERIFYING=4,READY=5,LATER=6,
-        LOOKUP_ERROR=7,DOWNLOAD_ERROR=8,VERIFY_ERROR=9,STORAGE_ERROR=10,MIRROR=11;
+        LOOKUP_ERROR=7,DOWNLOAD_ERROR=8,VERIFY_ERROR=9,STORAGE_ERROR=10,MIRROR=11,INVALID_FEED=12;
     private boolean checking;
-    private static final String[] GATES={"https://gouzu-gate.gouzu-room-worker.workers.dev"};
+    private static final String[] GATES={"https://39.106.220.73/updates","https://gouzu-gate.gouzu-room-worker.workers.dev"};
     private static final String REPO = "sgihe1145/gouzu";
     private static final String APK_TYPE = "application/vnd.android.package-archive";
 
@@ -123,8 +123,9 @@ public final class StoryActivity extends NativeActivity implements InputManager.
         HttpsURLConnection conn=(HttpsURLConnection)new URL(url).openConnection();
         conn.setInstanceFollowRedirects(false);
         conn.setRequestProperty("User-Agent","Gouzu-Android");
-        conn.setConnectTimeout(6500);
-        conn.setReadTimeout(15000);
+        conn.setUseCaches(false);
+        conn.setConnectTimeout(4000);
+        conn.setReadTimeout(limit<=262144?5000:18000);
         try {
             if(conn.getResponseCode()!=200)throw new IOException();
             try(InputStream in=conn.getInputStream()){
@@ -142,22 +143,44 @@ public final class StoryActivity extends NativeActivity implements InputManager.
         read(url,out,262144);
         return out.toString("UTF-8");
     }
-    private String latest() throws Exception {
+    private String releasePage() throws Exception {
+        HttpsURLConnection conn=(HttpsURLConnection)new URL("https://github.com/"+REPO+"/releases/latest").openConnection();
+        conn.setInstanceFollowRedirects(false);
+        conn.setUseCaches(false);
+        conn.setRequestProperty("User-Agent","Gouzu-Android");
+        conn.setConnectTimeout(4000);
+        conn.setReadTimeout(5000);
+        try {
+            int code=conn.getResponseCode();
+            return code==302||code==307?Release.redirectedTag(conn.getHeaderField("Location")):null;
+        }finally{conn.disconnect();}
+    }
+    private String latest() throws IOException {
+        boolean invalid=false;
         for(int i=-1;i<GATES.length;i++){
             if(i>=0)updateStatus(MIRROR);
             try{
                 String url=i<0?"https://api.github.com/repos/"+REPO+"/releases/latest":GATES[i]+"/latest";
-                JSONObject release=new JSONObject(text(url));
+                String body=text(url);
+                invalid=true;
+                JSONObject release=new JSONObject(body);
                 String tag=release.getString("tag_name");
-                if(!release.getBoolean("prerelease")&&!release.getBoolean("draft")&&
-                   tag.matches("v[0-9]{1,4}([.][0-9]{1,4}){1,2}"))return tag;
+                if(!release.getBoolean("prerelease")&&!release.getBoolean("draft")&&Release.valid(tag))return tag;
             }catch(Exception ignored){}
+            if(i==0){
+                try{
+                    String tag=releasePage();
+                    if(tag!=null)return tag;
+                }catch(Exception ignored){}
+            }
         }
+        if(invalid)return null;
         throw new IOException();
     }
     @SuppressWarnings("deprecation")
     private int check() throws Exception {
         String tag=latest();
+        if(tag==null)return INVALID_FEED;
         PackageManager pm=getPackageManager();
         PackageInfo installed=pm.getPackageInfo(getPackageName(),PackageManager.GET_SIGNATURES);
         if(!Release.newer(tag,installed.versionName))return CURRENT;

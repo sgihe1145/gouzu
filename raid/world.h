@@ -22,9 +22,14 @@ inline float segment(Vec p,Vec a,Vec b){
     Vec v=b-a,w=p-a;
     return distance(p,a+v*std::clamp((v.x*w.x+v.y*w.y)/std::max(1.f,v.x*v.x+v.y*v.y),0.f,1.f));
 }
-struct Input{Vec direction;unsigned buttons=0;};
+struct Input{Vec direction;unsigned buttons=0;Vec aim{};};
+inline Vec arenaPoint(Vec p){return {p.x+280,206+(p.y-182)/.78f};}
+constexpr float partyCamera=392;
 struct Fighter{
     Vec p,velocity;
+    int facing=1,haste=0;
+    float chainCd=0,dashAge=1,recast=0,wind=0,blood=0;
+    Vec dashStart{},castStart{};
     float hp=100,energy=90,evade=0,immune=0,hit=0,revive=0;
     float attack=0,cd=0,charge=0,swing=0,power=0;
     int combo=0,scars=0;
@@ -32,12 +37,16 @@ struct Fighter{
     bool contact=false;
     bool walking=false;
 };
-struct Bolt{Vec p,v;int kind=PK_ENEMY_ORB;};
+struct Bolt{Vec p,v;int kind=PK_ENEMY_ORB;float angle=0;};
 enum Move{Gravity,Volley,Rush,Flame,Slash};
 using Team=std::array<int,seats>; // zero denotes an empty seat, otherwise 1-based choice
 using Orders=std::array<Input,seats>;
 struct World{
     int chapter=0,action=-1;
+    bool detailed=false;
+    int redTarget=-1,guardStep=0;
+    float redTime=0,overclock=0,spawn=0,guardPulse=0,actTime=0;
+    bool executing=false;
     bool guard=false;
     float sun=0;
     std::vector<Zone> fields;
