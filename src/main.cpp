@@ -693,6 +693,10 @@ static int run_uitest() {
     trigger_action(HA_MENU_CONTINUE);
     bool resumeOk = (g.stageIdx == ts && g.beatIdx == tb && (!dlgState || (g.state == GS_DIALOGUE && g.dlgLine == expectLine)));
     check("save: checkpoint persists stage/beat/dialogue line across reload", savedOk && resumeOk);
+    g.save.orbs[H_LJZ]=11;g.save.crests[H_LJZ]=5;g.save.orbPath[H_LJZ]=2;
+    write_save(g.save);SaveData awardSave;load_save(awardSave);
+    check("save: raid growth coexists with dialogue checkpoint",awardSave.orbs[H_LJZ]==11&&
+          awardSave.crests[H_LJZ]==5&&awardSave.orbPath[H_LJZ]==2&&awardSave.resumeStage==ts&&awardSave.resumeBeat==tb);
     std::remove(tmpSave.c_str()); setenv("GOUZU_SAVE", "/dev/null", 1);
     // 11. 触屏动态摇杆（右侧区域）
     touch_joystick_begin(220.0f, 500.0f); touch_joystick_update(282.0f, 500.0f);

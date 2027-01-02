@@ -3,7 +3,7 @@
 
 namespace raid {
 enum Action { Open,Leave,CreateRoom,JoinRoom,CopyCode,PasteCode,ResetSeat,Start,Import,Toggle,
-              Mode,Service,Submit,Erase,PasteNumber,CheckNetwork,Direct,Seat=20,Pick=30,Digit=40 };
+              Mode,Service,Submit,Erase,PasteNumber,CheckNetwork,Direct,HuntNext,PathNext,Seat=20,Pick=30,Digit=40 };
 inline bool active=false,online=true,typing=false;
 inline std::string digits;
 inline std::unique_ptr<Room> room;
@@ -122,6 +122,11 @@ inline void action(int a){
         }
         auto& r=*room;
         auto& p=r.peers[seat];
+        if(a==HuntNext&&r.host&&!match.starting){r.selection=(r.selection+1)%3;return;}
+        if(a==PathNext&&r.team[r.local]){
+            int hero=heroes[r.team[r.local]-1];int& path=g.save.orbPath[hero];
+            path=(path+1)%3;r.mine=Build::from(g.save,hero);write_save(g.save);return;
+        }
         if(a>=Seat+1&&a<Seat+seats&&r.host){seat=a-Seat;noticeUntil=0;}
         if(a>=Pick+1&&a<=Pick+choices){
             int id=a-Pick;
@@ -153,6 +158,11 @@ inline void action(int a){
             if(match.active())match.kick(r,seat);else r.resetPeer(seat);
             confirmUntil=0;say("席位已重置，可重新邀请");
         }else if(a==Start&&r.host){
+            for(int i=1;i<seats;i++)if(r.team[i]){
+                if(!(r.peers[i].action&growthProtocol)&&r.selection!=Throne){say("新讨伐需要全队更新至 4.0");return;}
+                if((r.peers[i].action&growthProtocol)&&r.peers[i].profileHero!=r.team[i]){say("同步装备中，请稍后出发");return;}
+            }
+            r.mine=Build::from(g.save,heroes[r.team[0]-1]);
             if(match.active())match.start(r);
             else if(!r.launch(now))say("至少两人入队，所有队友在线才能出发");
         }
@@ -216,6 +226,8 @@ inline void update(float dt){
         syncPage();
     }
     if(!room)return;
+    if(!room->fight&&room->team[room->local])
+        room->mine=Build::from(g.save,heroes[room->team[room->local]-1]);
     auto& d=g.input;
     Vec v{g.joyX+d.lx+g.keyDown[K_RIGHT]-g.keyDown[K_LEFT]+d.padHeld[15]-d.padHeld[14],
           g.joyY+d.ly+g.keyDown[K_DOWN]-g.keyDown[K_UP]+d.padHeld[13]-d.padHeld[12]};
@@ -239,6 +251,7 @@ inline void update(float dt){
     unsigned response=room->confirmed;
     try{room->poll(nowMs(),{v.unit(),b,aim});}
     catch(const std::exception&){match.end();room.reset();syncPage();say("连接已中断，请重新建房");return;}
+    if(room->claim(g.save))write_save(g.save);
     syncPage();
     if(!room->host&&room->confirmed==room->revision&&response!=room->confirmed&&
        room->want&&room->team[room->local]!=int(room->want))say("该角色已被队友选中");

@@ -8,8 +8,10 @@ struct Actor {
     float hasteT=0,gravitySlowT=0,riposteT=0,playerAnimT=0;
     bool dodging=false,playerMoving=false;
     Game::StoryCombat story;
+    Build build;
     void exchange(){
         using std::swap;
+        swap(build.item,g.save.equipSlots);swap(build.talent,g.save.talentLv);
         swap(active,g.active);swap(playerFacing,g.playerFacing);
         swap(playerX,g.playerX);swap(playerY,g.playerY);
         swap(sharedHp,g.sharedHp);swap(hurtInvuln,g.hurtInvuln);
@@ -22,6 +24,8 @@ struct Actor {
 };
 struct StorySession {
     Game game;
+    float nextEcho=3;
+    int lastCaster=-1;
     Actor actors[seats];
     int current=-1,redSeat=-1,lastRed=-1;
     World* view=nullptr;

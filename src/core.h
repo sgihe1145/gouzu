@@ -596,6 +596,7 @@ struct SaveData {
     // 永久成长：饰品三槽 / 已收集饰品 / 天赋球等级 / 已领取宝箱位掩码
     int equipSlots[3] = { -1, -1, -1 };
     uint32_t accOwned = 0;
+    int orbs[HERO_COUNT]{},orbPath[HERO_COUNT]{},crests[HERO_COUNT]{};
     int talentLv[5] = { 0, 0, 0, 0, 0 };
     uint64_t claimedChests = 0;
     // 连续剧情：精确记录退出时所在的剧情节拍，继续游戏时无缝接上

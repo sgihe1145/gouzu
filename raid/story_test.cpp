@@ -4,7 +4,9 @@
 #include <cassert>
 #include <iostream>
 using namespace raid;
-int main(int argc,char**){
+int main(int argc,char** argv){
+    const std::string mode=argc>1?argv[1]:"base";
+    const bool high=mode=="high"||mode=="high-passive",mid=mode=="mid";
     init_data();
     assert(storyStep);
     g.save.resumeBeat=42;g.playerX=631;g.state=GS_TITLE;
@@ -41,11 +43,43 @@ int main(int argc,char**){
         assert(w.player[1].hp==other&&!w.victory);
         std::cout<<"PASS mixed negotiation, manual aim, partner chain, targeted counter and missed judgement"<<std::endl;
     }
+    {
+        Room host,guest;host.host=true;host.selection=Thunder;host.team[0]=1;
+        host.serial=guest.serial=1;
+        assert(host.receiveInput(1,guest.controls({}),0));
+        assert(guest.receiveState(host.state(1),0)&&guest.selection==Thunder);
+        guest.mine.rank=6;guest.mine.item[0]=ACC_MIRROR;guest.mine.path=1;
+        ++guest.serial;
+        assert(host.receiveInput(1,guest.controls({}),1));
+        assert(host.launch(2)&&host.world.builds[1].rank==6&&host.world.builds[1].item[0]==ACC_MIRROR);
+        assert(host.world.builds[0].rank==0);
+        SaveData owner,peer;
+        host.world.victory=2;host.settle();assert(!host.claim(owner));
+        host.world.victory=1;host.settle();host.settle();
+        assert(host.claim(owner)&&!host.claim(owner));
+        host.back();++host.serial;
+        assert(guest.receiveState(host.state(1),3)&&guest.claim(peer));
+        assert(peer.orbs[H_CSJ]==1&&peer.crests[H_CSJ]==4&&owner.orbs[H_QYD]==1);
+        ++host.serial;
+        assert(guest.receiveState(host.state(1),4)&&!guest.claim(peer));
+        std::cout<<"PASS isolated loadouts, defeat, win, lobby catch-up and no duplicate orbs"<<std::endl;
+    }
     int completed=0;
+    for(int hunt=0;hunt<3;hunt++)
     for(int n=2;n<=5;++n)for(int start=0;start<7;++start){
-        Room host,guest;host.host=true;
+        Room host,guest;host.host=true;host.selection=hunt;
         for(int i=0;i<n;i++){
             host.team[i]=1+(start+i)%7;
+            auto& load=i?host.peers[i].build:host.mine;
+            if(high||mid){
+                int route=(start+i)%3;
+                constexpr int kits[][3]={{8,13,1},{12,3,7},{10,6,14}};
+                load.path=route;load.crests=high?7:1;load.rank=high?9:3;
+                for(int j=0;j<(high?3:2);++j)load.item[j]=kits[route][j];
+                for(int& lv:load.talent)lv=high?6:1;
+                load=Build::decode(load.encode());
+                host.peers[i].profileHero=host.team[i];
+            }
             host.peers[i].action=storyProtocol|detailProtocol|growthProtocol|1;host.peers[i].last=0;
         }
         assert(host.launch(0)&&host.classic);
@@ -53,21 +87,28 @@ int main(int argc,char**){
         while(!w.victory){
             Orders o{};
             for(int i=0;i<n;++i)o[i]=bot(w,i);
-            if(argc>1)for(auto& a:o)a.buttons&=~(roll|chain);
+            if(mode=="--no-dodge"||mode=="high-passive")for(auto& a:o)a.buttons&=~(roll|chain);
             storyStep(host.session,w,o);visited|=1<<(w.chapter-1);
             if(w.frame%3==0||w.victory){
                 ++host.serial;auto packet=host.state(1);
                 peak=std::max(peak,packet.size());
                 assert(packet.size()<=1160);
                 assert(guest.receiveState(packet,w.frame*16));
-                assert(w.chapter==guest.world.chapter&&w.victory==guest.world.victory);
+                assert(w.hunt==guest.world.hunt&&w.chapter==guest.world.chapter&&w.victory==guest.world.victory);
                 assert(guest.world.expanded&&guest.world.detailed&&guest.world.redTarget==w.redTarget);
                 for(int j=0;j<n;j++)assert(guest.world.player[j].facing==w.player[j].facing);
             }
             assert(g.save.resumeBeat==42&&g.playerX==631&&g.state==GS_TITLE);
         }
-        if(w.victory==1){++completed;assert(visited==15);}
-        std::cout<<n<<"p lead="<<start<<" phase="<<w.chapter<<" result="<<w.victory<<" s="<<int(w.seconds())<<" peak="<<peak<<" hp="<<int(w.hp)<<" breaks="<<w.breaks<<std::endl;
+        if(w.victory==1){
+            SaveData rewards;host.settle();assert(host.claim(rewards)&&!host.claim(rewards));
+            for(int seat=1;seat<n;seat++){
+                Room client;SaveData other;
+                assert(client.receiveState(host.state(seat),w.frame*16));
+                assert(client.claim(other)&&!client.claim(other)&&other.orbs[w.hero(seat)]==1);
+            }
+            ++completed;assert(visited==(hunt==0?15:3));}
+        std::cout<<"hunt="<<hunt<<" "<<n<<"p lead="<<start<<" phase="<<w.chapter<<" result="<<w.victory<<" s="<<int(w.seconds())<<" peak="<<peak<<" hp="<<int(w.hp)<<" breaks="<<w.breaks<<std::endl;
     }
-    if(argc==1)assert(completed);
+    if(mode=="base"||mid||high)assert(completed);
 }

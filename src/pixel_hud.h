@@ -230,8 +230,8 @@ static void pixelStatus(cairo_t* c,float t,bool party=false){
         }
         }
         int phase=e.phaseId;
-        int count=phase>=BOSS_REN_1&&phase<=BOSS_REN_4?4:phase==BOSS_ZHANG_1||phase==BOSS_ZHANG_2||phase==BOSS_LINLI_1||phase==BOSS_LINLI_2?2:1;
-        int cur=count==4?phase-BOSS_REN_1:(phase==BOSS_ZHANG_2||phase==BOSS_LINLI_2?1:0);
+        int count=phase>=BOSS_REN_1&&phase<=BOSS_REN_4?4:phase==BOSS_ZHANG_CAVE||phase==BOSS_ZHANG_GLACIER||phase==BOSS_ZHANG_1||phase==BOSS_ZHANG_2||phase==BOSS_LINLI_1||phase==BOSS_LINLI_2?2:1;
+        int cur=count==4?phase-BOSS_REN_1:(phase==BOSS_ZHANG_GLACIER||phase==BOSS_ZHANG_2||phase==BOSS_LINLI_2?1:0);
         if(count>1)for(int i=0;i<count;i++)kite(c,650+(i-(count-1)*.5f)*18,79,i==cur?6:4,i==cur?gold:i<cur?0x443640:0xe7e1d4);
     }else{
         std::string obj=g.curBeat?g.curBeat->objective:"";

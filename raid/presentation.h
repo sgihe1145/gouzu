@@ -15,19 +15,23 @@ struct PartyFrame {
         g.save.screenButtons=previous.save.screenButtons;
         g.joyHeld=previous.joyHeld;g.joyX=previous.joyX;g.joyY=previous.joyY;
         g.joyOriginX=previous.joyOriginX;g.joyOriginY=previous.joyOriginY;
-        g.state=GS_PLAY;g.stageIdx=w.chapter<=2?4:5;g.sceneId=SC_THRONE;
+        g.state=GS_PLAY;g.stageIdx=w.stage();g.sceneId=w.scene();g.bossPhaseId=w.phaseId();
         g.time=g.sceneT=w.seconds();g.camX=partyCamera;g.arenaL=344;g.arenaR=856;
         g.timeZeroT=w.slow;g.barrierT=w.shield;g.overclockT=w.overclock;
         g.texts=w.numbers;g.fxs=w.art;g.zones=w.fields;
-        Enemy e;e.type=ET_REN;e.boss=true;e.id=1;e.phaseId=BOSS_REN_1+w.chapter-1;
+        Enemy e;e.type=w.hunt==Mirror?ET_ZHANG_MIRROR:w.hunt==Thunder?ET_LINLI:ET_REN;
+        e.boss=true;e.id=1;e.phaseId=w.phaseId();
+        e.feeders=w.feeders;e.exposed=w.exposed;e.mirrorHero=w.mirrorHero;e.mirrorCount=w.mirrorCount;
         static const char* names[]={"王权","烛龙","完全版审判","王座崩塌"};
         e.name=std::string("任禹翰 · ")+names[std::clamp(w.chapter,1,4)-1];
+        if(w.hunt==Mirror)e.name=w.chapter==1?"张子牧 · 镜瞳":"张子牧 · 冰川镜瞳";
+        if(w.hunt==Thunder)e.name=w.chapter==1?"林力 · 因陀罗":"林力 · 雷海斩线";
         e.animT=w.seconds();e.spawnT=w.spawn;e.flash=w.flash;
         e.x=arenaPoint(w.boss).x;e.y=arenaPoint(w.boss).y;
         e.facing=w.player[w.focus].p.x<w.boss.x?-1:1;
         e.act=w.action;e.actStep=w.executing;e.actT=w.actTime;
         e.hp=w.hp;e.lossHp=w.white;e.maxHp=w.maximum;
-        e.scanT=w.mark;e.burnT=w.burn;e.openingT=w.weak;
+        e.scanT=w.mark;e.burnT=w.burn;e.openingT=std::max(w.opening,w.weak);
         e.duel.broken=!w.guard;e.duel.age=3.6f-w.sun;e.duel.step=w.guardStep;e.duel.pulse=w.guardPulse;
         g.enemies.push_back(e);
         g.redQteT=w.redTime;g.redQteChargeT=std::max(0.f,.8f-w.redTime);g.redQteEnemyId=e.id;
@@ -139,4 +143,5 @@ struct PartyFrame {
     }
 };
 inline PartyFrame* view=nullptr;
+#include "hunt_art.h"
 }

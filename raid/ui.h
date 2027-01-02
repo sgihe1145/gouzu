@@ -39,7 +39,7 @@ inline void showChoice(cairo_t* c){
     cairo_save(c);cairo_translate(c,307,443);cairo_scale(c,2.15,2.15);
     drawRenSprite(c,e,0,0,1,0);cairo_restore(c);
     label(c,"联 机 讨 伐",300,69,39,gold);
-    label(c,"任禹翰   /   白焰王座",300,480,28);
+    label(c,"任禹翰  /  张子牧  /  林力",300,480,25);
     label(c,"2 — 5 人    ·    七位角色不可重复",300,543,20,cyan);
     label(c,"持续攻击破防，双人连携，靠近倒地队友救援",300,584,18);
     ui_panel(c,571,72,638,570,.94f,gold,6);
@@ -95,8 +95,9 @@ inline void showChoice(cairo_t* c){
 inline void showLobby(cairo_t* c,Room& r){
     Time now=nowMs();
     rect(c,0,0,1280,720,black,.74f);
-    draw_text(c,"白焰王座",60,29,33,gold,1,800);
-    draw_text(c,(r.host?"房主  /  ":"队员  /  ")+(match.active()?routeName(match.routeIndex):network()),247,43,18,cyan,1,600);
+    tile(c,r.host?HuntNext:-1,52,23,300,58,true,gold);
+    label(c,std::string(huntNames[r.selection])+(r.host?"  ›":""),202,36,23,gold);
+    draw_text(c,(r.host?"房主  /  ":"队员  /  ")+(match.active()?routeName(match.routeIndex):network()),367,43,15,cyan,1,600);
     if(match.active())label(c,"房间  "+match.code,690,29,31,gold);
     label(c,to_string(r.count())+" / 5   集结",966,39,21);
     button(c,Leave,1082,24,144,"离开房间");
@@ -152,7 +153,13 @@ inline void showLobby(cairo_t* c,Room& r){
         label(c,roles[k-1],x+75,589,17,paper);
         if(used)label(c,to_string(1+it-r.team.begin())+"P",x+25,471,16,color);
     }
-    if(now>=noticeUntil)label(c,"每人控制一位角色   /   选中即生效   /   不消耗剧情道具",640,655,18,cyan);
+    if(now>=noticeUntil&&r.team[r.local]){
+        int hero=heroes[r.team[r.local]-1],path=g.save.orbPath[hero];
+        tile(c,PathNext,60,644,302,51,false,cyan);
+        label(c,"天赋球 "+to_string(g.save.orbs[hero])+"   /   "+paths[path]+"  ›",211,655,20,cyan);
+        label(c,pathNotes[path],552,656,17,paper);
+        label(c,r.host?"点左上角切换首领  ·  胜利获天赋球":"等待房主选择首领  ·  胜利获天赋球",981,656,17,gold);
+    }
 }
 #include "effects.h"
 inline void drawParty(cairo_t* c,const Room& room){
@@ -295,15 +302,27 @@ inline void showBattle(cairo_t* c,Room& r){
         bar(c,x+14,693,90,2,1-w.player[i].chainCd/15.f,cyan);
     }
     std::string hint;
+    if(w.expanded&&w.tier)label(c,"强度 "+to_string(w.tier+1),1089,19,15,cyan);
     if(w.redTarget==r.local)hint="红光裁决   ·   "+action_prompt(K_DODGE)+" 闪避";
+    else if(w.echo==6)hint=w.hunt==Thunder&&w.chapter==2?"电缆暴露  ·  队友追击断线":"收招破绽  ·  队友追击";
+    else if(w.echo){
+        static const char* calls[]={"","镜瞳 · 反斩","镜瞳 · 风眼","镜瞳 · 君焰","因陀罗 · 落雷","王权 · 重压"};
+        hint=to_string(w.caller+1)+"P   "+calls[w.echo]+"   /   闪开后队友追击";
+    }
     else if(w.assist>0&&w.starter>=0)
         hint=w.starter==r.local?"等待队友接招":to_string(w.starter+1)+"P 起手   ·   "+action_prompt(K_S2)+" 接招";
     else if(w.linkFx>0&&w.starter>=0&&w.partner>=0&&w.team[w.starter]&&w.team[w.partner])
         hint=HEROES[w.hero(w.starter)].name+"  ×  "+HEROES[w.hero(w.partner)].name;
     else if(w.assist>0)hint="破防   ·   "+action_prompt(K_S2)+" 连携破招";
+    else if(w.hunt==Mirror&&w.guard)hint=w.chapter==1?"镜瞳记招  ·  同伴换手抢攻":"冰川镜瞳  ·  时间零或连携截击";
+    else if(w.hunt==Thunder&&w.guard){
+        if(w.chapter==1)hint=w.guardStep?"冰雾泄电  ·  净土绝缘":"卷起冰雾，或躲开落雷后换手";
+        else hint=w.exposed?"护槽破开  ·  爪子刀或连携断线":"供电中  ·  篮球砸开护槽，或引雷后追击";
+    }
     else if(w.sun>0)hint="烛龙白焰   ·   躲进左侧蓝色掩体";
     else if(w.chapter==4&&w.guard)hint="逆鳞   ·   村正连斩后开大，或破防时双人连携";
-    else if(w.chapter==3&&w.guard)hint="审判   ·   时间零期间贴身连斩";
+    else if(w.chapter==3&&w.guard)hint="审判  ·  时间零贴身连斩，或破防时连携";
+    else if(w.hunt==Throne&&w.chapter==1&&w.guard)hint="王权  ·  才盛杰近身突袭，或破防时连携";
     else if(w.countAlive()<w.size)hint="靠近倒地队友 1.5 秒救援";
     else if(w.chapter&&w.warning>0&&w.action>=0&&w.action<=8){
         static constexpr const char* moves[]={"王权 · 重压","扇形刃雨","王权 · 震地","烛龙吐息","白焰坠落","焰潮","完全版 · 审判","昆古尼尔","王座崩塌"};
@@ -316,7 +335,7 @@ inline void showBattle(cairo_t* c,Room& r){
     bar(c,506,84,288,3,w.assist>0?w.assist/(w.starter<0?3.3f:1.6f):w.poise,w.assist>0?cyan:gold);
     if(w.victory||r.paused){
         ui_panel(c,331,261,618,181,.96f,gold,6);
-        std::string result=w.victory==1?"王座崩裂":w.seconds()>=600?"白焰吞城":"全队倒下";
+        std::string result=w.victory==1?(w.expanded?HEROES[w.hero(r.local)].name+"  ·  天赋球 +1":"王座崩裂"):w.seconds()>=600?"白焰吞城":"全队倒下";
         const auto since=match.outage?match.outage:r.host?r.stalled:-1;
         std::string reason=match.outage?"正在重连中继":r.missing?to_string(r.missing+1)+"P 连接中断":"失去房主连接";
         std::string grace="连接恢复后自动继续";

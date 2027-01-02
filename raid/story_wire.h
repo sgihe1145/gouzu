@@ -11,6 +11,11 @@ inline Vec screenPoint(float x,float y){return {x-280,182+(y-206)*.78f};}
 inline void packStory(Writer& w,const World& a){
     w.byte(a.chapter);w.byte(a.action+1);w.timer(a.sun);w.byte(unsigned(a.guard)|(a.detailed?2:0)|(a.expanded?4:0));
     for(int i=0;i<seats;i++)if(a.team[i])w.timer(a.player[i].ultCd);
+    if(a.expanded){
+        w.byte(a.hunt);w.byte(a.tier);w.byte(a.caller+1);w.byte(a.echo);
+        w.byte(a.feeders);w.byte(a.exposed);w.byte(a.mirrorHero+1);w.byte(std::min(8,a.mirrorCount));
+        w.timer(a.counter);w.timer(a.opening);put(w,a.lock);put(w,a.follow);
+    }
     if(a.detailed){
         w.byte(a.redTarget+1);w.timer(a.redTime);w.timer(a.overclock);
         w.timer(a.spawn);w.timer(a.guardPulse);w.byte(a.guardStep);w.timer(a.actTime);w.byte(a.executing);
@@ -53,8 +58,14 @@ inline void packStory(Writer& w,const World& a){
 }
 inline void unpackStory(Reader& r,World& a){
     a.chapter=r.byte(4);if(!a.chapter)throw std::invalid_argument("phase");
-    a.action=int(r.byte(9))-1;a.sun=r.timer();unsigned flags=r.byte(7);a.expanded=flags&4;a.guard=flags&1;a.detailed=flags&2;
+    a.action=int(r.byte(23))-1;a.sun=r.timer();unsigned flags=r.byte(7);a.expanded=flags&4;a.guard=flags&1;a.detailed=flags&2;
     for(int i=0;i<seats;i++)if(a.team[i])a.player[i].ultCd=r.timer();
+    if(a.expanded){
+        a.hunt=r.byte(2);a.tier=r.byte(3);a.caller=int(r.byte(seats))-1;a.echo=r.byte(6);
+        a.feeders=r.byte(3);a.exposed=r.byte(1);a.mirrorHero=int(r.byte(HERO_COUNT))-1;a.mirrorCount=r.byte(8);
+        a.counter=r.timer();a.opening=r.timer();a.lock=get(r);a.follow=get(r);
+        if(a.chapter>a.chapters()||(a.caller>=0&&!a.team[a.caller]))throw std::invalid_argument("hunt");
+    }
     if(a.detailed){
         a.redTarget=int(r.byte(seats))-1;a.redTime=r.timer();a.overclock=r.timer();
         if(a.redTarget>=0&&!a.team[a.redTarget])throw std::invalid_argument("red target");

@@ -17,6 +17,7 @@ static Input bot(const World& w,int i){
         for(int j=0;j<seats;j++)if(w.team[j]&&!w.alive(j)){goal=w.player[j].p;break;}
         for(auto& shot:w.shots)if(distance(shot.p,p.p)<20&&p.immune<=0)in.buttons|=roll;
     }
+    if(w.echo>0&&w.echo<6&&w.counter<.16f&&w.counter>.09f)in.buttons|=roll;
     if(w.chapter){
         if(w.sun>0&&w.focus==i)goal={109,182};
         if(w.action==6&&w.warning>0&&w.warning<.22f)in.buttons|=roll;

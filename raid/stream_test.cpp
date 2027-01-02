@@ -76,9 +76,18 @@ int main(int argc,char** argv){
             check(sawBeijing,"wrong relay");
         }
         Room& host=*group[0].room;
+        const char* target=std::getenv("GOUZU_TEST_HUNT");
+        if(storyStep){
+            host.selection=target?std::clamp(std::atoi(target),0,2):0;
+            until([&]{
+                for(int j=1;j<seats;j++)if(group[j].room->selection!=host.selection||
+                    host.peers[j].profileHero!=host.team[j])return false;
+                return true;
+            },6000,"loadouts did not converge");
+        }
         group[0].m.start(host);
         until([&]{return host.fight&&host.world.frame>=180;},12000,"fight did not start");
-        if(storyStep)check(host.classic&&host.world.detailed&&host.world.chapter>0,"campaign was bypassed");
+        if(storyStep)check(host.classic&&host.world.expanded&&host.world.hunt==host.selection&&host.world.chapter>0,"campaign was bypassed");
         std::cout<<"PASS five seats, locked battle"<<std::endl;
         if(preferDirect){
             until([&]{
@@ -140,6 +149,12 @@ int main(int argc,char** argv){
         },310000,"battle did not finish");
         for(auto& c:group){
             const auto& w=c.room->world;
+            if(storyStep){
+                check(w.hunt==host.selection,"wrong boss");
+                SaveData save;
+                check(c.room->claim(save)==(w.victory==1)&&!c.room->claim(save),"invalid award");
+                if(w.victory==1)check(save.orbs[w.hero(c.room->local)]==1,"wrong recipient");
+            }
             check(w.frame==host.world.frame&&w.victory==host.world.victory&&w.breaks==host.world.breaks,"different outcome");
         }
         std::cout<<"PASS same final frame "<<host.world.frame<<" result "<<host.world.victory

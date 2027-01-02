@@ -7,18 +7,30 @@ struct CampaignScope {
     }
     ~CampaignScope(){s.select(-1);s.view=nullptr;live=nullptr;std::swap(g,s.game);}
 };
-static void nextRen(World& w){
+#include "hunt_logic.h"
+static void nextPhase(World& w){
     if(w.chapter){
         each_target([]{g.sharedHp=std::min(100.f,g.sharedHp+18);sync_shared_hp();});
     }
     ++w.chapter;
     live->redSeat=-1;g.redQteActive=false;g.redQteEnemyId=-1;g.redQteCd=6.f;
-    g.stageIdx=w.chapter<=2?4:5;
+    g.stageIdx=w.stage();g.sceneId=w.scene();
+    w.echo=0;w.caller=-1;w.counter=0;live->nextEcho=3.3f;live->lastCaster=-1;
     g.fxs.clear();
-    spawn_boss_phase(BOSS_REN_1+w.chapter-1);
+    spawn_boss_phase(w.phaseId());
     auto& e=g.enemies.front();
     e.y=206;
-    e.maxHp*=w.size*(.87f+.055f*w.size);
+    float scaling=w.size*(.87f+.055f*w.size);
+    if(w.expanded){
+        int close=0;
+        for(int j=0;j<seats;j++)if(w.team[j]&&(w.hero(j)==H_CSJ||w.hero(j)==H_LJZ||w.hero(j)==H_QYD))++close;
+        // Melee teams need more recovery after contact. Every composition can
+        // invite a boss strike and let a partner punish the recovery.
+        if(!close||close==w.size)scaling*=.94f;
+        scaling*=1+.065f*w.tier;
+        if(w.hunt!=Throne)scaling*=w.size==2?1.09f:1.19f;
+    }
+    e.maxHp=std::min(16000.f,e.maxHp*scaling);
     w.white=w.maximum=w.hp=e.lossHp=e.hp=e.maxHp;
     w.boss=screenPoint(e.x,e.y);
     w.guard=true;w.assist=w.linkFx=w.weak=w.poise=0;
@@ -35,19 +47,25 @@ static void relayStrike(World& w,Enemy& e,int i){
     }
     w.partner=i;w.linkFx=.64f;w.assist=0;
     // A real second player supplies the follow-up. No roster swap or global pause.
-    if(!e.duel.broken&&(!w.detailed||w.weak>0))break_guard(e);
+    if(!e.duel.broken&&(!w.detailed||w.weak>0)){
+        if(w.hunt==Thunder&&w.chapter==2)exposeCable(w,e);
+        else break_guard(e);
+    }
     if(w.detailed){
         for(int j:{w.starter,i}){
             auto& h=g.heroes[w.hero(j)];
-            h.cd[1]=h.cdMax[1]=COMBO_CD;
+            const auto& build=w.builds[j];
+            h.cd[1]=h.cdMax[1]=COMBO_CD-(build.path==2&&build.rank?1.8f+.32f*build.rank:0);
             h.invuln=std::max(h.invuln,.45f);
         }
     }
     g.castingSkill=w.detailed;
     combo_execute_edge(w.hero(w.starter),w.hero(i),w.detailed?1:0);
     g.castingSkill=false;
+    float aid=6;
+    for(int j:{w.starter,i})if(w.builds[j].path==2&&w.builds[j].rank)aid+=1.5f+.35f*w.builds[j].rank;
     for(int j=0;j<seats;j++)if(w.alive(j)){
-        live->select(j);g.sharedHp=std::min(100.f,g.sharedHp+6);sync_shared_hp();
+        live->select(j);heal_active(aid);
     }
     live->select(i);
 }
@@ -59,13 +77,21 @@ static void playerStep(World& w,const Orders& in,int i,float dt){
     g.input.rx=in[i].aim.x;g.input.ry=in[i].aim.y;
     auto b=in[i].buttons;
     auto& boss=g.enemies.front();
+    const auto& build=w.builds[i];
+    float previousHp=boss.hp;
     const bool targeted=g.redQteActive&&live->redSeat==i;
     const bool pendingRed=g.redQteActive;
     g.redQteActive=targeted;
     if((b&roll)&&!g.dodging&&g.stamina>=DODGE_COST){
         p.dashStart={g.playerX,g.playerY};
         do_dodge();
-        if(g.dodging)p.dashAge=0;
+        if(g.dodging){
+            p.dashAge=0;
+            if(build.rank&&build.path==1){
+                h.cd[0]=std::max(0.f,h.cd[0]-.48f-.065f*build.rank);
+                g.stamina=std::min(MAX_STAMINA,g.stamina+3+.55f*build.rank);
+            }
+        }
         if(targeted&&!g.redQteActive){
             p.perfect=PERFECT_DODGE_SLOWMO;
             p.castStart=p.dashStart;p.finisher=1.65f;live->redSeat=-1;
@@ -90,6 +116,9 @@ static void playerStep(World& w,const Orders& in,int i,float dt){
         basic_attack();
         p.swing=.21f;p.contact=boss.hp<before;
     }
+    if(p.power>=.42f||p.finisher>=1.65f)live->lastCaster=i;
+    if(boss.hp<previousHp||(b&fire&&p.contact&&p.swing>=.21f)||
+       ((b&chain)&&w.linkFx>=.63f))answer(w,boss,i);
     move_fighter(dt);
     update_story_combat(dt);
     p.attack=h.atkCd;p.combo=h.comboStep;p.cd=h.cd[0];p.ultCd=h.cd[2];
@@ -100,8 +129,10 @@ static void playerStep(World& w,const Orders& in,int i,float dt){
 static void exportScene(World& w,const Enemy& e){
     w.hp=std::max(0.f,e.hp);w.boss=screenPoint(e.x,e.y);
     w.guard=!e.duel.broken;
-    w.sun=w.chapter==2&&w.guard?std::max(0.f,3.6f-e.duel.age):0;
+    w.sun=w.hunt==Throne&&w.chapter==2&&w.guard?std::max(0.f,3.6f-e.duel.age):0;
     w.slow=g.timeZeroT;w.flash=e.flash;w.mark=e.scanT;w.burn=e.burnT;w.shield=g.barrierT;
+    w.opening=e.openingT;w.feeders=e.feeders;w.exposed=e.exposed;
+    w.mirrorHero=e.mirrorHero;w.mirrorCount=e.mirrorCount;
     w.action=e.act;w.warning=0;
     w.redTarget=g.redQteActive?live->redSeat:-1;w.redTime=g.redQteActive?g.redQteT:0;
     w.spawn=e.spawnT;w.guardPulse=e.duel.pulse;w.guardStep=e.duel.step;
@@ -109,6 +140,10 @@ static void exportScene(World& w,const Enemy& e){
     if(e.act>=0&&e.act<=8&&!e.actStep){
         constexpr float lead[]={.65f,.55f,.72f,.95f,.55f,.35f,.9f,.4f,.3f};
         w.warning=std::max(0.f,lead[e.act]-e.actT);
+    }
+    if(w.hunt!=Throne&&e.act>=13&&e.act<=22&&!e.actStep){
+        constexpr float times[]={.56f,.72f,.48f,.85f,.42f,.65f,.88f,.65f,.32f,.72f};
+        w.warning=std::max(0.f,times[e.act-13]-e.actT);
     }
     w.numbers.clear();
     if(w.expanded)for(auto& t:g.texts)if(t.kind)w.numbers.push_back(t);
@@ -140,12 +175,12 @@ static void stepCampaign(StoryPtr& ptr,World& w,const Orders& in){
         g.state=GS_PLAY;g.sharedMaxHp=100;g.arenaL=344;g.arenaR=856;
         g.tutorialDone=true;g.camX=280;
         for(int i=0;i<seats;i++)if(w.team[i]){
-            auto& a=s.actors[i];a.active=w.hero(i);
+            auto& a=s.actors[i];a.active=w.hero(i);a.build=w.builds[i];
             a.playerX=w.player[i].p.x+280;a.playerY=310;
             g.roster[g.rosterCount++]=a.active;
         }
-        nextRen(w);
-    }else if(!g.enemies.front().alive)nextRen(w);
+        nextPhase(w);
+    }else if(!g.enemies.front().alive)nextPhase(w);
     ++w.frame;g.time+=dt;g.stageClock+=dt;
     auto& e=g.enemies.front();
     float before=e.hp;
@@ -188,6 +223,13 @@ static void stepCampaign(StoryPtr& ptr,World& w,const Orders& in){
         if(g.sharedHp>0)playerStep(w,in,i,dt);
     }
     s.select(w.focus);
+    if(w.expanded&&w.hunt==Thunder){
+        // The two outside feeders power the secondary barrage. Never refill
+        // it after both are cut. Duos have one fewer responder for revives.
+        if(w.chapter==2&&!e.gridLive())e.barrageCd=1.5f;
+        else if(w.size==2&&e.barrageCd>0)e.barrageCd+=dt*enemy_speed_scale()*.12f;
+    }
+    huntPattern(w,e,in,dt);
     update_enemy(e,dt);
     update_projectiles(dt);update_zones(dt);
     if(e.alive&&w.weak<=0&&w.linkFx<=0&&e.spawnT<=.35f){
@@ -220,7 +262,7 @@ static void stepCampaign(StoryPtr& ptr,World& w,const Orders& in){
     update_fx_entities(dt);update_particles(dt);update_texts(dt);update_ghosts(dt);
     exportScene(w,e);
     w.white=std::max(w.hp,w.white-w.maximum*dt*.09f);
-    if(!e.alive&&w.chapter==4)w.victory=1;
+    if(!e.alive&&w.chapter==w.chapters())w.victory=1;
     else if(!w.countAlive()||w.seconds()>=600)w.victory=2;
 }
 static const bool bindCampaign=[](){storyStep=stepCampaign;return true;}();

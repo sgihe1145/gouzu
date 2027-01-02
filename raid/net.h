@@ -84,7 +84,10 @@ inline void unpack(Reader& r,World& a){
 }
 
 #include "fastpath.h"
+constexpr unsigned profileMessage=1u<<26;
 struct Peer{
+    Build build;
+    int profileHero=0,rewardHero=-1;
     FastPath fast;
     std::unique_ptr<Link> link;
     std::string identity;
@@ -97,6 +100,23 @@ struct Peer{
 };
 #include "prediction.h"
 struct Room{
+    int selection=Throne,awardHero=-1,lastWin=0;
+    bool updatedHost=false;
+    unsigned won=0,claimed=0;
+    Build mine;
+    bool claim(SaveData& save){
+        if(!won||won==claimed||awardHero<0||awardHero>=HERO_COUNT)return false;
+        claimed=won;
+        save.orbs[awardHero]=std::min(65535,save.orbs[awardHero]+1);
+        save.crests[awardHero]|=1<<lastWin;
+        return true;
+    }
+    void settle(){
+        if(!host||!fight||!world.expanded||world.victory!=1||settled)return;
+        settled=true;lastWin=world.hunt;awardHero=world.hero(0);++won;
+        for(int i=1;i<seats;i++)if(team[i])peers[i].rewardHero=world.hero(i);
+    }
+    bool settled=false;
     Prediction prediction;
     bool heldFire=false;
     unsigned shortFire=0;
@@ -195,6 +215,18 @@ struct Room{
         for(int i=1;i<seats;i++)if(team[i]&&!(peers[i].action&detailProtocol))world.detailed=false;
         world.expanded=world.detailed;
         for(int i=1;i<seats;i++)if(team[i]&&!(peers[i].action&growthProtocol))world.expanded=false;
+        if(selection!=Throne&&!world.expanded)return false;
+        settled=false;
+        if(world.expanded){
+            world.hunt=selection;int total=0;
+            for(int i=0;i<seats;i++)if(team[i]){
+                auto& b=world.builds[i];
+                if(!i)b=mine;
+                else if(peers[i].profileHero==team[i])b=peers[i].build;
+                total+=b.strength();
+            }
+            world.tier=std::min(3,total/(world.size*10));
+        }
         fight=true;paused=false;missing=0;barrier=serial;lastTick=now;
         clearInput();return true;
     }
@@ -208,6 +240,9 @@ struct Room{
         w.byte(fight);w.byte(missing);w.word(peers[slot].action&~(autoDirect?0u:directProtocol));w.word(peers[slot].rx);
         for(int c:team)w.byte(c);
         if(fight)pack(w,world);
+        if((peers[slot].action&growthProtocol)&&(!fight||world.expanded)){
+            w.byte(selection);w.word(won);w.byte(lastWin);w.byte(peers[slot].rewardHero+1);
+        }
         return std::move(w.b);
     }
     bool receiveState(const Bytes& b,Time now){
@@ -227,7 +262,14 @@ struct Room{
             if(!slot||!lineup[slot]||!lineup[0])return false;
             World copy;
             if(battle){copy.begin(lineup);unpack(r,copy);}
+            unsigned reward=0;int awarded=-1,hunt=0,previous=0;
+            bool modern=r.i<b.size();
+            if(modern){
+                hunt=r.byte(2);reward=r.word();previous=r.byte(2);awarded=int(r.byte(HERO_COUNT))-1;
+            }
             if(r.i!=b.size())return false;
+            updatedHost=modern;selection=hunt;
+            if(modern&&reward>won){won=reward;awardHero=awarded;lastWin=previous;}
             if(battle){
                 for(int i=0;i<seats;i++){
                     Vec to=copy.player[i].p,from=display(i,now);
@@ -246,6 +288,12 @@ struct Room{
         }catch(const std::invalid_argument&){return false;}
     }
     Bytes controls(Input in){
+        if(!fight&&updatedHost&&local&&team[local]){
+            Writer lobby;lobby.byte('I');lobby.word(serial);lobby.word(peers[0].rx);
+            lobby.word(revision|profileMessage|growthProtocol|detailProtocol|storyProtocol|(autoDirect?directProtocol:0));lobby.byte(want);
+            auto n=mine.encode()|(uint64_t(team[local])<<48);
+            lobby.word(n>>32);lobby.word(n);return std::move(lobby.b);
+        }
         Writer w;w.byte('I');w.word(serial);w.word(peers[0].rx);w.word(revision|(storyStep?(storyProtocol|detailProtocol|growthProtocol):0)|(autoDirect?directProtocol:0));w.byte(want);
         // In detailed fights only, use the seven unused bits above held fire.
         // Zero = auto-target. The 22-byte relay contract is unchanged.
@@ -262,6 +310,16 @@ struct Room{
         Reader r{b,1};auto& p=peers[slot];
         unsigned seq=r.word(),ack=r.word(),request=r.word(),choice=r.byte();
         if(seq<=p.rx||ack>serial||choice>choices||(!stream&&serial-ack>16&&ack!=0))return false;
+        if(request&profileMessage){
+            if(!(request&growthProtocol)||!team[slot])return false;
+            uint64_t n=uint64_t(r.word())<<32;n|=r.word();
+            request&=~profileMessage;
+            if(!fight){
+                if(request>p.action){if(choice)choose(slot,choice);p.action=request;}
+                p.build=Build::decode(n);p.profileHero=int(n>>48&7);
+            }
+            measure(p,ack,now);p.rx=seq;p.last=now;return true;
+        }
         Vec move=get(r),aim{};unsigned buttons=r.byte();
         if(fight&&world.detailed&&buttons>1){
             aim=polar(((buttons>>1)-1)*(2*pi/127));buttons&=fire;
@@ -328,7 +386,7 @@ struct Room{
                         p.input.buttons=p.held;
                     }
                     if(classic)storyStep(session,world,moves);else world.step(moves);
-                    remainder-=1;
+                    settle();remainder-=1;
                 }
             }
         }

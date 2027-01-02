@@ -5195,6 +5195,9 @@ static void renderWorldPixels(cairo_t* cr) {
     drawInterludeFloor(cr);
     draw_story_floor(cr);
     pixel::arenaCue(cr);
+#ifdef GOUZU_RAID
+    raid::huntFloor(cr);
+#endif
     drawZonesFloor(cr, g.camX, (float)g.time);
     drawLiuGuardFloor(cr, g.camX, (float)g.time);
     auto behind=[](FxKind k){return k==FXK_PILLAR||k==FXK_BURST||k==FXK_SIGIL;};
@@ -8567,6 +8570,16 @@ bool dump_shots(const char* dir) {
     raid::storyStep(r.session,r.world,m);
     for(int i=0;i<11;i++)raid::storyStep(r.session,r.world,{});
     shot("67_room_chain.png");
+    for(int hunt=1;hunt<3;hunt++){
+        r.session.reset();auto& w=r.world;w.begin(r.team);w.expanded=w.detailed=true;w.hunt=hunt;w.tier=2;
+        for(int i=0;i<350&&!w.echo;i++){
+            raid::Orders order{};
+            if(i==168)order[1].buttons=raid::skill;
+            raid::storyStep(r.session,w,order);
+        }
+        for(int i=0;i<27;i++)raid::storyStep(r.session,w,{});
+        shot(hunt==1?"68_mirror.png":"69_thunder.png");
+    }
     raid::close();
 #endif
     printf("[shots] %d screenshots written to %s\n", count, d.c_str());

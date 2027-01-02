@@ -1,6 +1,7 @@
 #pragma once
 #include "core.h"
 #include <array>
+#include "progression.h"
 
 namespace raid {
 constexpr int seats=5,choices=7;
@@ -43,6 +44,20 @@ using Team=std::array<int,seats>; // zero denotes an empty seat, otherwise 1-bas
 using Orders=std::array<Input,seats>;
 struct World{
     int chapter=0,action=-1;
+    int hunt=Throne,tier=0;
+    Build builds[seats];
+    int caller=-1,echo=0,feeders=0,mirrorHero=-1,mirrorCount=0;
+    bool exposed=false;
+    float counter=0,opening=0;
+    Vec lock{},follow{};
+    int phaseId()const{
+        if(hunt==Mirror)return chapter==1?BOSS_ZHANG_CAVE:BOSS_ZHANG_GLACIER;
+        if(hunt==Thunder)return chapter==1?BOSS_LINLI_1:BOSS_LINLI_2;
+        return BOSS_REN_1+chapter-1;
+    }
+    int chapters()const{return hunt==Throne?4:2;}
+    int scene()const{return hunt==Throne?SC_THRONE:hunt==Mirror&&chapter==1?SC_MANOR_CAVE:SC_GLACIER_GATE;}
+    int stage()const{return hunt==Throne?(chapter<=2?4:5):hunt==Mirror&&chapter==1?MANOR+2:SNOWLINE;}
     bool detailed=false,expanded=false;
     std::vector<FloatText> numbers;
     int redTarget=-1,guardStep=0;
