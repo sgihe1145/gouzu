@@ -1,0 +1,4 @@
+04479b0ec83b2fc8a1849b571783ff805d0a4b8abd2ac673192739aff00775fa  gouzu-v4.1.0-arm64.apk
+69bbc28f7147f5bcff2c8cf5b97707aed01817235ce31cc65c355d191d80d3bc  gouzu-v4.1.0-setup.exe
+0abbd7263c9937001be39f1aa6086a9d7dedaff43baaeb910fc2bc1c9d1813bc  gouzu-v4.1.0-win64.zip
+51caa9e0a142965361cd60ef29d17acefba1f222292aea478a03b928ed4e71f3  gouzu-v4.1-stage5-source.zip
